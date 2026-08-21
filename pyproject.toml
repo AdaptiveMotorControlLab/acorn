@@ -42,6 +42,7 @@ dependencies = [
     "pydantic>=2",
     "packaging",
     "requests",
+    "joblib",
 ]
 
 [project.optional-dependencies]

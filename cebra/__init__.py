@@ -69,7 +69,11 @@ try:
 except (ImportError, NameError):
     pass
 
-import cebra.integrations.sklearn as sklearn
+# Acorn: optional sklearn surface must not break ``import cebra`` / ``import acorn``.
+try:
+    import cebra.integrations.sklearn as sklearn
+except ImportError:
+    pass
 
 __version__ = "0.5.0rc1"
 __all__ = ["CEBRA"]
