@@ -7,7 +7,7 @@ file format still needs a branch in :mod:`acorn.data.loader`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict
 
 JANGO_LABEL_NAMES = [
     "EMG_ECRb",
@@ -41,9 +41,10 @@ CURSOR_LABEL_NAMES = [
 ]
 
 
-@dataclass(frozen=True)
-class DatasetSpec:
+class DatasetSpec(BaseModel):
     """All per-dataset knobs used by loading, training, and plot export."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     key: str
     xds_name: str

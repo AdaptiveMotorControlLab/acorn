@@ -80,7 +80,7 @@ def _align_target_dirs_all_trials(
         return None
     all_dirs, _ = result
     if len(all_dirs) < n_trials:
-        padded = np.full(n_trials, np.nan, dtype=np.float64)
+        padded: np.ndarray = np.full(n_trials, np.nan, dtype=np.float64)
         padded[: len(all_dirs)] = np.asarray(all_dirs, dtype=np.float64)
         return padded
     return np.asarray(all_dirs[:n_trials], dtype=np.float64)

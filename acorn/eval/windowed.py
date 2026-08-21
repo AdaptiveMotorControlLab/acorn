@@ -66,8 +66,8 @@ def _predict_stream_windowed(
     if T <= 0:
         return np.zeros((0, n_labels), dtype=np.float32)
 
-    pred_stream = np.full((T, n_labels), np.nan, dtype=np.float64)
-    covered = np.zeros(T, dtype=bool)
+    pred_stream: np.ndarray = np.full((T, n_labels), np.nan, dtype=np.float64)
+    covered: np.ndarray = np.zeros(T, dtype=bool)
 
     def _run_window(start: int) -> None:
         if T >= window_size:

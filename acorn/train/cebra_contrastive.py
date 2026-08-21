@@ -29,7 +29,7 @@ def init_loader(
 
     if "time_offsets" in extra_kwargs:
         time_offsets = extra_kwargs["time_offsets"]
-        if isinstance(time_offsets, Iterable) and not isinstance(time_offsets, (str, bytes)):
+        if isinstance(time_offsets, Iterable) and not isinstance(time_offsets, str | bytes):
             offsets_list = list(time_offsets)
             if len(offsets_list) > 1:
                 raise NotImplementedError(

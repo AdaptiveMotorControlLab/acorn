@@ -15,14 +15,15 @@ jobs:
           python-version: "3.11"
       - name: Install package (dev)
         run: |
-          uv pip install --system -e ".[dev]"
+          uv venv
+          uv pip install -e ".[dev]"
           # CPU torch is enough for unit tests.
-          uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu || true
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu || true
       - name: Ruff lint
-        run: ruff check acorn run.py tests examples
+        run: uv run --no-sync ruff check acorn run.py tests examples
       - name: Ruff format check
-        run: ruff format --check acorn run.py tests examples
+        run: uv run --no-sync ruff format --check acorn run.py tests examples
       - name: Mypy
-        run: mypy acorn
+        run: uv run --no-sync mypy acorn
       - name: Pytest
-        run: pytest -q
+        run: uv run --no-sync pytest -q

@@ -1,6 +1,11 @@
 """Regression guards for TrainConfig / CLI defaults (mgd8 recipe)."""
 
+import pytest
+from pydantic import BaseModel, ValidationError
+
 from acorn.data.loader import DATA_DIR as LOADER_DATA_DIR
+from acorn.data.registry import DatasetSpec
+from acorn.models.registry import RecipeSpec
 from acorn.train.config import (
     DEFAULT_DATASETS,
     N_BATCHES,
@@ -72,7 +77,7 @@ def test_cli_defaults_match_config():
     assert ns.n_decoder_batches == 30000
     assert ns.adv is True
     assert ns.adv_style == "bin"
-    assert ns.adv_eps == AdvConfig.eps
+    assert ns.adv_eps == AdvConfig().eps
     assert ns.temperature == 0.4
     assert ns.window == 256
     assert ns.time_offset == 4
@@ -138,3 +143,20 @@ def test_cli_parity_flag_names():
     assert "trial_wise" not in dests
     assert "epoch_based" not in dests
     assert "model" not in dests
+
+
+def test_public_specs_are_pydantic_models():
+    assert issubclass(AdvConfig, BaseModel)
+    assert issubclass(TrainConfig, BaseModel)
+    assert issubclass(DatasetSpec, BaseModel)
+    assert issubclass(RecipeSpec, BaseModel)
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"])
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", unknown_field=1)
+    cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", adv={"enabled": False})
+    assert isinstance(cfg.adv, AdvConfig)
+    assert cfg.adv.enabled is False
+    dumped = cfg.model_dump()
+    assert dumped["dataset_keys"] == ["jango"]
+    assert dumped["adv"]["enabled"] is False

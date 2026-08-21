@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import argparse
 import random
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import torch
+from pydantic import BaseModel, ConfigDict, Field
 
 from acorn.data.registry import DATASETS
 from acorn.models.registry import DEFAULT_RECIPE, list_recipes
@@ -27,8 +27,9 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-@dataclass(frozen=True)
-class AdvConfig:
+class AdvConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
     enabled: bool = True
     eps: float = 0.8
     eps_mode: str = "fixed"  # fixed | min_dist_half
@@ -38,8 +39,9 @@ class AdvConfig:
     steps: int = 10
 
 
-@dataclass(frozen=True)
-class TrainConfig:
+class TrainConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
     dataset_keys: list[str]
     output_dir: str
     seed: int = 42
@@ -56,7 +58,7 @@ class TrainConfig:
     encoder_val_checkpoint: bool = True
     decoder_val_checkpoint: bool = True
     recipe: str = DEFAULT_RECIPE
-    adv: AdvConfig = field(default_factory=AdvConfig)
+    adv: AdvConfig = Field(default_factory=AdvConfig)
 
     def to_legacy_dict(self) -> dict[str, Any]:
         """Dict shape expected by the runner / encoder trainer (legacy key names)."""
@@ -125,7 +127,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-adv", action="store_true", help="Disable adversarial encoder training."
     )
-    parser.add_argument("--adv_eps", type=float, default=AdvConfig.eps)
+    parser.add_argument("--adv_eps", type=float, default=AdvConfig().eps)
     parser.add_argument(
         "--adv-eps-mode",
         dest="adv_eps_mode",
@@ -216,4 +218,4 @@ def config_from_cli(cli: argparse.Namespace) -> TrainConfig:
 
 def config_as_dict(config: TrainConfig) -> dict[str, Any]:
     """Serialize for metrics.json / debugging (includes nested adv)."""
-    return asdict(config)
+    return config.model_dump()

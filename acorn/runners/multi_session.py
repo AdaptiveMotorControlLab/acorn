@@ -112,7 +112,7 @@ def train_model(config: TrainConfig | dict) -> dict:
         eps_s = (
             "min_dist_half"
             if eps_mode == "min_dist_half"
-            else f"{args.get('adv_eps', AdvConfig.eps)}"
+            else f"{args.get('adv_eps', AdvConfig().eps)}"
         )
         print(f"Adv          : l2 {style} eps={eps_s} alpha={alpha_s}  |  AMP: bfloat16\n")
     else:

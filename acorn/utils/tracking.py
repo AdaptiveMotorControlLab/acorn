@@ -24,6 +24,8 @@ def log_run(config: dict[str, Any] | Any, metrics: dict[str, Any]) -> None:
     params: dict[str, Any]
     if hasattr(config, "to_legacy_dict"):
         params = config.to_legacy_dict()
+    elif hasattr(config, "model_dump"):
+        params = config.model_dump()
     elif isinstance(config, dict):
         params = dict(config)
     else:
@@ -32,7 +34,7 @@ def log_run(config: dict[str, Any] | Any, metrics: dict[str, Any]) -> None:
     # Flatten a few nested / list values so MLflow can store them as params.
     flat_params: dict[str, Any] = {}
     for key, value in params.items():
-        if isinstance(value, (list, tuple)):
+        if isinstance(value, list | tuple):
             flat_params[key] = ",".join(str(v) for v in value)
         elif isinstance(value, dict):
             continue
@@ -74,7 +76,7 @@ def log_run(config: dict[str, Any] | Any, metrics: dict[str, Any]) -> None:
                 is_mlflow = type(exc).__name__ == "MlflowException" or type(
                     exc
                 ).__module__.startswith("mlflow")
-                if isinstance(exc, (OSError, ValueError)) or is_mlflow:
+                if isinstance(exc, OSError | ValueError) or is_mlflow:
                     print(f"[tracking] skipped log_artifact {checkpoint!r}: {exc}")
                 else:
                     raise

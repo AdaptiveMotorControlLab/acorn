@@ -38,6 +38,7 @@ dependencies = [
     "tqdm",
     "gdown",
     "literate-dataclasses",
+    "pydantic>=2",
 ]
 
 [project.optional-dependencies]
@@ -91,7 +92,8 @@ ignore = ["E501"]
 quote-style = "double"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_return_any = false
@@ -110,8 +112,14 @@ module = [
     "gdown.*",
     "mlflow",
     "mlflow.*",
+    "numpy",
+    "numpy.*",
+    "scipy",
+    "scipy.*",
     "sklearn",
     "sklearn.*",
+    "torch",
+    "torch.*",
     "tqdm",
     "tqdm.*",
 ]

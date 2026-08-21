@@ -10,26 +10,28 @@ let this module be imported from ``train.config`` without a circular import.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
+
+from pydantic import BaseModel, ConfigDict
 
 from acorn.models.multi_session import MultiSessionModel
 
 DEFAULT_RECIPE = "offset36_gru"
 
 
-@dataclass(frozen=True)
-class RecipeSpec:
+class RecipeSpec(BaseModel):
     """A registered encoder-container + per-session decoder + encoder trainer."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
 
     name: str
     display_name: str
-    multi_cls: type
-    decoder_cls: type
+    multi_cls: type[Any]
+    decoder_cls: type[Any]
     # Optional constructor kwargs forwarded to multi_cls(...)
     multi_kwargs: dict[str, Any] | None = None
     decoder_kwargs: dict[str, Any] | None = None
-    encoder_trainer_cls: type | None = None
+    encoder_trainer_cls: type[Any] | None = None
 
     def build_multi(self, *, ceb_hidden: int = 256, ceb_out: int = 64):
         kwargs = {"ceb_hidden": ceb_hidden, "ceb_out": ceb_out}
@@ -37,7 +39,7 @@ class RecipeSpec:
             kwargs.update(self.multi_kwargs)
         return self.multi_cls(**kwargs)
 
-    def trainer_cls(self) -> type:
+    def trainer_cls(self) -> type[Any]:
         if self.encoder_trainer_cls is None:
             from acorn.train.encoder_trainer import EncoderTrainer
 

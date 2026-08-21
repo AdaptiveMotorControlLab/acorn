@@ -86,7 +86,7 @@ class EncoderTrainer:
         # Deferred: config imports the recipe registry, which imports this module.
         from acorn.train.config import AdvConfig
 
-        adv_eps = args.get("adv_eps", AdvConfig.eps)
+        adv_eps = args.get("adv_eps", AdvConfig().eps)
         adv_eps_mode = args.get("adv_eps_mode", "fixed")
         adv_norm = args.get("adv_norm", "l2")
         adv_steps = args.get("adv_steps", 10)
