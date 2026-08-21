@@ -28,7 +28,7 @@ from typing import (Callable, Dict, Iterable, List, Literal, Optional, Tuple,
 import numpy as np
 import numpy.typing as npt
 import packaging.version
-import pkg_resources
+# Acorn: pkg_resources is not available in modern setuptools/uv envs.
 import sklearn
 import sklearn.utils.validation as sklearn_utils_validation
 import torch
@@ -1495,8 +1495,7 @@ class CEBRA(TransformerMixin, BaseEstimator):
                             'numpy_version':
                                 np.__version__,
                             'sklearn_version':
-                                pkg_resources.get_distribution("scikit-learn"
-                                                              ).version
+                                sklearn.__version__
                         }
                     }, filename)
             else:

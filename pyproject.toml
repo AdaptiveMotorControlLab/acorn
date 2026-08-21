@@ -40,7 +40,8 @@ dependencies = [
     "gdown",
     "literate-dataclasses",
     "pydantic>=2",
-    "setuptools",
+    "packaging",
+    "requests",
 ]
 
 [project.optional-dependencies]
