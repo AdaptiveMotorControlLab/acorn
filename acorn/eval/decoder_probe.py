@@ -1,0 +1,132 @@
+"""Post-hoc per-session decoder training on frozen full-trajectory embeddings."""
+
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from acorn.data.splits import load_day_split
+from acorn.models.decoder_base import BaseGRUDecoder
+
+TRAIN_DAY = 0
+
+
+def encode_full_trajectory(
+    model, session_key: str, x: torch.Tensor, device: torch.device
+) -> torch.Tensor:
+    was_training = model.training
+    model.eval()
+    with torch.no_grad():
+        out = model.transform(x.to(device), session_key).float()
+    if was_training:
+        model.train()
+    return out
+
+
+def train_session_decoder(
+    model,
+    session_key: str,
+    train_x: torch.Tensor,
+    train_y: torch.Tensor,
+    n_labels: int,
+    device: torch.device,
+    n_steps: int,
+    seed: int = 42,
+    use_val_checkpoint: bool = True,
+    decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
+    decoder_kwargs: dict | None = None,
+    ceb_out: int = 64,
+):
+    train_emb = encode_full_trajectory(model, session_key, train_x, device)
+    extra = dict(decoder_kwargs or {})
+    decoder = decoder_cls(
+        ceb_out=ceb_out,
+        hidden=512,
+        n_labels=n_labels,
+        verbose=False,
+        n_train_steps=n_steps,
+        device=device,
+        **extra,
+    ).to(device)
+    decoder.fit(
+        train_emb,
+        train_y.to(device),
+        seed=seed,
+        use_val_checkpoint=use_val_checkpoint,
+    )
+    return decoder
+
+
+def evaluate_embedding_decoders(
+    model,
+    loader,
+    bundles: dict,
+    device: torch.device,
+    n_decoder_steps: int,
+    seed: int = 42,
+    decoder_val_checkpoint: bool = True,
+    decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
+    decoder_kwargs: dict | None = None,
+    ceb_out: int = 64,
+) -> dict:
+    metrics = {}
+    for key, bundle in bundles.items():
+        decoder = train_session_decoder(
+            model,
+            key,
+            bundle["train_x"],
+            bundle["train_y"],
+            bundle["n_labels"],
+            device,
+            n_decoder_steps,
+            seed=seed,
+            use_val_checkpoint=decoder_val_checkpoint,
+            decoder_cls=decoder_cls,
+            decoder_kwargs=decoder_kwargs,
+            ceb_out=ceb_out,
+        )
+        model.set_session_decoder(key, decoder)
+
+        train_emb = encode_full_trajectory(model, key, bundle["train_x"], device)
+        test_emb = encode_full_trajectory(model, key, bundle["test_x"], device)
+        r2_train = decoder.score(train_emb, bundle["train_y"], device)
+        r2_holdout = decoder.score(test_emb, bundle["test_y"], device)
+        print(f"\n--- {key} ({bundle['dataset_name']}) ---")
+        print(
+            f"  decoder fit  : best_epoch={decoder.best_epoch_}  val_R^2={decoder.best_val_r2_:.3f}"
+        )
+        print(f"  day {TRAIN_DAY:2d} (train)   : R^2 = {r2_train:.3f}")
+        print(f"  day {TRAIN_DAY:2d} (holdout) : R^2 = {r2_holdout:.3f}")
+        day_scores = {}
+        for day_idx in range(bundle["num_days"]):
+            if day_idx == TRAIN_DAY:
+                continue
+            _, day_x, _, day_y = load_day_split(
+                loader, bundle["dataset_name"], day_idx, xds_smooth=bundle["xds_smooth"]
+            )
+            day_emb = encode_full_trajectory(model, key, day_x, device)
+            r2 = decoder.score(day_emb, day_y, device)
+            day_scores[day_idx] = r2
+            print(f"  day {day_idx:2d}           : R^2 = {r2:.3f}")
+        mean_other = float(np.mean(list(day_scores.values()))) if day_scores else float("nan")
+        all_days = [r2_holdout, *day_scores.values()]
+        overall_all_days = float(np.mean(all_days)) if all_days else float("nan")
+        if day_scores:
+            print(f"  mean over other days : R^2 = {mean_other:.3f}")
+        print(f"  overall mean (all days): R^2 = {overall_all_days:.3f}")
+        metrics[key] = {
+            "dataset": key,
+            "dataset_name": bundle["dataset_name"],
+            "use_smooth": bundle["use_smooth"],
+            "xds_smooth": bundle["xds_smooth"],
+            "n_labels": bundle["n_labels"],
+            "decoder_best_epoch": decoder.best_epoch_,
+            "decoder_best_val_r2": decoder.best_val_r2_,
+            "r2_train": r2_train,
+            "r2_holdout": r2_holdout,
+            "r2_other_days": day_scores,
+            "r2_mean_other_days": mean_other,
+            "r2_overall_all_days": overall_all_days,
+            "dayk_idx": bundle["dayk_idx"],
+        }
+    return metrics

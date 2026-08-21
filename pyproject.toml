@@ -1,0 +1,119 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acorn"
+version = "0.1.0"
+description = "Multi-session CEBRA encoder + GRU decoder for monkey reach/EMG recordings."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "acorn contributors" }]
+keywords = [
+    "acorn",
+    "neuroscience",
+    "cebra",
+    "embedding",
+    "brain-computer-interface",
+    "monkey",
+    "emg",
+    "reach",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "torch",
+    "tqdm",
+    "gdown",
+    "literate-dataclasses",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4",
+    "pre-commit>=3.0",
+    "mypy>=1.8",
+]
+tracking = [
+    "mlflow>=2.10",
+]
+
+[project.scripts]
+acorn = "acorn.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/alijabbari00/acorn"
+Documentation = "https://github.com/alijabbari00/acorn#readme"
+Issues = "https://github.com/alijabbari00/acorn/issues"
+
+[tool.setuptools.packages.find]
+include = ["acorn*"]
+exclude = ["cebra*", "xds*", "tests*", "runs*", "plot*", "logs*"]
+
+[tool.setuptools.package-data]
+acorn = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["cebra", "xds", "runs", "logs", "plot", "weights_cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["E501"]
+
+# Intentional: bootstrap vendored ``cebra/`` onto ``sys.path`` before importing it.
+# B905 skipped in loader/splits: zip without strict=True is the historical behavior.
+[tool.ruff.lint.per-file-ignores]
+"acorn/__init__.py" = ["E402"]
+"acorn/data/loader.py" = ["B905"]
+"acorn/data/splits.py" = ["B905"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_return_any = false
+strict = false
+follow_imports = "silent"
+files = ["acorn"]
+exclude = ["(?x)(cebra/|xds/|runs/|logs/|plot/|tests/)"]
+
+[[tool.mypy.overrides]]
+module = [
+    "cebra",
+    "cebra.*",
+    "xds",
+    "xds.*",
+    "gdown",
+    "gdown.*",
+    "mlflow",
+    "mlflow.*",
+    "sklearn",
+    "sklearn.*",
+    "tqdm",
+    "tqdm.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"

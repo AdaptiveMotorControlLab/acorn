@@ -1,0 +1,224 @@
+"""Two-phase multi-dataset runner: CEBRA encoder, then per-session embedding decoders."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from acorn.data.loader import DatasetLoader
+from acorn.data.registry import DATASET_REGISTRY, DATASETS, dataset_loading_flags
+from acorn.data.splits import load_day_split
+from acorn.eval.decoder_probe import evaluate_embedding_decoders
+from acorn.eval.plot_config import figure2_dayk_index
+from acorn.eval.plot_export import export_plot_data
+from acorn.models.registry import DEFAULT_RECIPE, get_recipe
+from acorn.train.config import AdvConfig, TrainConfig
+from acorn.utils.constants import DATA_DIR
+from acorn.utils.tracking import log_run
+
+TRAIN_DAY = 0
+
+
+def build_session_bundles(
+    loader: DatasetLoader,
+    dataset_keys: list[str],
+) -> dict:
+    bundles = {}
+    for key in dataset_keys:
+        dataset_name = DATASETS[key]
+        spec = DATASET_REGISTRY[key]
+        use_smooth, xds_smooth = dataset_loading_flags(dataset_name)
+        train_x, test_x, train_y, test_y = load_day_split(
+            loader, dataset_name, TRAIN_DAY, xds_smooth=xds_smooth
+        )
+        num_days = loader.get_dataset_num_days(dataset_name)
+        bundles[key] = {
+            "dataset_key": key,
+            "dataset_name": dataset_name,
+            "use_smooth": use_smooth,
+            "xds_smooth": xds_smooth,
+            "n_neurons": spec.n_neurons,
+            "num_days": num_days,
+            "dayk_idx": figure2_dayk_index(key, num_days),
+            "train_x": train_x,
+            "train_y": train_y,
+            "test_x": test_x,
+            "test_y": test_y,
+            "n_labels": train_y.shape[1],
+        }
+    return bundles
+
+
+def train_model(config: TrainConfig | dict) -> dict:
+    """Run the full multi-session pipeline.
+
+    Accepts a :class:`TrainConfig` or the legacy args ``dict`` for compatibility.
+    """
+    if isinstance(config, TrainConfig):
+        args = config.to_legacy_dict()
+    else:
+        args = config
+
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            "CUDA GPU is required for multi-session training; "
+            "re-run outside the sandbox or on a machine with a visible GPU."
+        )
+    device = torch.device("cuda")
+    dataset_keys = args["dataset_keys"]
+    window_size = args.get("window", 256)
+
+    loader = DatasetLoader(data_root_dir=str(DATA_DIR))
+    bundles = build_session_bundles(loader, dataset_keys)
+
+    recipe_name = args.get("recipe", DEFAULT_RECIPE)
+    recipe_spec = get_recipe(recipe_name)
+    model = recipe_spec.build_multi(
+        ceb_hidden=args.get("ceb_hidden", 256),
+        ceb_out=args.get("ceb_out", 64),
+    )
+
+    for key in dataset_keys:
+        bundle = bundles[key]
+        model.add_session(
+            key, bundle["n_neurons"], bundle["n_labels"], use_smooth=bundle["use_smooth"]
+        )
+
+    model.to(device)
+
+    adv_on = args.get("adv", True)
+    print(f"Multi-dataset: {', '.join(dataset_keys)}")
+    print(f"Device       : {device}")
+    print(f"Recipe       : {recipe_spec.display_name} ({recipe_name})")
+    print("Encoder      : CEBRA time_delta contrastive")
+    print("Decoder      : per-session decoder on frozen embeddings")
+    print(
+        f"nBatch       : {args['nBatch']} enc  /  {args.get('n_decoder_batches', args['nBatch'])} dec"
+    )
+    print(f"GRU mode     : windowed ({window_size} bins)")
+    print(
+        f"batchSize    : {args.get('batchSize', 256)}  |  time_offset: {args.get('time_offset', 4)}"
+    )
+    print(f"enc_lr       : {args.get('enc_lr', 3e-5)}")
+    if adv_on:
+        style = args.get("adv_style", "bin")
+        alpha = args.get("adv_alpha")
+        alpha_s = f"{alpha}" if alpha is not None else "default"
+        eps_mode = args.get("adv_eps_mode", "fixed")
+        eps_s = (
+            "min_dist_half"
+            if eps_mode == "min_dist_half"
+            else f"{args.get('adv_eps', AdvConfig.eps)}"
+        )
+        print(f"Adv          : l2 {style} eps={eps_s} alpha={alpha_s}  |  AMP: bfloat16\n")
+    else:
+        print("Adv          : off  |  AMP: bfloat16\n")
+    print(f"Total params : {sum(p.numel() for p in model.parameters()):,}\n")
+
+    trainer = recipe_spec.trainer_cls()(model, bundles, device, args)
+    enc_val_metrics = trainer.run()
+    print(
+        f"Encoder val checkpoint: step={enc_val_metrics['encoder_best_step']}, "
+        f"val_loss={enc_val_metrics['encoder_best_val_loss']:.4f}"
+        if enc_val_metrics.get("encoder_val_checkpoint")
+        else "Encoder val checkpoint: off"
+    )
+    print()
+    model.eval()
+
+    print(f"\n{'=' * 3} Evaluation {'=' * 3}")
+    per_dataset = evaluate_embedding_decoders(
+        model,
+        loader,
+        bundles,
+        device,
+        n_decoder_steps=args.get("n_decoder_batches", args["nBatch"]),
+        seed=args.get("seed", 42),
+        decoder_val_checkpoint=args.get("decoder_val_checkpoint", True),
+        decoder_cls=recipe_spec.decoder_cls,
+        decoder_kwargs=recipe_spec.decoder_kwargs,
+        ceb_out=args.get("ceb_out", 64),
+    )
+
+    out_dir = Path(args["output_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    plot_dirs = {}
+    skip_plots = os.environ.get("SKIP_PLOTS", "").strip() in ("1", "true", "yes")
+    if not skip_plots:
+        for key, bundle in bundles.items():
+            plot_dirs[key] = export_plot_data(
+                model.session_encoder(key),
+                model.session_decoder(key),
+                loader,
+                key,
+                bundle["dataset_name"],
+                bundle["dayk_idx"],
+                device,
+                out_dir / key,
+                xds_smooth=bundle["xds_smooth"],
+                train_day=TRAIN_DAY,
+            )
+            print(f"Saved plot data for {key} to {plot_dirs[key]}")
+    else:
+        print("Skipping plot export (SKIP_PLOTS=1)")
+
+    checkpoint_path = out_dir / "checkpoint.pt"
+    torch.save(
+        {
+            "mode": "multi",
+            "recipe": recipe_name,
+            "model": model.state_dict(),
+            "datasets": dataset_keys,
+            "n_labels": {k: bundles[k]["n_labels"] for k in dataset_keys},
+            "use_smooth": {k: bundles[k]["use_smooth"] for k in dataset_keys},
+            "n_neurons": {k: bundles[k]["n_neurons"] for k in dataset_keys},
+        },
+        checkpoint_path,
+    )
+
+    holdout_scores = [m["r2_holdout"] for m in per_dataset.values()]
+    metrics = {
+        "mode": "multi",
+        "recipe": recipe_name,
+        "datasets": dataset_keys,
+        "seed": args.get("seed", 42),
+        "nBatch": args["nBatch"],
+        "n_decoder_batches": args.get("n_decoder_batches", args["nBatch"]),
+        "batchSize": args.get("batchSize", 256),
+        "offset": args["offset"],
+        "window": window_size,
+        "adv": adv_on,
+        "adv_norm": args.get("adv_norm") if adv_on else None,
+        "adv_eps": args.get("adv_eps")
+        if adv_on and args.get("adv_eps_mode", "fixed") == "fixed"
+        else None,
+        "adv_eps_mode": args.get("adv_eps_mode", "fixed") if adv_on else None,
+        "session_adv_eps": enc_val_metrics.get("session_adv_eps") if adv_on else None,
+        "adv_style": args.get("adv_style", "bin") if adv_on else None,
+        "adv_alpha": args.get("adv_alpha") if adv_on else None,
+        "enc_lr": args.get("enc_lr", 3e-5),
+        "amp": "bfloat16",
+        "time_offset": args.get("time_offset", 4),
+        "encoder_val_checkpoint": args.get("encoder_val_checkpoint", True),
+        "decoder_val_checkpoint": args.get("decoder_val_checkpoint", True),
+        "encoder_best_step": enc_val_metrics.get("encoder_best_step"),
+        "encoder_best_val_loss": enc_val_metrics.get("encoder_best_val_loss"),
+        "per_dataset": per_dataset,
+        "r2_mean_holdout": float(np.mean(holdout_scores)) if holdout_scores else float("nan"),
+        "r2_mean_overall_all_days": float(
+            np.mean([m.get("r2_overall_all_days", float("nan")) for m in per_dataset.values()])
+        ),
+        "plot_data_dirs": {k: str(v) for k, v in plot_dirs.items()},
+        "checkpoint_path": str(checkpoint_path),
+    }
+    (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    print(f"\nSaved checkpoint to {checkpoint_path}")
+    print(f"Saved metrics to {out_dir / 'metrics.json'}")
+    print(f"Mean holdout R^2 across datasets: {metrics['r2_mean_holdout']:.3f}")
+    print(f"Mean overall R^2 (all days)      : {metrics['r2_mean_overall_all_days']:.3f}")
+    log_run(args, metrics)
+    return metrics

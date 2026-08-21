@@ -1,0 +1,221 @@
+"""CEBRA time_delta contrastive encoder training.
+
+:class:`EncoderTrainer` is the default (mgd8) trainer: AdamW, no scheduler,
+no grad clip. Recipe-specific trainers subclass it and override
+``build_optimizer`` / ``build_scheduler`` / ``clip_grad``.
+"""
+
+from __future__ import annotations
+
+import os
+import random
+import tempfile
+
+import torch
+from tqdm import trange
+
+from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
+from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
+from acorn.utils.amp import amp_ctx
+from acorn.utils.validation import MIN_EPOCHS, PATIENCE
+
+LOG_EVERY = 200
+
+
+def _contrastive_criterion(temperature: float, device: torch.device):
+    from acorn.utils.vendor_path import ensure_repo_root_on_path
+
+    ensure_repo_root_on_path()
+    import cebra
+
+    return cebra.models.FixedCosineInfoNCE(temperature).to(device)
+
+
+def _eval_encoder_val_loss(
+    model, val_datasets, session_names, criterion, device, batch_size, time_offset
+):
+    model.eval()
+    losses = []
+    with torch.no_grad():
+        for key, val_ds in zip(session_names, val_datasets, strict=True):
+            loader = build_cebra_loader(val_ds, batch_size, 1, time_offset)
+            batch = next(iter(loader))
+            batch.to(device)
+            with amp_ctx(device):
+                r = model.encode_cebra_windows(batch.reference, key)
+                p = model.encode_cebra_windows(batch.positive, key)
+                n = model.encode_cebra_windows(batch.negative, key)
+                loss, _, _ = criterion(r, p, n)
+            if torch.isfinite(loss):
+                losses.append(float(loss.item()))
+    model.monkey_encoder.train(True)
+    return sum(losses) / max(len(losses), 1)
+
+
+class EncoderTrainer:
+    """Default encoder training loop (mgd8 / offset36_gru)."""
+
+    def __init__(self, model, bundles, device, args: dict):
+        self.model = model
+        self.bundles = bundles
+        self.device = device
+        self.args = args
+
+    def build_optimizer(self, params):
+        enc_lr = self.args.get("enc_lr", 3e-5)
+        return torch.optim.AdamW(params, lr=enc_lr, weight_decay=0.01)
+
+    def build_scheduler(self, optimizer, n_batches):
+        return None
+
+    def clip_grad(self, params) -> None:
+        return None
+
+    def run(self) -> dict:
+        model = self.model
+        bundles = self.bundles
+        device = self.device
+        args = self.args
+
+        n_batches = args["nBatch"]
+        batch_size = args.get("batchSize", 256)
+        time_offset = args.get("time_offset", 4)
+        temperature = args.get("temperature", 0.4)
+        enc_lr = args.get("enc_lr", 3e-5)
+        adv = args.get("adv", True)
+        # Deferred: config imports the recipe registry, which imports this module.
+        from acorn.train.config import AdvConfig
+
+        adv_eps = args.get("adv_eps", AdvConfig.eps)
+        adv_eps_mode = args.get("adv_eps_mode", "fixed")
+        adv_norm = args.get("adv_norm", "l2")
+        adv_steps = args.get("adv_steps", 10)
+        adv_style = args.get("adv_style", "bin")
+        adv_alpha = args.get("adv_alpha")
+        use_val_checkpoint = args.get("encoder_val_checkpoint", True)
+        min_epochs = args.get("encoder_min_epochs", MIN_EPOCHS)
+        patience = args.get("encoder_patience", PATIENCE)
+
+        criterion = _contrastive_criterion(temperature, device)
+        enc_params = list(model.encoder_parameters())
+        optimizer = self.build_optimizer(enc_params)
+        scheduler = self.build_scheduler(optimizer, n_batches)
+
+        model.freeze_decoder()
+        model.unfreeze_encoder()
+        model.encoder_train(True)
+        model.decoder_train(False)
+
+        offset_obj = model.get_offset()
+        session_names = list(bundles.keys())
+        session_adv_eps = resolve_session_adv_eps(bundles, adv_eps, adv_eps_mode) if adv else {}
+        loaders = []
+        val_datasets = []
+        for key in session_names:
+            train_x = bundles[key]["train_x"]
+            train_y = bundles[key]["train_y"]
+            train_dataset = build_cebra_train_dataset(train_x, train_y, offset_obj, device)
+            if use_val_checkpoint:
+                # Validate on the full day-0 train split (no held-out encoder val slice).
+                val_datasets.append(train_dataset)
+            loader = build_cebra_loader(train_dataset, batch_size, n_batches, time_offset)
+            loaders.append(iter(loader))
+
+        last_losses = {n: torch.tensor(0.0) for n in session_names}
+        last_adv = torch.tensor(0.0)
+        best_step = 0
+        best_val_loss = float("inf")
+        bad = 0
+        tmp_path = os.path.join(
+            tempfile.gettempdir(), f"monkey_encoder_{random.randint(0, 1_000_000)}.pt"
+        )
+
+        for step in trange(n_batches, desc="[Phase 1] Encoder (CEBRA time_delta)"):
+            model.monkey_encoder.train(True)
+            session_idx = step % len(session_names)
+            session_name = session_names[session_idx]
+
+            optimizer.zero_grad(set_to_none=True)
+            batch = next(loaders[session_idx])
+            batch.to(device)
+
+            with amp_ctx(device):
+                r = model.encode_cebra_windows(batch.reference, session_name)
+                p = model.encode_cebra_windows(batch.positive, session_name)
+                n = model.encode_cebra_windows(batch.negative, session_name)
+                loss, _, _ = criterion(r, p, n)
+            last_losses[session_name] = loss.detach()
+
+            if torch.isfinite(loss):
+                loss.backward()
+                self.clip_grad(enc_params)
+                optimizer.step()
+
+            if adv and adv_norm == "l2":
+                last_adv = l2_adv_cebra(
+                    model,
+                    optimizer,
+                    batch,
+                    session_name,
+                    criterion,
+                    session_adv_eps[session_name],
+                    adv_steps,
+                    adv_style=adv_style,
+                    adv_alpha=adv_alpha,
+                    clip_grad_fn=lambda: self.clip_grad(enc_params),
+                )
+
+            if scheduler is not None:
+                scheduler.step()
+
+            if use_val_checkpoint:
+                vloss = _eval_encoder_val_loss(
+                    model, val_datasets, session_names, criterion, device, batch_size, time_offset
+                )
+                if vloss < best_val_loss:
+                    best_val_loss = vloss
+                    best_step = step + 1
+                    bad = 0
+                    torch.save(model.state_dict(), tmp_path)
+                elif best_step == 0 and vloss < float("inf"):
+                    best_val_loss = vloss
+                    best_step = step + 1
+                    torch.save(model.state_dict(), tmp_path)
+                else:
+                    if step >= min_epochs - patience:
+                        bad += 1
+                    if bad >= patience:
+                        print(
+                            f"[EncEarlyStop] step={step + 1}, best_step={best_step}, "
+                            f"best_val_loss={best_val_loss:.4f}"
+                        )
+                        break
+
+            if step % LOG_EVERY == 0:
+                parts = "  ".join(f"{k}={last_losses[k].item():.4f}" for k in session_names)
+                adv_tag = f"  adv={last_adv.item():.4f}" if adv else ""
+                val_tag = f"  val_loss={best_val_loss:.4f}" if use_val_checkpoint else ""
+                print(f"[enc {step:5d}/{n_batches}]  {parts}{adv_tag}{val_tag}")
+
+        if use_val_checkpoint and os.path.exists(tmp_path):
+            model.load_state_dict(torch.load(tmp_path, map_location=device, weights_only=True))
+            os.remove(tmp_path)
+            print(f"[EncBestCheckpoint] step={best_step}, val_loss={best_val_loss:.4f}")
+        elif use_val_checkpoint and best_step == 0:
+            best_step = 1
+            print(
+                f"[EncBestCheckpoint] step=1 (no improvement tracked), val_loss={best_val_loss:.4f}"
+            )
+
+        return {
+            "encoder_best_step": best_step if use_val_checkpoint else n_batches,
+            "encoder_best_val_loss": best_val_loss if use_val_checkpoint else float("nan"),
+            "encoder_val_checkpoint": use_val_checkpoint,
+            "session_adv_eps": session_adv_eps,
+            "enc_lr": enc_lr,
+        }
+
+
+def train_encoder_phase(model, bundles, device, args: dict) -> dict:
+    """Backward-compatible wrapper around :class:`EncoderTrainer`."""
+    return EncoderTrainer(model, bundles, device, args).run()

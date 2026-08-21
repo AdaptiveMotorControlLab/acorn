@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+      - name: Install package (dev)
+        run: |
+          uv pip install --system -e ".[dev]"
+          # CPU torch is enough for unit tests.
+          uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu || true
+      - name: Ruff lint
+        run: ruff check acorn run.py tests examples
+      - name: Ruff format check
+        run: ruff format --check acorn run.py tests examples
+      - name: Mypy
+        run: mypy acorn
+      - name: Pytest
+        run: pytest -q
