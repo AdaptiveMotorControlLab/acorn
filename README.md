@@ -140,20 +140,26 @@ runai_ctl.py     # Run:ai job launcher
 runai_ctl_core.py
 examples/        # Python-interface recipes (e.g. mgd14)
 tests/           # fast CPU unit tests
+cebra/           # vendored CEBRA fork (Apache-2.0)
+xds/xds_python/  # vendored XDS Python loader
+THIRD_PARTY.md   # origin, license, and modifications for vendored trees
 ```
 
 ## Vendored dependencies
 
-This repository ships two local forks that are **not** declared as normal PyPI
-dependencies:
+A clone of this repository is self-contained: you do **not** need to clone CEBRA
+or XDS separately. Both live in git as third-party trees (not PyPI deps, not
+nested git clones). Inventory, licenses, and modifications:
+[THIRD_PARTY.md](THIRD_PARTY.md).
 
 | Path | Status | Why |
 | --- | --- | --- |
-| `cebra/` | Drifted vendored fork of [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0) | Many project-specific edits relative to upstream. Reconciling against an official PyPI release (finding a matching version / rewriting call sites) is a tracked future project and is **not** started yet. Importable via `acorn.utils.vendor_path` (repo root on `sys.path`). |
-| `xds/` | Permanent fork | Fixes a critical `trial_start=gocue_time` bug that is not present upstream. Import path is resolved via `acorn.utils.xds_path` (cwd-independent). |
+| `cebra/` | Drifted vendored fork of [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0) | Many project-specific edits relative to upstream. Reconciling against an official PyPI release is a tracked future project and is **not** started yet. Importable via `acorn.utils.vendor_path` (repo root on `sys.path`). |
+| `xds/xds_python/` | Python-only snapshot of [limblab/xds](https://github.com/limblab/xds) | Fixes a critical `trial_start=gocue_time` bug. MATLAB is omitted. Import path is resolved via `acorn.utils.xds_path` (cwd-independent). |
 
-The MIT `LICENSE` at the repo root covers **only** first-party `acorn/` code.
-Vendored `cebra/` and forked `xds/` retain their original upstream license terms.
+The MIT `LICENSE` at the repo root covers **only** first-party Acorn code.
+`cebra/` and `xds/` keep their own terms (Apache-2.0 and unpublished upstream
+license, respectively). They are excluded from the installable wheel.
 
 ## Reproducibility
 
@@ -168,4 +174,4 @@ Git tags will follow `vMAJOR.MINOR.PATCH` once a remote is configured.
 
 ## License
 
-MIT for first-party code. See [LICENSE](LICENSE) and the vendoring note above.
+MIT for first-party code. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md).

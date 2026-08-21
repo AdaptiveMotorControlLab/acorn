@@ -2,6 +2,10 @@ MIT License
 
 Copyright (c) 2026 acorn contributors
 
+This license applies to first-party Acorn code (`acorn/`, `tests/`, `docs/`,
+`examples/`, and the repository-root Python entry points). It does **not**
+apply to vendored third-party trees `cebra/` and `xds/`. See THIRD_PARTY.md.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

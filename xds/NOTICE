@@ -1,0 +1,26 @@
+XDS (cross-platform data structure)
+Upstream: https://github.com/limblab/xds
+Maintained fork used as the snapshot source: https://github.com/alijabbari00/xds
+
+This `xds/` directory is a Python-only snapshot vendored in Acorn so data
+loading does not require a separate clone. MATLAB sources (`xds_matlab`) and
+nested git metadata are intentionally omitted.
+
+This code is not covered by Acorn's MIT license.
+
+Upstream license: the Limb Lab repository does not publish a LICENSE file.
+All rights remain with the original authors. This copy is included for
+convenience with attribution; it is not a grant of Acorn's MIT terms onto
+this tree.
+
+Acorn-specific modifications (relative to upstream Limb Lab xds):
+- Critical fix so trial windows can start at `gocue_time` (`trial_start="gocue_time"`),
+  which is required by Acorn's XDS loader.
+
+Bundled third-party inside `xds_python/`:
+- Intan RHD reader (`load_intan_rhd_format.py`, `intanutil/`): Michael Gibson
+  (2015), modified by Adrian Foy (2018). Shipped by upstream XDS; not authored
+  by Acorn.
+
+Vendored: 2026-08-21. Snapshot of the Python tree from alijabbari00/xds
+(`xds_python/` only).

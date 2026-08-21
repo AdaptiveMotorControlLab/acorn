@@ -6,9 +6,6 @@ runs/
 logs/
 weights_cache/
 
-# Vendored nested clone (own .git/); never part of this repo's history
-/xds/
-
 # Local MLflow tracking
 mlruns/
 .mypy_cache/

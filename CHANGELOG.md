@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Public specs (`TrainConfig`, `AdvConfig`, `DatasetSpec`, `RecipeSpec`) are Pydantic models.
 - CI installs into a uv virtualenv instead of `--system` (no distro Python 3.11 on GitHub runners).
+- Declare `setuptools` so vendored CEBRA can import `pkg_resources` in clean environments.
+
+### Added
+
+- Vendored Python-only XDS (`xds/xds_python/`) in git; no nested clone, no MATLAB.
+- Apache-2.0 `cebra/LICENSE.md` + `NOTICE`, XDS license status, and [THIRD_PARTY.md](THIRD_PARTY.md).
+- Declare `h5py` (XDS `.mat` v7.3 loader).
 
 ## [0.1.0] — 2026-08-21
 
