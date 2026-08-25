@@ -7,18 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Optional MLflow tracking extra. Run outputs (`metrics.json` + `history.jsonl`)
+  are the system of record.
+
+### Added
+
+- Durable `history.jsonl` training curves (one row per encoder step and decoder
+  epoch) and per-dataset decoder checkpoints (`decoder_<dataset>_best.pt`);
+  encoder best-checkpoint moved from `/tmp` into the run directory as
+  `encoder_best.pt`.
+- Vendored Python-only XDS (`xds/xds_python/`) in git; no nested clone, no MATLAB.
+- Apache-2.0 `cebra/LICENSE.md` + `NOTICE`, XDS license status, and [THIRD_PARTY.md](THIRD_PARTY.md).
+- Declare `h5py` (XDS `.mat` v7.3 loader).
+
 ### Changed
 
 - Public specs (`TrainConfig`, `AdvConfig`, `DatasetSpec`, `RecipeSpec`) are Pydantic models.
 - CI installs into a uv virtualenv instead of `--system` (no distro Python 3.11 on GitHub runners).
 - Vendored CEBRA uses `packaging.version` instead of `pkg_resources` (missing in modern setuptools/uv envs).
 - Declare `joblib` (hard import in vendored CEBRA I/O) and guard optional `cebra.integrations.sklearn`.
-
-### Added
-
-- Vendored Python-only XDS (`xds/xds_python/`) in git; no nested clone, no MATLAB.
-- Apache-2.0 `cebra/LICENSE.md` + `NOTICE`, XDS license status, and [THIRD_PARTY.md](THIRD_PARTY.md).
-- Declare `h5py` (XDS `.mat` v7.3 loader).
 
 ## [0.1.0] — 2026-08-21
 

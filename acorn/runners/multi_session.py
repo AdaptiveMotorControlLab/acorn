@@ -18,7 +18,6 @@ from acorn.eval.plot_export import export_plot_data
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
 from acorn.train.config import AdvConfig, TrainConfig
 from acorn.utils.constants import DATA_DIR
-from acorn.utils.tracking import log_run
 
 TRAIN_DAY = 0
 
@@ -119,6 +118,9 @@ def train_model(config: TrainConfig | dict) -> dict:
         print("Adv          : off  |  AMP: bfloat16\n")
     print(f"Total params : {sum(p.numel() for p in model.parameters()):,}\n")
 
+    out_dir = Path(args["output_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     trainer = recipe_spec.trainer_cls()(model, bundles, device, args)
     enc_val_metrics = trainer.run()
     print(
@@ -142,10 +144,9 @@ def train_model(config: TrainConfig | dict) -> dict:
         decoder_cls=recipe_spec.decoder_cls,
         decoder_kwargs=recipe_spec.decoder_kwargs,
         ceb_out=args.get("ceb_out", 64),
+        out_dir=out_dir,
     )
 
-    out_dir = Path(args["output_dir"])
-    out_dir.mkdir(parents=True, exist_ok=True)
     plot_dirs = {}
     skip_plots = os.environ.get("SKIP_PLOTS", "").strip() in ("1", "true", "yes")
     if not skip_plots:
@@ -220,5 +221,4 @@ def train_model(config: TrainConfig | dict) -> dict:
     print(f"Saved metrics to {out_dir / 'metrics.json'}")
     print(f"Mean holdout R^2 across datasets: {metrics['r2_mean_holdout']:.3f}")
     print(f"Mean overall R^2 (all days)      : {metrics['r2_mean_overall_all_days']:.3f}")
-    log_run(args, metrics)
     return metrics

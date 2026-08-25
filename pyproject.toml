@@ -52,9 +52,6 @@ dev = [
     "pre-commit>=3.0",
     "mypy>=1.8",
 ]
-tracking = [
-    "mlflow>=2.10",
-]
 
 [project.scripts]
 acorn = "acorn.cli:main"
@@ -114,8 +111,6 @@ module = [
     "xds.*",
     "gdown",
     "gdown.*",
-    "mlflow",
-    "mlflow.*",
     "numpy",
     "numpy.*",
     "scipy",

@@ -7,9 +7,7 @@ no grad clip. Recipe-specific trainers subclass it and override
 
 from __future__ import annotations
 
-import os
-import random
-import tempfile
+from pathlib import Path
 
 import torch
 from tqdm import trange
@@ -17,6 +15,7 @@ from tqdm import trange
 from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx
+from acorn.utils.history import append_history
 from acorn.utils.validation import MIN_EPOCHS, PATIENCE
 
 LOG_EVERY = 200
@@ -126,9 +125,9 @@ class EncoderTrainer:
         best_step = 0
         best_val_loss = float("inf")
         bad = 0
-        tmp_path = os.path.join(
-            tempfile.gettempdir(), f"monkey_encoder_{random.randint(0, 1_000_000)}.pt"
-        )
+        out_dir = Path(args["output_dir"])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        best_path = out_dir / "encoder_best.pt"
 
         for step in trange(n_batches, desc="[Phase 1] Encoder (CEBRA time_delta)"):
             model.monkey_encoder.train(True)
@@ -176,11 +175,27 @@ class EncoderTrainer:
                     best_val_loss = vloss
                     best_step = step + 1
                     bad = 0
-                    torch.save(model.state_dict(), tmp_path)
+                    torch.save(model.state_dict(), best_path)
+                    append_history(
+                        out_dir,
+                        {
+                            "phase": "encoder_best",
+                            "step": best_step,
+                            "val_loss": float(best_val_loss),
+                        },
+                    )
                 elif best_step == 0 and vloss < float("inf"):
                     best_val_loss = vloss
                     best_step = step + 1
-                    torch.save(model.state_dict(), tmp_path)
+                    torch.save(model.state_dict(), best_path)
+                    append_history(
+                        out_dir,
+                        {
+                            "phase": "encoder_best",
+                            "step": best_step,
+                            "val_loss": float(best_val_loss),
+                        },
+                    )
                 else:
                     if step >= min_epochs - patience:
                         bad += 1
@@ -191,15 +206,26 @@ class EncoderTrainer:
                         )
                         break
 
+            record = {
+                "phase": "encoder_step",
+                "step": step,
+                "losses": {k: float(last_losses[k].item()) for k in session_names},
+            }
+            if adv:
+                record["adv"] = float(last_adv.item())
+            if use_val_checkpoint:
+                record["val_loss"] = (
+                    float(best_val_loss) if best_val_loss < float("inf") else None
+                )
+            append_history(out_dir, record)
             if step % LOG_EVERY == 0:
                 parts = "  ".join(f"{k}={last_losses[k].item():.4f}" for k in session_names)
                 adv_tag = f"  adv={last_adv.item():.4f}" if adv else ""
                 val_tag = f"  val_loss={best_val_loss:.4f}" if use_val_checkpoint else ""
                 print(f"[enc {step:5d}/{n_batches}]  {parts}{adv_tag}{val_tag}")
 
-        if use_val_checkpoint and os.path.exists(tmp_path):
-            model.load_state_dict(torch.load(tmp_path, map_location=device, weights_only=True))
-            os.remove(tmp_path)
+        if use_val_checkpoint and best_path.exists():
+            model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
             print(f"[EncBestCheckpoint] step={best_step}, val_loss={best_val_loss:.4f}")
         elif use_val_checkpoint and best_step == 0:
             best_step = 1

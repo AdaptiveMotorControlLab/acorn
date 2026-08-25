@@ -123,11 +123,5 @@ Independence check (MRO): `AdversarialMonkeyDecoder` must not list
 
 - Default remains `offset36_gru`; `runai_ctl.py` does not pass `--recipe`,
   so production sweeps stay identical.
-- Optional local MLflow comparison across recipes:
-
-```bash
-uv pip install -e ".[tracking]"
-python run.py --datasets jango --recipe offset36_gru --output-dir a
-python run.py --datasets jango --recipe offset36_gru_advdec --output-dir b
-mlflow ui   # open ./mlruns
-```
+- Compare recipes from each run directory: `history.jsonl` (training curves)
+  and `metrics.json` (final scores).

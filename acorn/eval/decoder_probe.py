@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import torch
 
 from acorn.data.splits import load_day_split
 from acorn.models.decoder_base import BaseGRUDecoder
+from acorn.utils.history import append_history
 
 TRAIN_DAY = 0
 
@@ -36,6 +39,8 @@ def train_session_decoder(
     decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
+    out_dir: Path | None = None,
+    dataset_key: str | None = None,
 ):
     train_emb = encode_full_trajectory(model, session_key, train_x, device)
     extra = dict(decoder_kwargs or {})
@@ -53,6 +58,8 @@ def train_session_decoder(
         train_y.to(device),
         seed=seed,
         use_val_checkpoint=use_val_checkpoint,
+        out_dir=out_dir,
+        dataset_key=dataset_key if dataset_key is not None else session_key,
     )
     return decoder
 
@@ -68,6 +75,7 @@ def evaluate_embedding_decoders(
     decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
+    out_dir: Path | None = None,
 ) -> dict:
     metrics = {}
     for key, bundle in bundles.items():
@@ -84,6 +92,8 @@ def evaluate_embedding_decoders(
             decoder_cls=decoder_cls,
             decoder_kwargs=decoder_kwargs,
             ceb_out=ceb_out,
+            out_dir=out_dir,
+            dataset_key=key,
         )
         model.set_session_decoder(key, decoder)
 
@@ -129,4 +139,17 @@ def evaluate_embedding_decoders(
             "r2_overall_all_days": overall_all_days,
             "dayk_idx": bundle["dayk_idx"],
         }
+        if out_dir is not None:
+            append_history(
+                out_dir,
+                {
+                    "phase": "decoder_result",
+                    "dataset": key,
+                    "best_epoch": decoder.best_epoch_,
+                    "best_val_r2": float(decoder.best_val_r2_),
+                    "r2_train": float(r2_train),
+                    "r2_holdout": float(r2_holdout),
+                },
+            )
+            torch.save(decoder.state_dict(), Path(out_dir) / f"decoder_{key}_best.pt")
     return metrics

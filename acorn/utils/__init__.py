@@ -1,4 +1,4 @@
-"""Shared constants, AMP helpers, validation, and optional tracking."""
+"""Shared constants, AMP helpers, validation, and run-history helpers."""
 
 from acorn.utils.amp import amp_ctx
 from acorn.utils.constants import DATA_DIR

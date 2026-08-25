@@ -16,7 +16,7 @@ graph TD
     models["acorn/models<br/>interfaces, registry, encoder, decoder"]
     trainpkg["acorn/train<br/>config, adversarial, encoder_trainer"]
     evalpkg["acorn/eval<br/>windowed R2, decoder_probe, plots"]
-    utils["acorn/utils<br/>amp, constants, tracking"]
+    utils["acorn/utils<br/>amp, constants, history"]
     runners["acorn/runners<br/>multi_session orchestration"]
     runpy["run.py / acorn CLI"]
     launcher["runai_ctl.py"]
@@ -44,7 +44,7 @@ graph TD
 | `acorn.train` | `TrainConfig` / CLI defaults, CEBRA loaders, adv PGD, encoder trainers |
 | `acorn.eval` | Windowed R², post-hoc decoder probes, plot export |
 | `acorn.runners` | End-to-end experiment wiring (train → eval → checkpoint) |
-| `acorn.utils` | Shared AMP, paths, optional MLflow tracking |
+| `acorn.utils` | Shared AMP, paths, run-directory history |
 
 ## Quickstart
 
@@ -72,7 +72,8 @@ Defaults match the **mgd8** recipe: `adv=True`, `adv_style=bin`, `adv_eps=0.8`,
 `enc_lr=3e-5`, `batchSize=256`, `nBatch=30000`, `n_decoder_batches=30000`,
 `recipe=offset36_gru`.
 
-Outputs land under `runs/<output-dir>/` (`checkpoint.pt`, `metrics.json`, optional `plot_data/`).
+Outputs land under `runs/<output-dir>/` (`checkpoint.pt`, `metrics.json`,
+`history.jsonl`, `encoder_best.pt`, `decoder_<dataset>_best.pt`, optional `plot_data/`).
 
 Data root defaults to `/data/hossein/data`. Override with:
 
@@ -84,8 +85,6 @@ export ACORN_DATA_DIR=/path/to/your/data
 
 ```bash
 uv pip install -e ".[dev]"
-# optional local experiment comparison UI
-uv pip install -e ".[tracking]"
 
 pre-commit install   # optional
 pytest -q
@@ -132,7 +131,7 @@ acorn/
   train/         # TrainConfig, adversarial, CEBRA contrastive, encoder trainers
   eval/          # windowed metrics, decoder probe, plot export
   runners/       # train_model orchestration
-  utils/         # amp, constants, validation, optional tracking
+  utils/         # amp, constants, validation, run history
   cli.py         # console entry point (acorn)
 docs/            # how to add datasets / recipes
 run.py           # thin wrapper around acorn.cli
