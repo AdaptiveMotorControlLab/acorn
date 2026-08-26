@@ -30,9 +30,6 @@ def _load_trial_target_dirs(
     if "CO" not in dataset_name and "Chewie" not in dataset_name:
         return None
 
-    from acorn.utils.xds_path import ensure_xds_on_path
-
-    ensure_xds_on_path()
     from xds import lab_data
 
     day_path = loader.get_dataset_day_file_path(day_idx, dataset_name)

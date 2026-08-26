@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Optional MLflow tracking extra. Run outputs (`metrics.json` + `history.jsonl`)
   are the system of record.
+- `acorn.utils.xds_path.ensure_xds_on_path`. `import xds` is the vendored
+  package (`xds/__init__.py`); `import acorn` still puts the repo root on
+  `sys.path` for CEBRA.
 
 ### Added
 
@@ -21,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vendored Python-only XDS (`xds/xds_python/`) in git; no nested clone, no MATLAB.
 - Apache-2.0 `cebra/LICENSE.md` + `NOTICE`, XDS license status, and [THIRD_PARTY.md](THIRD_PARTY.md).
 - Declare `h5py` (XDS `.mat` v7.3 loader).
+- Declare `py7zr` (dataset Drive archives are 7z).
 
 ### Changed
 

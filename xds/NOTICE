@@ -2,9 +2,11 @@ XDS (cross-platform data structure)
 Upstream: https://github.com/limblab/xds
 Maintained fork used as the snapshot source: https://github.com/alijabbari00/xds
 
-This `xds/` directory is a Python-only snapshot vendored in Acorn so data
-loading does not require a separate clone. MATLAB sources (`xds_matlab`) and
-nested git metadata are intentionally omitted.
+This `xds/` directory is a Python-only snapshot vendored in Acorn. MATLAB
+sources (`xds_matlab`) and nested git metadata are omitted.
+
+`xds/__init__.py` is an Acorn import shim (same MIT terms as first-party
+Acorn code). It is not part of the upstream snapshot.
 
 This code is not covered by Acorn's MIT license.
 

@@ -6,8 +6,6 @@ runs/
 logs/
 weights_cache/
 
-# Local MLflow tracking
-mlruns/
 .mypy_cache/
 .ruff_cache/
 .venv/

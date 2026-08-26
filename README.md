@@ -146,15 +146,15 @@ THIRD_PARTY.md   # origin, license, and modifications for vendored trees
 
 ## Vendored dependencies
 
-A clone of this repository is self-contained: you do **not** need to clone CEBRA
-or XDS separately. Both live in git as third-party trees (not PyPI deps, not
-nested git clones). Inventory, licenses, and modifications:
-[THIRD_PARTY.md](THIRD_PARTY.md).
+CEBRA and XDS are third-party trees in this repository (not PyPI deps).
+`import acorn` puts the repo root on `sys.path` via `acorn.utils.vendor_path`
+so `import cebra` and `from xds import lab_data` resolve here.
+Inventory, licenses, and modifications: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 | Path | Status | Why |
 | --- | --- | --- |
-| `cebra/` | Drifted vendored fork of [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0) | Many project-specific edits relative to upstream. Reconciling against an official PyPI release is a tracked future project and is **not** started yet. Importable via `acorn.utils.vendor_path` (repo root on `sys.path`). |
-| `xds/xds_python/` | Python-only snapshot of [limblab/xds](https://github.com/limblab/xds) | Fixes a critical `trial_start=gocue_time` bug. MATLAB is omitted. Import path is resolved via `acorn.utils.xds_path` (cwd-independent). |
+| `cebra/` | Drifted vendored fork of [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0) | Many project-specific edits relative to upstream. Reconciling against an official PyPI release is a tracked future project and is **not** started yet. |
+| `xds/xds_python/` | Python-only snapshot of [limblab/xds](https://github.com/limblab/xds) | Fixes a critical `trial_start=gocue_time` bug. MATLAB is omitted. |
 
 The MIT `LICENSE` at the repo root covers **only** first-party Acorn code.
 `cebra/` and `xds/` keep their own terms (Apache-2.0 and unpublished upstream
@@ -169,7 +169,7 @@ metrics within normal bf16 / cuDNN noise.
 ## Versioning
 
 Package version is `0.1.0` (see `pyproject.toml` and [CHANGELOG.md](CHANGELOG.md)).
-Git tags will follow `vMAJOR.MINOR.PATCH` once a remote is configured.
+Git tags follow `vMAJOR.MINOR.PATCH`.
 
 ## License
 

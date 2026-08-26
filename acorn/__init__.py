@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-# Vendored ``cebra/`` lives at the repo root; ensure it is importable before any
-# model / train imports that depend on it (console scripts do not start with cwd
-# on ``sys.path``).
-from acorn.utils.vendor_path import ensure_repo_root_on_path
+# Vendored ``cebra/`` and ``xds/`` are in git next to this package, not PyPI
+# deps. Console scripts do not start with the repo on ``sys.path``.
+from acorn.utils.vendor_path import ensure_vendored_on_path
 
-ensure_repo_root_on_path()
+ensure_vendored_on_path()
 
 try:
     from importlib.metadata import PackageNotFoundError, version

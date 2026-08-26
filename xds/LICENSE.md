@@ -7,8 +7,8 @@ The original project is [limblab/xds](https://github.com/limblab/xds)
 public domain. This directory is therefore **not** licensed under the MIT
 `LICENSE` at the Acorn repository root.
 
-Acorn includes this Python-only snapshot so clones of Acorn can load XDS
-recordings without a second git clone. MATLAB sources are not included.
+Acorn includes this Python-only snapshot of the XDS Python loader. MATLAB
+sources are not included.
 
 See [NOTICE](NOTICE) for origin URLs, omitted files, and Acorn-specific
 modifications.

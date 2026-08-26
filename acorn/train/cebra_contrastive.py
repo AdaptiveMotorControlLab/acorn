@@ -16,7 +16,7 @@ def init_loader(
     shared_kwargs: dict,
     extra_kwargs: dict,
 ):
-    """Minimal port of macorn_cluster loader selection for single-session continuous training."""
+    """Select a CEBRA loader for single-session continuous training."""
     incompatible_combinations = [
         (not is_cont, not is_disc, is_hybrid),
         (not is_cont, not is_disc, is_multi),

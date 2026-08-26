@@ -313,9 +313,6 @@ class DatasetLoader:
         xds_smooth=True,
     ):
         """Returns lists of per-trial arrays (x_list, y_list)."""
-        from acorn.utils.xds_path import ensure_xds_on_path
-
-        ensure_xds_on_path()
         from xds import lab_data
 
         smooth_size = 0.1  # As mentioned above, we use Gaussian kernels (S.D. = 100 ms) to smooth the binned spikes

@@ -32,6 +32,10 @@ def test_chewie_download_only():
     assert "Chewie_CO_2016_raw" in loader_dataset_urls()
 
 
+def test_registered_archives_are_7z():
+    assert all(spec.file_type == "7z" for spec in DATASET_REGISTRY.values())
+
+
 def test_every_train_dataset_round_trips_plot_and_flags():
     for key, spec in DATASET_REGISTRY.items():
         if not spec.train_enabled:

@@ -22,9 +22,9 @@ LOG_EVERY = 200
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
-    from acorn.utils.vendor_path import ensure_repo_root_on_path
+    from acorn.utils.vendor_path import ensure_vendored_on_path
 
-    ensure_repo_root_on_path()
+    ensure_vendored_on_path()
     import cebra
 
     return cebra.models.FixedCosineInfoNCE(temperature).to(device)
@@ -214,9 +214,7 @@ class EncoderTrainer:
             if adv:
                 record["adv"] = float(last_adv.item())
             if use_val_checkpoint:
-                record["val_loss"] = (
-                    float(best_val_loss) if best_val_loss < float("inf") else None
-                )
+                record["val_loss"] = float(best_val_loss) if best_val_loss < float("inf") else None
             append_history(out_dir, record)
             if step % LOG_EVERY == 0:
                 parts = "  ".join(f"{k}={last_losses[k].item():.4f}" for k in session_names)

@@ -84,7 +84,7 @@ def l2_adv_cebra(
     adv_alpha: float | None = None,
     clip_grad_fn: Callable[[], None] | None = None,
 ):
-    """L2 PGD on CEBRA windows (macorn global or per-time-bin), then a second optimizer step."""
+    """L2 PGD on CEBRA windows (global or per-time-bin), then a second optimizer step."""
     alpha = adv_alpha if adv_alpha is not None else default_adv_alpha(adv_eps, adv_steps, adv_style)
     device = batch.reference.device
     x_adv = init_adv_noise(batch.reference, adv_eps, adv_style, device)

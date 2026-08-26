@@ -3,9 +3,9 @@
 The MIT license at the repository root covers **first-party Acorn code only**
 (`acorn/`, `tests/`, `docs/`, `examples/`, and the repo-root entry points).
 
-These trees are vendored in git so a clone of Acorn is self-contained. They
-are **not** declared as PyPI dependencies and are excluded from the installable
-wheel (`pyproject.toml` `setuptools.packages.find`).
+These trees are vendored in git. They are **not** declared as PyPI
+dependencies and are excluded from the installable wheel
+(`pyproject.toml` `setuptools.packages.find`).
 
 | Path | Origin | License in this repo | What Acorn changed |
 | --- | --- | --- | --- |

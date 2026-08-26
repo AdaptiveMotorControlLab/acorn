@@ -141,7 +141,7 @@ def build_parser() -> argparse.ArgumentParser:
         dest="adv_style",
         choices=("global", "bin"),
         default="bin",
-        help="L2 PGD: global (macorn per-sample) or bin (per time-bin channel).",
+        help="L2 PGD: global (per-sample) or bin (per time-bin channel).",
     )
     parser.add_argument(
         "--adv-alpha",

@@ -20,7 +20,7 @@ jobs:
           uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Import smoke
         run: |
-          uv run --no-sync python -c "import acorn; import cebra.helper; import cebra.io; from acorn.utils.xds_path import ensure_xds_on_path; ensure_xds_on_path(); import xds"
+          uv run --no-sync python -c "import acorn; import cebra.helper; import cebra.io; import xds"
       - name: Ruff lint
         run: uv run --no-sync ruff check acorn run.py tests examples
       - name: Ruff format check

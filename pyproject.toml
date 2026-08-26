@@ -38,6 +38,7 @@ dependencies = [
     "torch",
     "tqdm",
     "gdown",
+    "py7zr",
     "literate-dataclasses",
     "pydantic>=2",
     "packaging",
@@ -82,7 +83,7 @@ extend-exclude = ["cebra", "xds", "runs", "logs", "plot", "weights_cache"]
 select = ["E", "F", "I", "W", "UP", "B"]
 ignore = ["E501"]
 
-# Intentional: bootstrap vendored ``cebra/`` onto ``sys.path`` before importing it.
+# Intentional: bootstrap vendored trees onto ``sys.path`` before importing them.
 # B905 skipped in loader/splits: zip without strict=True is the historical behavior.
 [tool.ruff.lint.per-file-ignores]
 "acorn/__init__.py" = ["E402"]
@@ -111,6 +112,8 @@ module = [
     "xds.*",
     "gdown",
     "gdown.*",
+    "py7zr",
+    "py7zr.*",
     "numpy",
     "numpy.*",
     "scipy",
