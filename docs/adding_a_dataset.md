@@ -1,9 +1,8 @@
 # Adding a dataset
 
-All training-facing dataset metadata for the **time-bin-aligned** family lives in
-[`acorn/data/registry.py`](../acorn/data/registry.py). Sequence-format / B2T
-datasets are a sibling family (split by label format, not task type) — see
-[Adding a B2T dataset](adding_a_b2t_dataset.md).
+To add a movement or EMG dataset (one label vector per time bin), register it in
+[`acorn/data/registry.py`](../acorn/data/registry.py). For handwriting or speech
+transcripts, see [Adding a B2T dataset](adding_a_b2t_dataset.md).
 
 ## Case A — Same on-disk format as an existing dataset (recommended)
 

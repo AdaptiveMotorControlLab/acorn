@@ -1,9 +1,9 @@
 # Adding a B2T / sequence-format dataset
 
-Sequence-format datasets (brain-to-text, unaligned transcripts) live in
-[`acorn/data/sequence/registry.py`](../acorn/data/sequence/registry.py).
-They are a **sibling family** of the time-bin-aligned datasets, split by
-**label format** — not by task type.
+To add a brain-to-text dataset (handwriting or speech transcripts), register it
+in [`acorn/data/sequence/registry.py`](../acorn/data/sequence/registry.py).
+Movement and EMG datasets (one label per time bin) are registered separately —
+see [Adding a dataset](adding_a_dataset.md).
 
 | Label format | Labels | Training | Metric |
 | --- | --- | --- | --- |

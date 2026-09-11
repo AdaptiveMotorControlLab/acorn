@@ -1,16 +1,13 @@
 # Acorn
 
-Acorn is a multi-session [CEBRA](https://cebra.ai) encoder for neural recordings.
-Two **label-format** families share the same trunk, InfoNCE criterion, PGD
-primitives, and run-directory conventions: **time-bin-aligned** (one label
-vector per neural bin; two-phase encoder then GRU decoder, MSE, R²) and
-**sequence** (a shorter discrete transcript / B2T; joint CTC + InfoNCE, CER).
+Acorn trains a shared encoder on neural recordings from several sessions and
+decodes either movement/EMG (one label per time bin) or brain-to-text
+(handwriting/speech).
 
-`train_model(config)` dispatches on the config class.
+## Try it now
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/alijabbari00/acorn/blob/main/examples/demo_nlp21.ipynb)
-
-## Install
+This repository is **private** until it is made public. Clone it with GitHub
+access, then:
 
 ```bash
 uv pip install -e ".[dev]"
@@ -19,24 +16,35 @@ uv pip install -e ".[dev]"
 `uv.lock` is gitignored; `uv sync --extra dev` is optional locally. Then
 `pytest -q` (works with no datasets and no GPU).
 
-## Tutorials (paper defaults)
+Open [`examples/demo_nlp21.ipynb`](examples/demo_nlp21.ipynb) in Jupyter. That
+notebook downloads ~3.6 GB of public Dryad data and runs two full GPU trainings
+(each 20,000 steps; many hours).
+
+To use Colab, put the repository on the VM first (clone with your GitHub
+account, or upload a zip), **then** open or upload the notebook. Opening the
+notebook from GitHub alone is not enough while the repo is private. A GitHub
+Open-in-Colab badge can be added when this repository is public.
+
+## Training from Python
+
+Each `train_model` call starts a **full** training run (hours on a GPU; it
+downloads data), not a quick sample. These snippets use library defaults.
 
 ```python
 from acorn import TrainConfig, train_model
 
 cfg = TrainConfig(dataset_keys=["jango"], output_dir="runs/jango")
-# train_model(cfg)
+train_model(cfg)
 ```
 
 ```python
 from acorn import SequenceTrainConfig, train_model
 
 seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/nlp21")
-# train_model(seq)
+train_model(seq)
 ```
 
 API walkthrough: [Getting started](docs/getting_started.md).
-The NLP21 Colab is the **demo** (two 20k GPU runs, not a tutorial).
 
 ## Extending
 

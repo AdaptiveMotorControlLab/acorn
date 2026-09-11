@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   never import each other. In-training CER via `periodic_eval_every=50` (not
   the single-dataset trainer.py 150) to match 4-session
   `multi_trainer_task_based.py`.
-- `docs/getting_started.md` tutorial index and NLP21 Colab notebooks
+- Getting-started guide (`docs/getting_started.md`) and NLP21 notebooks
   (`examples/demo_nlp21.ipynb`, `examples/demo_nlp21_lm.ipynb`).
 - `docs/adding_a_b2t_dataset.md`.
 - Durable `history.jsonl` training curves (one row per encoder step and decoder

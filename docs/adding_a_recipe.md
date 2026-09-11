@@ -1,8 +1,7 @@
 # Adding a recipe
 
-Recipes are registered in
-[`acorn/models/registry.py`](../acorn/models/registry.py) and selected
-with `TrainConfig.recipe` (Python interface).
+To add a new encoder/decoder/trainer bundle, register it in
+[`acorn/models/registry.py`](../acorn/models/registry.py).
 
 A recipe bundles:
 

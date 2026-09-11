@@ -11,6 +11,8 @@ _LM = _REPO / "examples" / "demo_nlp21_lm.ipynb"
 _NEURAL_DECODER = "neural" + "Decoder"
 _NOTEBOOK_ARGS = "notebook" + "_args"
 _COLAB_NGRAM_REFUSE = "n-gram LM is not supported on Colab"
+_ANON_CLONE = "git clone https://github.com/alijabbari00/acorn.git"
+_COLAB_BADGE = "colab.research.google.com/assets/colab-badge"
 
 
 def _src(path: Path) -> str:
@@ -30,6 +32,11 @@ def test_train_notebook_two_paper_length_fits():
     assert "CEBRA.load" not in src
     assert _NEURAL_DECODER not in src
     assert _NOTEBOOK_ARGS not in src
+    assert "%pip install -e ." in src
+    assert "pyproject.toml" in src
+    assert _ANON_CLONE not in src
+    assert _COLAB_BADGE not in src
+    assert "git+https://" in src  # comment forbidding pip-from-git alone
 
 
 def test_lm_notebook_ngram_stub_and_precomputed_plot():
@@ -46,3 +53,17 @@ def test_lm_notebook_ngram_stub_and_precomputed_plot():
     assert "demo_nlp21_lm.json" in src
     assert "demo_nlp21_lm.png" in src
     assert "20000" not in src
+    assert "%pip install -e ." in src
+    assert "pyproject.toml" in src
+    assert _ANON_CLONE not in src
+    assert _COLAB_BADGE not in src
+
+
+def test_notebooks_are_nbformat4_newline_terminated():
+    for path in (_TRAIN, _LM):
+        nb = json.loads(path.read_text(encoding="utf-8"))
+        assert nb["nbformat"] == 4
+        for cell in nb["cells"]:
+            src = cell.get("source", [])
+            assert src, f"empty cell in {path}"
+            assert all(line.endswith("\n") for line in src)

@@ -1,36 +1,37 @@
 # Getting started
 
-This is a **tutorial index** for the Python API. It shows how
-`TrainConfig`, `SequenceTrainConfig`, and `train_model` look with **library
-defaults**. It is not a demo runner and not a 4-step train.
-
-The **demo** is the NLP21 Colab
-([`examples/demo_nlp21.ipynb`](../examples/demo_nlp21.ipynb)) — two
-paper-length GPU fits. Language-model numbers:
-[`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb).
-Paper-length time-bin scripts:
-[`examples/demo_time_bin.py`](../examples/demo_time_bin.py) (Jango, Drive
-consent) and
-[`examples/offset36_gru_advdec.py`](../examples/offset36_gru_advdec.py).
+Install Acorn, then train either a movement/EMG decoder or a brain-to-text
+decoder with the Python API.
 
 ## Install
 
-Clone-safe install (`uv.lock` is gitignored; `uv sync --extra dev` is optional
-locally):
+Clone the repository with GitHub access (it is private until it is public).
+`uv.lock` is gitignored; `uv sync --extra dev` is optional locally:
 
 ```bash
 uv pip install -e ".[dev]"
 pytest -q
 ```
 
-## Label formats
+`pytest -q` works with no datasets and no GPU.
 
-Two **label-format** families share the same trunk, InfoNCE criterion, PGD
-primitives, and run-directory conventions: **time-bin-aligned** (one label
-vector per neural bin; two-phase encoder then GRU decoder; MSE / R²) and
-**sequence** (a shorter discrete transcript / B2T; joint CTC + InfoNCE; CER).
-`train_model(config)` dispatches on the config class. The two family runners
-never import each other.
+## Two kinds of experiments
+
+Some recordings have a label for every time bin — cursor position, EMG, and
+similar. Those train a shared encoder, then a GRU decoder (`TrainConfig`).
+Others have a transcript of handwriting or speech that is shorter than the
+neural timeline. Those train encoder and CTC decoder together
+(`SequenceTrainConfig`). `train_model` picks the runner from the config class.
+
+Worked brain-to-text experiment:
+[`examples/demo_nlp21.ipynb`](../examples/demo_nlp21.ipynb). It downloads
+~3.6 GB from public Dryad and runs two full GPU trainings (each 20,000 steps;
+many hours). Precomputed language-model numbers:
+[`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb).
+
+Full movement-decoding scripts (Google Drive download; you confirm the prompt):
+[`examples/demo_time_bin.py`](../examples/demo_time_bin.py) and
+[`examples/offset36_gru_advdec.py`](../examples/offset36_gru_advdec.py).
 
 ## Dataset catalog
 
@@ -49,9 +50,10 @@ print(list_recipes())
 
 Time-bin archives are Google Drive; sequence archives are Dryad. Downloads
 prompt unless `ACORN_DOWNLOAD_YES=1` or `assume_yes=True`. Data lands in
-`./data` (or `ACORN_DATA_DIR`).
+`./data` (or `ACORN_DATA_DIR`). If a Dryad download is blocked (401/403), follow
+the manual-download URL in the error message.
 
-## Time-bin API (paper defaults)
+## Time-bin API (library defaults)
 
 `TrainConfig` defaults include `n_batch=30000`, `n_decoder_batches=30000`,
 `batch_size=256`, `recipe="offset36_gru"`, `device="auto"`.
@@ -60,10 +62,10 @@ prompt unless `ACORN_DOWNLOAD_YES=1` or `assume_yes=True`. Data lands in
 from acorn import TrainConfig, train_model
 
 cfg = TrainConfig(dataset_keys=["jango"], output_dir="runs/jango")
-# train_model(cfg)
+train_model(cfg)
 ```
 
-## Sequence API (paper defaults)
+## Sequence API (library defaults)
 
 `SequenceTrainConfig` defaults include `n_batch=20000`, `batch_size=16`,
 `recipe="offset36_ctc"`, `device="auto"`.
@@ -72,11 +74,11 @@ cfg = TrainConfig(dataset_keys=["jango"], output_dir="runs/jango")
 from acorn import SequenceTrainConfig, train_model
 
 seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/nlp21")
-# train_model(seq)
+train_model(seq)
 ```
 
-Non-interactive Dryad: `assume_yes=True`. If Dryad returns 401/403, the
-manual-download hint on `DryadDownloadError` is the fallback.
+Non-interactive Dryad: `assume_yes=True`. If the download is blocked, follow
+the error's manual-download URL.
 
 ## Next
 
