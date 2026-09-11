@@ -1,6 +1,6 @@
 """CEBRA time_delta contrastive encoder training.
 
-:class:`EncoderTrainer` is the default (mgd8) trainer: AdamW, no scheduler,
+:class:`EncoderTrainer` is the default trainer: AdamW, no scheduler,
 no grad clip. Recipe-specific trainers subclass it and override
 ``build_optimizer`` / ``build_scheduler`` / ``clip_grad``.
 """
@@ -52,7 +52,7 @@ def _eval_encoder_val_loss(
 
 
 class EncoderTrainer:
-    """Default encoder training loop (mgd8 / offset36_gru)."""
+    """Default encoder training loop (offset36_gru)."""
 
     def __init__(self, model, bundles, device, args: dict):
         self.model = model

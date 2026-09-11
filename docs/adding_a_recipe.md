@@ -2,7 +2,7 @@
 
 Recipes are registered in
 [`acorn/models/registry.py`](../acorn/models/registry.py) and selected
-with `--recipe <name>` (demo CLI) or `TrainConfig.recipe` (Python interface).
+with `TrainConfig.recipe` (Python interface).
 
 A recipe bundles:
 
@@ -12,12 +12,16 @@ A recipe bundles:
 
 The default production recipe is `offset36_gru`
 (`MultiSessionModel` + `MonkeyDecoder` + `EncoderTrainer`).
-`offset36_gru_advdec` is the mgd14 recipe
-(`AdversarialMonkeyDecoder` + `Mgd14EncoderTrainer`).
+`offset36_gru_advdec` is the adversarial-decoder recipe
+(`AdversarialMonkeyDecoder` + `AdvDecEncoderTrainer`).
 
 Recipes are **siblings of a shared base**, never subclasses of each other.
 Deleting one recipe's files must not require editing another recipe's files
 (only the one registration line in `registry.py`).
+
+Sequence-format recipes (`offset36_ctc`) are a sibling family, registered via
+`SequenceRecipeSpec` and selected with `SequenceTrainConfig.recipe`.
+See [Adding a B2T dataset](adding_a_b2t_dataset.md).
 
 ## What you must implement
 
@@ -36,7 +40,7 @@ Decoder training-loop changes override `_train_window_step` on
 Encoder optimizer / scheduler / grad-clip changes override hooks on
 [`EncoderTrainer`](../acorn/train/encoder_trainer.py).
 
-## Worked example: mgd14 (`offset36_gru_advdec`)
+## Worked example: `offset36_gru_advdec`
 
 This is the pattern to copy.
 
@@ -55,10 +59,10 @@ class AdversarialMonkeyDecoder(BaseGRUDecoder):
 2. **Encoder trainer** — new file, subclass the *neutral* `EncoderTrainer`:
 
 ```python
-# acorn/train/encoder_trainer_mgd14.py
+# acorn/train/encoder_trainer_advdec.py
 from acorn.train.encoder_trainer import EncoderTrainer
 
-class Mgd14EncoderTrainer(EncoderTrainer):
+class AdvDecEncoderTrainer(EncoderTrainer):
     def build_optimizer(self, params): ...
     def build_scheduler(self, optimizer, n_batches): ...
     def clip_grad(self, params): ...
@@ -70,36 +74,31 @@ class Mgd14EncoderTrainer(EncoderTrainer):
 register_recipe(
     RecipeSpec(
         name="offset36_gru_advdec",
-        display_name="Offset36_multi + AdversarialMonkeyDecoder (mgd14)",
+        display_name="Offset36_multi + AdversarialMonkeyDecoder",
         multi_cls=MultiSessionModel,
         decoder_cls=AdversarialMonkeyDecoder,
         decoder_kwargs={"adv_eps": 0.1},
-        encoder_trainer_cls=Mgd14EncoderTrainer,
+        encoder_trainer_cls=AdvDecEncoderTrainer,
     )
 )
 ```
 
-4. **Use it** — real users compose `TrainConfig` in Python. See
-   [`examples/mgd14_recipe.py`](../examples/mgd14_recipe.py):
+4. **Use it** — compose `TrainConfig` in Python. See
+   [`examples/offset36_gru_advdec.py`](../examples/offset36_gru_advdec.py)
+   (`n_batch` / `n_decoder_batches` omitted so paper defaults apply):
 
 ```python
 from acorn import AdvConfig, TrainConfig, train_model
 
 cfg = TrainConfig(
     dataset_keys=["jango"],
-    output_dir="runs/mgd14_demo",
+    output_dir="runs/offset36_gru_advdec",
     recipe="offset36_gru_advdec",
     enc_lr=0.02,
     batch_size=1024,
     adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
 )
-# train_model(cfg)  # requires CUDA
-```
-
-The demo CLI only needs the recipe name (trainer + decoder come with it):
-
-```bash
-python run.py --datasets jango --recipe offset36_gru_advdec --output-dir run_mgd14
+# train_model(cfg)
 ```
 
 ## Step-by-step for a new recipe
@@ -108,7 +107,7 @@ python run.py --datasets jango --recipe offset36_gru_advdec --output-dir run_mgd
    and `acorn/train/`. Subclass `BaseGRUDecoder` / `EncoderTrainer`, not
    another recipe's concrete class.
 2. **Register** one `RecipeSpec` at the bottom of `registry.py`.
-3. **Select** it via `TrainConfig.recipe` (preferred) or `--recipe`.
+3. **Select** it via `TrainConfig.recipe`.
 4. **Verify**:
 
 ```bash
@@ -117,11 +116,14 @@ mypy acorn
 ```
 
 Independence check (MRO): `AdversarialMonkeyDecoder` must not list
-`MonkeyDecoder`, and `Mgd14EncoderTrainer` only adds `EncoderTrainer`.
+`MonkeyDecoder`, and `AdvDecEncoderTrainer` only adds `EncoderTrainer`.
 
 ## Tips
 
-- Default remains `offset36_gru`; `runai_ctl.py` does not pass `--recipe`,
-  so production sweeps stay identical.
+- Time-bin recipes use `register_recipe`; sequence / B2T recipes use
+  `register_sequence_recipe`.
+- Default remains `offset36_gru`. Time-bin `device='auto'` uses CPU when no
+  GPU is visible; pass `TrainConfig(..., device="cpu")` to pin CPU. Sequence
+  `auto` may use CPU.
 - Compare recipes from each run directory: `history.jsonl` (training curves)
   and `metrics.json` (final scores).

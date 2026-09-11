@@ -4,10 +4,12 @@ import os
 import re
 import tempfile
 from datetime import datetime
+from pathlib import Path
 
 import gdown
 import numpy as np
 
+from acorn.data.consent import confirm_download
 from acorn.data.registry import (
     loader_dataset_names,
     loader_dataset_urls,
@@ -80,6 +82,8 @@ class DatasetLoader:
     num_days = loader_num_days()
 
     weights_cache: dict[tuple, tuple] = {}
+    data_root_dir: str
+    cache_dir: str
 
     _instance = None
 
@@ -88,12 +92,31 @@ class DatasetLoader:
             cls._instance = super().__new__(cls)
         return cls._instance
 
+    @classmethod
+    def reset(cls) -> None:
+        inst = cls._instance
+        cls._instance = None
+        cls.weights_cache = {}
+        if inst is not None:
+            inst.__dict__.pop("_initialized", None)
+
     def __init__(self, data_root_dir: str = DATA_DIR, cache_dir: str = CACHE_DIR):
-        if hasattr(self, "_initialized"):
+        data_root_dir = str(Path(data_root_dir).expanduser().resolve())
+        cache_dir = str(Path(cache_dir).expanduser().resolve())
+        if getattr(self, "_initialized", False):
+            if data_root_dir != self.data_root_dir or cache_dir != self.cache_dir:
+                raise RuntimeError(
+                    f"DatasetLoader already initialized with "
+                    f"data_root_dir={self.data_root_dir!r} and cache_dir={self.cache_dir!r}; "
+                    f"got data_root_dir={data_root_dir!r} and cache_dir={cache_dir!r}. "
+                    f"Call DatasetLoader.reset() before constructing a loader with a "
+                    f"different root, or set ACORN_DATA_DIR before importing acorn."
+                )
             return
 
         self.data_root_dir = data_root_dir
         self.cache_dir = cache_dir
+        self.assume_yes = False
 
         if not os.path.exists(self.data_root_dir):
             print(f"Creating {self.data_root_dir} directory...")
@@ -195,9 +218,23 @@ class DatasetLoader:
             y_obj[i] = y
         np.savez_compressed(trials_cache_path, x=x_obj, y=y_obj)
 
-    def download_from_drive(self, dataset_name: str) -> str:
+    def _resolved_assume_yes(self, assume_yes: bool | None) -> bool:
+        if assume_yes is not None:
+            return assume_yes
+        return bool(getattr(self, "assume_yes", False))
+
+    def download_from_drive(self, dataset_name: str, assume_yes: bool | None = None) -> str:
         """Download the dataset archive from Google Drive and return the local path."""
         file_type = self.file_types[dataset_name]
+        dest = self.get_dataset_folder(dataset_name)
+        confirm_download(
+            message=(
+                f"About to download several GB from Google Drive into {dest}. "
+                "This can take a while and uses local disk."
+            ),
+            assume_yes=self._resolved_assume_yes(assume_yes),
+            declined=f"Download of {dataset_name} declined.",
+        )
 
         url = self.dataset_urls[dataset_name]
         file_id = url.split("/d/")[1].split("/")[0]
@@ -236,7 +273,7 @@ class DatasetLoader:
 
         return dataset_dir
 
-    def prepare_dataset(self, dataset_name: str) -> str:
+    def prepare_dataset(self, dataset_name: str, assume_yes: bool | None = None) -> str:
         """Ensure ``dataset_name`` exists on disk, downloading it if the folder is empty."""
         if dataset_name not in self.dataset_urls:
             raise ValueError(f"Unknown dataset: {dataset_name}")
@@ -248,8 +285,7 @@ class DatasetLoader:
         if os.listdir(dataset_dir):
             return dataset_dir
 
-        # Download the ZIP file using gdown
-        compressed_file_path = self.download_from_drive(dataset_name)
+        compressed_file_path = self.download_from_drive(dataset_name, assume_yes=assume_yes)
 
         # Unzip into dataset_dir
         dataset_dir = self.extract_compressed_dataset(compressed_file_path, dataset_name)
@@ -272,7 +308,11 @@ class DatasetLoader:
         )
 
         if not (0 <= day_num < len(file_list)):
-            raise IndexError(f"Index {day_num} out of range [0, {len(file_list)})")
+            raise FileNotFoundError(
+                f"Missing day file for {dataset_name} day_num={day_num} in "
+                f"{dataset_folder}: found {len(file_list)} file(s). "
+                "The folder may be incomplete."
+            )
 
         return file_list[day_num]
 

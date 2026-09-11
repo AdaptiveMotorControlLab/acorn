@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 
+import pytest
 import torch
 
 from acorn.utils.amp import amp_ctx
+from tests.conftest import requires_cuda
 
 
 def test_amp_ctx_cpu_is_disabled():
@@ -34,3 +36,14 @@ def test_amp_ctx_cuda_requests_bf16(monkeypatch):
         "dtype": torch.bfloat16,
         "enabled": True,
     }
+
+
+@pytest.mark.gpu
+@requires_cuda
+@pytest.mark.skipif(not torch.cuda.is_bf16_supported(), reason="bf16 not supported")
+def test_amp_ctx_cuda_matmul_is_bf16():
+    a = torch.randn(8, 8, device="cuda", dtype=torch.float32)
+    b = torch.randn(8, 8, device="cuda", dtype=torch.float32)
+    with amp_ctx(torch.device("cuda")):
+        c = a @ b
+    assert c.dtype == torch.bfloat16

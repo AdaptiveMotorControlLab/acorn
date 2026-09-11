@@ -1,7 +1,9 @@
 # Adding a dataset
 
-All training-facing dataset metadata lives in one place:
-[`acorn/data/registry.py`](../acorn/data/registry.py).
+All training-facing dataset metadata for the **time-bin-aligned** family lives in
+[`acorn/data/registry.py`](../acorn/data/registry.py). Sequence-format / B2T
+datasets are a sibling family (split by label format, not task type) — see
+[Adding a B2T dataset](adding_a_b2t_dataset.md).
 
 ## Case A — Same on-disk format as an existing dataset (recommended)
 
@@ -16,7 +18,7 @@ DATASET_REGISTRY["my_monkey"] = DatasetSpec(
     key="my_monkey",
     xds_name="MyMonkey_CO_2020_raw",   # folder / archive name under DATA_DIR
     num_days=10,
-    n_neurons=96,                     # defaults to 96 if omitted
+    expected_n_neurons=96,            # advisory; loader infers from data (defaults to 96)
     use_smooth=True,                  # Offset36 input Gaussian smoothing
     xds_smooth=False,                 # XDS loader smoothing flag
     gdrive_url="https://drive.google.com/file/d/.../view?usp=sharing",
@@ -28,26 +30,28 @@ DATASET_REGISTRY["my_monkey"] = DatasetSpec(
     label_names=tuple(CURSOR_LABEL_NAMES),
     pos_dims=(0, 1),                  # for reach plots
     dayk_override=9,                  # optional showcase day-k index
-    train_enabled=True,               # False → downloadable but hidden from --datasets
+    train_enabled=True,               # False → downloadable but omitted from list_datasets()
 )
 ```
 
 3. Put (or download) the data under `DATA_DIR` so
    `DatasetLoader` can find day files for `MyMonkey_CO_2020_raw`.
-4. Run:
+4. Train with paper defaults:
 
-```bash
-python run.py --datasets my_monkey --output-dir smoke_my_monkey --seed 42
-# or, after install: acorn --datasets my_monkey --output-dir smoke_my_monkey --seed 42
+```python
+from acorn import TrainConfig, train_model
+
+cfg = TrainConfig(dataset_keys=["my_monkey"], output_dir="runs/my_monkey", seed=42)
+# train_model(cfg)
 ```
 
-That is it. `DatasetLoader` lookup tables, CLI choices, loading flags, and plot
+That is it. `DatasetLoader` lookup tables, loading flags, and plot
 defaults are all derived from `DATASET_REGISTRY`.
 
 ### Checklist
 
 - [ ] `DatasetSpec` added with `train_enabled=True`
-- [ ] `n_neurons` matches the spike channel count
+- [ ] `expected_n_neurons` matches the spike channel count (or omit to skip the assertion)
 - [ ] `use_smooth` / `xds_smooth` match the preprocessing you want
 - [ ] Plot fields filled (`plot_type`, `label_names`, channels or `pos_dims`)
 - [ ] `pytest tests/test_dataset_registry.py` passes
@@ -70,15 +74,8 @@ you must teach `DatasetLoader` how to parse it.
 Keep format-specific parsing inside `loader.py`; keep everything else
 (keys, days, plot meta) in the registry.
 
-## Tips for first-time users
+## Tips
 
-- Default datasets used by `runai_ctl.py` are the four with
-  `train_enabled=True` excluding download-only entries like `chewie_co`.
-- `DATA_DIR` defaults to `/data/hossein/data` (see `acorn/utils/constants.py`).
-  Override with `ACORN_DATA_DIR=/path/to/data`.
-- After adding a dataset, smoke-test with a tiny budget:
-
-```bash
-python run.py --datasets my_monkey --nBatch 50 --n-decoder-batches 50 \
-  --output-dir smoke_new_ds --seed 42
-```
+- Train-enabled time-bin keys are those with `train_enabled=True`
+  (`list_datasets(label_format="time_bin_aligned")`).
+- Data lands in `./data/<xds_name>` unless `ACORN_DATA_DIR` is set.

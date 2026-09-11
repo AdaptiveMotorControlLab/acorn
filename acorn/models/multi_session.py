@@ -45,6 +45,7 @@ class MultiSessionModel(nn.Module):
         self.monkey_encoder = MonkeyEncoder(ceb_hidden=ceb_hidden, ceb_out=ceb_out)
         self._session_decoders: dict[str, BaseGRUDecoder] = {}
         self._session_n_labels: dict[str, int] = {}
+        self._session_task_key: dict[str, str] = {}
         self.embeddings = None
         self.emb_lengths = None
 
@@ -58,10 +59,19 @@ class MultiSessionModel(nn.Module):
         return self.monkey_encoder.session_keys
 
     def add_session(
-        self, session_key: str, num_neurons: int, n_labels: int, use_smooth: bool = True
+        self,
+        session_key: str,
+        num_neurons: int,
+        n_labels: int,
+        use_smooth: bool = True,
+        task_key: str | None = None,
     ):
         self.monkey_encoder.add_session(session_key, num_neurons, use_smooth=use_smooth)
         self._session_n_labels[session_key] = n_labels
+        self._session_task_key[session_key] = task_key or session_key
+
+    def _task_key(self, session_key: str) -> str:
+        return self._session_task_key.get(session_key, session_key)
 
     def encode(self, x: torch.Tensor, lengths: torch.Tensor, session_key: str):
         embs, out_lens = self.monkey_encoder.encode(x, lengths, session_key)
@@ -82,11 +92,12 @@ class MultiSessionModel(nn.Module):
         return self.embeddings, self.emb_lengths
 
     def set_session_decoder(self, session_key: str, decoder: BaseGRUDecoder) -> None:
-        self._session_decoders[session_key] = decoder
+        self._session_decoders[self._task_key(session_key)] = decoder
 
     def session_decoder(self, session_key: str) -> nn.Module:
-        if session_key in self._session_decoders:
-            return self._session_decoders[session_key]
+        task_key = self._task_key(session_key)
+        if task_key in self._session_decoders:
+            return self._session_decoders[task_key]
         return SessionDecoderView(self, session_key)
 
     def decode(self, embs: torch.Tensor, lengths: torch.Tensor, session_key: str) -> torch.Tensor:

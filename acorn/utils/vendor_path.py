@@ -1,8 +1,8 @@
 """Put vendored third-party trees on ``sys.path``.
 
 ``cebra/`` and ``xds/`` live at the repo root (not PyPI deps). ``import acorn``
-runs this so console scripts and a non-repo cwd still resolve ``import cebra``
-and ``from xds import lab_data``.
+runs this so a non-repo cwd still resolves ``import cebra`` and
+``from xds import lab_data``.
 """
 
 from __future__ import annotations

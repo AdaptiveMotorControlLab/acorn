@@ -1,0 +1,39 @@
+"""Neutral train_model dispatcher. Family runner modules never import this
+file or each other; they self-register here by config type via
+functools.singledispatch, mirroring the same deferred-import,
+try/except-guarded self-registration pattern acorn.models.registry
+already uses for recipes.
+"""
+
+from __future__ import annotations
+
+from functools import singledispatch
+from typing import Any
+
+
+@singledispatch
+def train_model(config: Any) -> dict:
+    registered = [c.__name__ for c in train_model.registry if c is not object]
+    raise TypeError(f"Unrecognized config type {type(config)!r}. Registered: {registered}")
+
+
+def _register_builtin_runners() -> None:
+    try:
+        from acorn.runners.multi_session import train_model as _run_time_bin_aligned
+        from acorn.train.config import TrainConfig
+
+        train_model.register(TrainConfig, _run_time_bin_aligned)
+        train_model.register(dict, _run_time_bin_aligned)
+    except ModuleNotFoundError as exc:
+        print(f"[runners] skipped time_bin_aligned: {exc}")
+
+    try:
+        from acorn.runners.sequence import train_sequence_model
+        from acorn.train.sequence.config import SequenceTrainConfig
+
+        train_model.register(SequenceTrainConfig, train_sequence_model)
+    except ModuleNotFoundError as exc:
+        print(f"[runners] skipped sequence: {exc}")
+
+
+_register_builtin_runners()

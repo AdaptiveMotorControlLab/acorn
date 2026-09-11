@@ -1,14 +1,37 @@
 """Training: adversarial PGD, CEBRA contrastive, encoder trainers.
 
-``TrainConfig`` / CLI live in :mod:`acorn.train.config` and are re-exported
-from the top-level :mod:`acorn` package. This package init deliberately
-does not import ``config`` so that :mod:`acorn.models.registry` can import
-trainer classes without a circular import.
+``TrainConfig``, ``AdvConfig``, ``set_seed``, and ``SequenceTrainConfig``
+are re-exported here.
 """
+
+from typing import TYPE_CHECKING, Any
 
 from acorn.train.encoder_trainer import EncoderTrainer, train_encoder_phase
 
+if TYPE_CHECKING:
+    from acorn.train.config import AdvConfig, TrainConfig, set_seed
+    from acorn.train.sequence.config import SequenceTrainConfig
+
 __all__ = [
+    "AdvConfig",
     "EncoderTrainer",
+    "SequenceTrainConfig",
+    "TrainConfig",
+    "set_seed",
     "train_encoder_phase",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name in ("AdvConfig", "TrainConfig", "set_seed"):
+        from acorn.train.config import AdvConfig, TrainConfig, set_seed
+
+        mapping = {"AdvConfig": AdvConfig, "TrainConfig": TrainConfig, "set_seed": set_seed}
+        globals().update(mapping)
+        return mapping[name]
+    if name == "SequenceTrainConfig":
+        from acorn.train.sequence.config import SequenceTrainConfig
+
+        globals()["SequenceTrainConfig"] = SequenceTrainConfig
+        return SequenceTrainConfig
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

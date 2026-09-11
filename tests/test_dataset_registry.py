@@ -1,5 +1,7 @@
 """Completeness contract for DATASET_REGISTRY."""
 
+import pytest
+
 from acorn.data.loader import DatasetLoader
 from acorn.data.registry import (
     DATASET_REGISTRY,
@@ -76,8 +78,92 @@ def test_dataset_loader_class_attrs_derived():
 
 def test_get_dataset_and_n_neurons_default():
     jango = get_dataset("jango")
-    assert jango.n_neurons == 96
+    assert jango.expected_n_neurons == 96
     assert jango.xds_name == "Jango_ISO_2015_raw"
     for spec in DATASET_REGISTRY.values():
         if spec.train_enabled:
-            assert spec.n_neurons == 96
+            assert spec.expected_n_neurons == 96
+            assert spec.label_format == "time_bin_aligned"
+
+
+def test_list_datasets_sorted_union():
+    from acorn.data.registry import list_datasets
+
+    assert list_datasets() == [
+        "jango",
+        "mihili_co",
+        "mihili_rt",
+        "nlp10",
+        "nlp21",
+        "pop",
+        "speech24",
+        "speech45",
+    ]
+    assert list_datasets(train_enabled_only=False) == [
+        "chewie_co",
+        "jango",
+        "mihili_co",
+        "mihili_rt",
+        "nlp10",
+        "nlp21",
+        "pop",
+        "speech24",
+        "speech45",
+    ]
+    assert list_datasets(label_format="time_bin_aligned") == [
+        "jango",
+        "mihili_co",
+        "mihili_rt",
+        "pop",
+    ]
+    assert list_datasets(label_format="time_bin_aligned", train_enabled_only=False) == [
+        "chewie_co",
+        "jango",
+        "mihili_co",
+        "mihili_rt",
+        "pop",
+    ]
+    assert list_datasets(label_format="sequence") == [
+        "nlp10",
+        "nlp21",
+        "speech24",
+        "speech45",
+    ]
+    assert list_datasets(label_format="sequence", train_enabled_only=False) == [
+        "nlp10",
+        "nlp21",
+        "speech24",
+        "speech45",
+    ]
+    with pytest.raises(ValueError, match="Invalid label_format"):
+        list_datasets(label_format="not_a_family")  # type: ignore[arg-type]
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    assert "demo" in SEQUENCE_DATASET_REGISTRY
+    assert SEQUENCE_DATASET_REGISTRY["demo"].demo_only is True
+    assert "demo" not in list_datasets()
+    assert "demo" not in list_datasets(label_format="sequence")
+
+
+def test_get_dataset_family_errors():
+    from acorn.data.registry import DATASET_REGISTRY, get_dataset
+    from acorn.data.sequence.registry import get_sequence_dataset
+
+    with pytest.raises(KeyError) as exc_info:
+        get_dataset("nlp21")
+    assert exc_info.value.args[0] == (
+        "Dataset key 'nlp21' is registered for sequence training. "
+        "Use get_sequence_dataset, not get_dataset."
+    )
+    with pytest.raises(KeyError) as exc_info:
+        get_sequence_dataset("jango")
+    assert exc_info.value.args[0] == (
+        "Dataset key 'jango' is registered for time-bin training. "
+        "Use get_dataset, not get_sequence_dataset."
+    )
+    with pytest.raises(KeyError) as exc_info:
+        get_dataset("nope")
+    assert exc_info.value.args[0] == (
+        f"Unknown dataset key 'nope'. Choices: {list(DATASET_REGISTRY)}"
+    )
+    assert "get_sequence_dataset" not in exc_info.value.args[0]

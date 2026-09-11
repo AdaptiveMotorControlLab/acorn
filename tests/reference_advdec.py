@@ -1,4 +1,4 @@
-"""Reference copies of mgd14 (commit 489a733) optimizer + decoder-PGD math.
+"""Reference copies of offset36_gru_advdec (commit 489a733) optimizer + decoder-PGD math.
 
 Used only by tests to check the port is numerically identical. Not imported
 by production code.
@@ -13,8 +13,8 @@ from torch import optim
 from acorn.train.adversarial import l2_normalize, proj_l2_ball, rand_radius_like
 
 
-def reference_mgd14_build_optimizer(params, enc_lr: float, n_batches: int):
-    """Exact 489a733 SPEECH_OPT encoder optimizer + LinearLR."""
+def reference_advdec_build_optimizer(params, enc_lr: float, n_batches: int):
+    """Exact 489a733 encoder optimizer + LinearLR."""
     optimizer = torch.optim.Adam(params, lr=enc_lr, weight_decay=1e-5, eps=0.1)
     scheduler = torch.optim.lr_scheduler.LinearLR(
         optimizer,
@@ -25,7 +25,7 @@ def reference_mgd14_build_optimizer(params, enc_lr: float, n_batches: int):
     return optimizer, scheduler
 
 
-def reference_mgd14_decoder_pgd_after_clean(
+def reference_advdec_decoder_pgd_after_clean(
     decoder: nn.Module,
     x_batch: torch.Tensor,
     y_batch: torch.Tensor,
@@ -36,7 +36,7 @@ def reference_mgd14_decoder_pgd_after_clean(
     alpha: float | None = None,
     steps: int = 10,
 ) -> None:
-    """Exact 489a733 adversarial phase of MonkeyDecoder._train_window_step."""
+    """Exact 489a733 adversarial phase of the decoder window step."""
     if alpha is None:
         alpha = eps / 5.0
     x_adv = (

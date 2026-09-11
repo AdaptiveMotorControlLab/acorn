@@ -36,8 +36,11 @@ def load_day_split(
     day_idx: int,
     xds_smooth: bool = True,
     zscore: bool = True,
+    assume_yes: bool | None = None,
 ):
     """Load one day stacked, then apply a contiguous ``TRAIN_FRAC`` / remainder split."""
+    if assume_yes is not None:
+        loader.assume_yes = assume_yes
     spikes, labels = loader.load_dataset_day(day_idx, dataset_name, xds_smooth=xds_smooth)
     spikes = torch.from_numpy(spikes).float()
     labels = torch.from_numpy(labels).float()

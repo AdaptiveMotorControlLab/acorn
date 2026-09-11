@@ -11,7 +11,7 @@ import cebra.io
 from cebra.datasets import get_datapath
 from cebra.datasets import parametrize
 
-_DEFAULT_DATADIR = "/mnt/data/hossein/Hossein_workspace/nips_cetra/Robust Decoding Project/data/nlb"#get_datapath()
+_DEFAULT_DATADIR = "./data/nlb"#get_datapath()
 
 
 class NLBDataset(cebra.data.SingleSessionDataset):

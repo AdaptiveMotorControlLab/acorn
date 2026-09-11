@@ -1,6 +1,6 @@
-"""mgd14 encoder trainer: Adam + LinearLR + grad clip.
+"""Adversarial-decoder encoder trainer: Adam + LinearLR + grad clip.
 
-Subclasses :class:`EncoderTrainer` directly so removing the mgd8 recipe
+Subclasses :class:`EncoderTrainer` directly so removing the default recipe
 does not affect this file.
 """
 
@@ -16,7 +16,7 @@ ADAM_EPS = 0.1
 GRAD_CLIP_NORM = 5.0
 
 
-class Mgd14EncoderTrainer(EncoderTrainer):
+class AdvDecEncoderTrainer(EncoderTrainer):
     """Adam, linear decay from ``enc_lr`` to 0.002, clip-norm 5.0."""
 
     def build_optimizer(self, params):

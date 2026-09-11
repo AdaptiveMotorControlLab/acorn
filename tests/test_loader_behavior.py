@@ -16,17 +16,13 @@ _OTHER_HASH = "5e9e24778ba306e266162d69d18c9c37792dc04b57c2e4ab04c41a5b705274f4"
 
 @pytest.fixture
 def isolated_loader(tmp_path):
-    prev_instance = DatasetLoader._instance
-    prev_cache = dict(DatasetLoader.weights_cache)
-    DatasetLoader._instance = None
-    DatasetLoader.weights_cache = {}
+    DatasetLoader.reset()
     loader = DatasetLoader(
         data_root_dir=str(tmp_path / "data"),
         cache_dir=str(tmp_path / "cache"),
     )
     yield loader
-    DatasetLoader._instance = prev_instance
-    DatasetLoader.weights_cache = prev_cache
+    DatasetLoader.reset()
 
 
 def _names_hash(names: list[str]) -> str:
@@ -146,3 +142,82 @@ def test_parse_session_date(isolated_loader):
     assert isolated_loader.parse_session_date("Jango_20150101_iso.mat") == datetime(2015, 1, 1)
     with pytest.raises(ValueError, match="No YYYYMMDD"):
         isolated_loader.parse_session_date("no_date_here.mat")
+
+
+def test_loader_mismatch_raises(tmp_path):
+    DatasetLoader.reset()
+    DatasetLoader(data_root_dir=str(tmp_path / "a"), cache_dir=str(tmp_path / "ca"))
+    with pytest.raises(RuntimeError) as exc_info:
+        DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(tmp_path / "ca"))
+    msg = str(exc_info.value)
+    assert "data_root_dir" in msg
+    assert "DatasetLoader.reset()" in msg
+    assert "ACORN_DATA_DIR" in msg
+    DatasetLoader.reset()
+
+
+def test_loader_reset_allows_new_root(tmp_path):
+    DatasetLoader.reset()
+    first = DatasetLoader(data_root_dir=str(tmp_path / "a"), cache_dir=str(tmp_path / "c"))
+    DatasetLoader.reset()
+    second = DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(tmp_path / "c"))
+    assert first is not second
+    assert second.data_root_dir == str((tmp_path / "b").resolve())
+    DatasetLoader.reset()
+
+
+def test_loader_equivalent_normalized_paths_same_instance(tmp_path):
+    DatasetLoader.reset()
+    root = tmp_path / "data"
+    cache = tmp_path / "cache"
+    first = DatasetLoader(data_root_dir=str(root), cache_dir=str(cache))
+    second = DatasetLoader(data_root_dir=str(root / "."), cache_dir=str(cache))
+    assert first is second
+    DatasetLoader.reset()
+
+
+def test_download_from_drive_decline_skips_gdown(isolated_loader, monkeypatch):
+    from acorn.data.consent import DownloadDeclined
+
+    called: list[int] = []
+    monkeypatch.setattr("acorn.data.loader.gdown.download", lambda *a, **k: called.append(1))
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: "n")
+    with pytest.raises(DownloadDeclined):
+        isolated_loader.download_from_drive("Jango_ISO_2015_raw")
+    assert called == []
+
+
+def test_download_from_drive_env_skips_input(isolated_loader, monkeypatch):
+    monkeypatch.setenv("ACORN_DOWNLOAD_YES", "1")
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("input")),
+    )
+    monkeypatch.setattr("acorn.data.loader.gdown.download", lambda *a, **k: None)
+    isolated_loader.download_from_drive("Jango_ISO_2015_raw")
+
+
+def test_prepare_dataset_nonempty_skips_download(isolated_loader, monkeypatch):
+    from pathlib import Path
+
+    name = "Jango_ISO_2015_raw"
+    dest = isolated_loader.get_dataset_folder(name)
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    (Path(dest) / "day0.mat").write_text("x")
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("download")
+
+    monkeypatch.setattr(isolated_loader, "download_from_drive", _boom)
+    assert isolated_loader.prepare_dataset(name) == dest
+
+
+def test_missing_day_file_named_error(isolated_loader):
+    from pathlib import Path
+
+    name = "Jango_ISO_2015_raw"
+    dest = isolated_loader.get_dataset_folder(name)
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    (Path(dest) / "day0.mat").write_text("x")
+    with pytest.raises(FileNotFoundError, match="day_num=1"):
+        isolated_loader.get_dataset_day_filename(1, name)

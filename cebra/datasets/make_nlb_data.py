@@ -28,11 +28,11 @@ dataset_dict = {
 }
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--datapath", type=str, default="/mnt/data/hossein/Hossein_workspace/nips_cetra/Robust Decoding Project/data")
+parser.add_argument("--datapath", type=str, default="./data")
 parser.add_argument("--dataset_name", type=str,  default="dmfc_rsg")
 parser.add_argument("--savepath",
                     type=str,
-                    default="/mnt/data/hossein/Hossein_workspace/nips_cetra/Robust Decoding Project/data/nlb")
+                    default="./data/nlb")
 parser.add_argument("--bin_width", type=int, default=5)
 parser.add_argument("--smoothing_width", type=int, default=50)
 parser.add_argument("--split", type=str, default="train")

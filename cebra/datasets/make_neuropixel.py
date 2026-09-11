@@ -251,7 +251,7 @@ if __name__ == "__main__":
     parser.add_argument("--sampling-rate", default=120, type=float)
     parser.add_argument("--cortex", default="VISp", type=str)
     parser.add_argument("--save-path",
-                        default="/data/allen_movie1_neuropixel/VISp/",
+                        default="./data/allen_movie1_neuropixel/VISp/",
                         type=str)
     args = parser.parse_args()
     sessions_dic, session_frames = read_neuropixel(

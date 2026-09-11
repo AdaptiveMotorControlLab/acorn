@@ -1,0 +1,48 @@
+"""Parse-only checks for published NLP21 notebooks."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+_REPO = Path(__file__).resolve().parents[1]
+_TRAIN = _REPO / "examples" / "demo_nlp21.ipynb"
+_LM = _REPO / "examples" / "demo_nlp21_lm.ipynb"
+_NEURAL_DECODER = "neural" + "Decoder"
+_NOTEBOOK_ARGS = "notebook" + "_args"
+_COLAB_NGRAM_REFUSE = "n-gram LM is not supported on Colab"
+
+
+def _src(path: Path) -> str:
+    nb = json.loads(path.read_text(encoding="utf-8"))
+    return "\n".join("".join(cell.get("source", [])) for cell in nb["cells"])
+
+
+def test_train_notebook_two_paper_length_fits():
+    src = _src(_TRAIN)
+    assert src.count("train_model(") == 2
+    assert "nlp21" in src
+    assert "20000" in src
+    assert "batch_size=16" in src
+    assert "AdvConfig(enabled=False)" in src
+    assert "n_batch=4" not in src
+    assert ".pt" not in src
+    assert "CEBRA.load" not in src
+    assert _NEURAL_DECODER not in src
+    assert _NOTEBOOK_ARGS not in src
+
+
+def test_lm_notebook_ngram_stub_and_precomputed_plot():
+    src = _src(_LM)
+    assert "RUN_NGRAM = False" in src
+    assert "TBA" in src
+    assert "merged into acorn" in src
+    assert "40GB" in src
+    assert "350GB" in src
+    assert "does not ship an n-gram decoder" in src
+    assert _COLAB_NGRAM_REFUSE not in src
+    assert _NEURAL_DECODER not in src
+    assert _NOTEBOOK_ARGS not in src
+    assert "demo_nlp21_lm.json" in src
+    assert "demo_nlp21_lm.png" in src
+    assert "20000" not in src

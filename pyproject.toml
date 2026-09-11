@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "acorn"
 version = "0.1.0"
-description = "Multi-session CEBRA encoder + GRU decoder for monkey reach/EMG recordings."
+description = "Multi-session CEBRA encoder for monkey reach/EMG and sequence/B2T recordings."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -19,6 +19,8 @@ keywords = [
     "monkey",
     "emg",
     "reach",
+    "ctc",
+    "brain-to-text",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -44,6 +46,8 @@ dependencies = [
     "packaging",
     "requests",
     "joblib",
+    "g2p-en",
+    "ipykernel",
 ]
 
 [project.optional-dependencies]
@@ -53,9 +57,6 @@ dev = [
     "pre-commit>=3.0",
     "mypy>=1.8",
 ]
-
-[project.scripts]
-acorn = "acorn.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/alijabbari00/acorn"
@@ -73,6 +74,9 @@ acorn = ["py.typed"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = [
+    "gpu: tests that require a CUDA GPU",
+]
 
 [tool.ruff]
 line-length = 100

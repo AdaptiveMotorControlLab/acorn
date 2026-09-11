@@ -1,5 +1,6 @@
 """Unit tests for adversarial L2 helpers."""
 
+import pytest
 import torch
 
 from acorn.train.adversarial import (
@@ -8,6 +9,7 @@ from acorn.train.adversarial import (
     min_l2_distance_data,
     proj_l2_ball,
 )
+from tests.conftest import device_params
 
 
 def test_l2_normalize_unit_norm():
@@ -48,17 +50,18 @@ class _FakeBatch:
 
 
 class _FakeModel:
-    def __init__(self):
-        self.w = torch.nn.Parameter(torch.ones(1), requires_grad=True)
+    def __init__(self, device: torch.device):
+        self.w = torch.nn.Parameter(torch.ones(1, device=device), requires_grad=True)
 
     def encode_cebra_windows(self, x, session_name):
         return x.reshape(x.size(0), -1).mean(dim=1, keepdim=True) * self.w
 
 
-def test_l2_adv_cebra_calls_clip_grad_fn():
+@pytest.mark.parametrize("device", device_params)
+def test_l2_adv_cebra_calls_clip_grad_fn(device):
     called: list[int] = []
-    x = torch.randn(2, 3, 4)
-    model = _FakeModel()
+    x = torch.randn(2, 3, 4, device=device)
+    model = _FakeModel(device)
     opt = torch.optim.SGD([model.w], lr=0.1)
 
     def _crit(r, p, n):
@@ -76,3 +79,4 @@ def test_l2_adv_cebra_calls_clip_grad_fn():
         clip_grad_fn=lambda: called.append(1),
     )
     assert called == [1]
+    assert model.w.device.type == device.type

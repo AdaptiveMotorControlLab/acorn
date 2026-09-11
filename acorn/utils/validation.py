@@ -1,4 +1,4 @@
-"""Shared validation-split and early-stopping settings (tacorn TwoLayerMLP defaults)."""
+"""Shared validation-split and early-stopping settings."""
 
 from __future__ import annotations
 

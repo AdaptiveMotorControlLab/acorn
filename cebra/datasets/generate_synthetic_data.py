@@ -176,7 +176,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--save-path",
         type=str,
-        default="/data/synthetic/",
+        default="./data/synthetic/",
         help="Directory to save the generated dataset.",
     )
     parser.add_argument(

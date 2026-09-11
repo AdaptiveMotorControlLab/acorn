@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
+from acorn.models.label_format import LabelFormat
+
 JANGO_LABEL_NAMES = [
     "EMG_ECRb",
     "EMG_ECRl",
@@ -56,14 +58,15 @@ class DatasetSpec(BaseModel):
     panel: str
     title: str
     label_names: tuple[str, ...]
-    n_neurons: int = 96
+    expected_n_neurons: int | None = 96
     file_type: str = "7z"
+    label_format: LabelFormat = "time_bin_aligned"
     original_name: str | None = None
     plot_channels: tuple[str, ...] | None = None
     plot_channel_display: tuple[str, ...] | None = None
     pos_dims: tuple[int, ...] | None = None
     dayk_override: int | None = None
-    # If False, available for download/load but not exposed as a training CLI key.
+    # If False, available for download/load but omitted from list_datasets().
     train_enabled: bool = True
 
     def resolved_original_name(self) -> str:
@@ -138,7 +141,7 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
         plot_channel_display=("4DI", "EPM"),
         dayk_override=8,
     ),
-    # Downloadable but not in the mgd8 training suite (kept for DatasetLoader parity).
+    # Downloadable but not in the default training suite (kept for DatasetLoader parity).
     "chewie_co": DatasetSpec(
         key="chewie_co",
         xds_name="Chewie_CO_2016_raw",
@@ -155,13 +158,13 @@ DATASET_REGISTRY: dict[str, DatasetSpec] = {
     ),
 }
 
-# Short key → XDS long name, for training CLI / runners (train_enabled only).
+# Short key → XDS long name, for runners (train_enabled only).
 DATASETS: dict[str, str] = {
     key: spec.xds_name for key, spec in DATASET_REGISTRY.items() if spec.train_enabled
 }
 
-# Backward-compat constant: every currently-enabled training dataset uses 96 neurons.
-# Prefer ``spec.n_neurons`` / ``bundle["n_neurons"]`` for new code.
+# Expected value for currently-enabled datasets (advisory; runners infer from data).
+# Prefer ``spec.expected_n_neurons`` / ``bundle["n_neurons"]`` for new code.
 N_NEURONS = 96
 
 # XDS long-name views used by DatasetLoader (includes download-only entries).
@@ -169,15 +172,41 @@ _XDS_BY_NAME: dict[str, DatasetSpec] = {spec.xds_name: spec for spec in DATASET_
 
 
 def get_dataset(key: str) -> DatasetSpec:
-    if key not in DATASET_REGISTRY:
-        raise KeyError(f"Unknown dataset key {key!r}. Choices: {list(DATASET_REGISTRY)}")
-    return DATASET_REGISTRY[key]
+    if key in DATASET_REGISTRY:
+        return DATASET_REGISTRY[key]
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    if key in SEQUENCE_DATASET_REGISTRY:
+        raise KeyError(
+            f"Dataset key {key!r} is registered for sequence training. "
+            "Use get_sequence_dataset, not get_dataset."
+        )
+    raise KeyError(f"Unknown dataset key {key!r}. Choices: {list(DATASET_REGISTRY)}")
 
 
 def get_dataset_by_xds_name(xds_name: str) -> DatasetSpec:
     if xds_name not in _XDS_BY_NAME:
         raise KeyError(f"Unknown XDS dataset name {xds_name!r}.")
     return _XDS_BY_NAME[xds_name]
+
+
+def list_datasets(
+    *, train_enabled_only: bool = True, label_format: LabelFormat | None = None
+) -> list[str]:
+    """Sorted union of registered dataset keys (training-enabled by default)."""
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    tba = list(DATASETS) if train_enabled_only else list(DATASET_REGISTRY)
+    seq = [key for key, spec in SEQUENCE_DATASET_REGISTRY.items() if not spec.demo_only]
+    if label_format is None:
+        return sorted(set(tba) | set(seq))
+    if label_format == "time_bin_aligned":
+        return sorted(tba)
+    if label_format == "sequence":
+        return sorted(seq)
+    raise ValueError(
+        f"Invalid label_format {label_format!r}. Use 'time_bin_aligned' or 'sequence'."
+    )
 
 
 def dataset_loading_flags(dataset_name: str) -> tuple[bool, bool]:

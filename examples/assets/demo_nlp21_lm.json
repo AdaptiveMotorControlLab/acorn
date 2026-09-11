@@ -1,0 +1,12 @@
+{
+  "dataset": "nlp21",
+  "caption": "precomputed nlp21 + LM, not greedy CER, not a paper table",
+  "acorn": {
+    "wer": 0.1639,
+    "cer": 0.0752
+  },
+  "cebra": {
+    "wer": 0.6931,
+    "cer": 0.3188
+  }
+}

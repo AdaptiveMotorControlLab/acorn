@@ -1,4 +1,4 @@
-"""AdversarialMonkeyDecoder PGD step vs snapshotted mgd14 logic."""
+"""AdversarialMonkeyDecoder PGD step vs snapshotted advdec logic."""
 
 import copy
 
@@ -8,7 +8,7 @@ from torch import optim
 
 from acorn.models.decoder_adversarial import AdversarialMonkeyDecoder
 from acorn.models.decoder_base import sample_embedding_windows
-from tests.reference_mgd14 import reference_mgd14_decoder_pgd_after_clean
+from tests.reference_advdec import reference_advdec_decoder_pgd_after_clean
 
 
 def test_adversarial_decoder_fit_smoke():
@@ -35,7 +35,7 @@ def test_adversarial_decoder_fit_smoke():
     assert pred.shape == (1, 8, 2)
 
 
-def test_pgd_phase_matches_mgd14_reference():
+def test_pgd_phase_matches_advdec_reference():
     """One clean+PGD step: ported class vs literal 489a733 PGD block."""
     torch.manual_seed(7)
     kwargs = dict(
@@ -73,7 +73,7 @@ def test_pgd_phase_matches_mgd14_reference():
     loss.backward()
     nn.utils.clip_grad_norm_(reference.parameters(), 1.0)
     opt_r.step()
-    reference_mgd14_decoder_pgd_after_clean(
+    reference_advdec_decoder_pgd_after_clean(
         reference, x_batch, y_batch, lengths, opt_r, mse_fn, eps=0.1
     )
 

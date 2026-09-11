@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 import cebra
+from acorn.utils.device import cebra_sklearn_device
 
 
 def init_loader(
@@ -70,7 +71,7 @@ def build_cebra_train_dataset(train_x, train_y, offset_obj, device):
         train_y = train_y.cpu().numpy()
 
     dataset = cebra.integrations.sklearn.dataset.SklearnDataset(
-        train_x.astype(float), (train_y.astype(float),), device=device
+        train_x.astype(float), (train_y.astype(float),), device=cebra_sklearn_device(device)
     )
     dataset.offset = offset_obj
     dataset.trial_ids = None

@@ -1,4 +1,6 @@
-"""Regression guards for TrainConfig / CLI defaults (mgd8 recipe)."""
+"""Regression guards for TrainConfig defaults."""
+
+from pathlib import Path
 
 import pytest
 from pydantic import BaseModel, ValidationError
@@ -12,15 +14,14 @@ from acorn.train.config import (
     N_DECODER_BATCHES,
     AdvConfig,
     TrainConfig,
-    build_parser,
-    config_from_cli,
 )
+from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.constants import DATA_DIR
 
 
 def test_data_dir_canonical():
-    assert str(DATA_DIR) == "/data/hossein/data"
-    assert LOADER_DATA_DIR == "/data/hossein/data"
+    assert DATA_DIR == Path("./data")
+    assert Path(LOADER_DATA_DIR) == Path("./data")
 
 
 def test_train_config_defaults():
@@ -37,6 +38,7 @@ def test_train_config_defaults():
     assert cfg.encoder_val_checkpoint is True
     assert cfg.decoder_val_checkpoint is True
     assert cfg.recipe == "offset36_gru"
+    assert cfg.device == "auto"
     assert cfg.adv.enabled is True
     assert cfg.adv.style == "bin"
     assert cfg.adv.eps == 0.8
@@ -44,6 +46,7 @@ def test_train_config_defaults():
     assert cfg.adv.norm == "l2"
     assert cfg.adv.steps == 10
     assert cfg.adv.alpha is None
+    assert cfg.assume_yes is False
 
 
 def test_module_level_batch_constants():
@@ -65,84 +68,8 @@ def test_legacy_dict_keys():
     assert d["enc_lr"] == 3e-5
     assert d["dataset_keys"] == ["jango", "pop"]
     assert d["recipe"] == "offset36_gru"
-
-
-def test_cli_defaults_match_config():
-    parser = build_parser()
-    # required output-dir must be supplied
-    ns = parser.parse_args(["--output-dir", "tmp_cli"])
-    assert ns.enc_lr == 3e-5
-    assert ns.batchSize == 256
-    assert ns.nBatch == 30000
-    assert ns.n_decoder_batches == 30000
-    assert ns.adv is True
-    assert ns.adv_style == "bin"
-    assert ns.adv_eps == AdvConfig().eps
-    assert ns.temperature == 0.4
-    assert ns.window == 256
-    assert ns.time_offset == 4
-    assert ns.recipe == "offset36_gru"
-    cfg = config_from_cli(ns)
-    assert isinstance(cfg.adv, AdvConfig)
-    assert cfg.adv.enabled is True
-    assert cfg.recipe == "offset36_gru"
-
-
-def test_cli_recipe_flag():
-    parser = build_parser()
-    ns = parser.parse_args(["--output-dir", "tmp", "--recipe", "offset36_gru"])
-    cfg = config_from_cli(ns)
-    assert cfg.recipe == "offset36_gru"
-
-
-def test_cli_mgd14_recipe_flag():
-    parser = build_parser()
-    ns = parser.parse_args(["--output-dir", "tmp", "--recipe", "offset36_gru_advdec"])
-    cfg = config_from_cli(ns)
-    assert cfg.recipe == "offset36_gru_advdec"
-
-
-def test_cli_no_adv():
-    parser = build_parser()
-    ns = parser.parse_args(["--output-dir", "tmp", "--no-adv"])
-    cfg = config_from_cli(ns)
-    assert cfg.adv.enabled is False
-
-
-def test_cli_parity_flag_names():
-    """Snapshot of flag destinations expected by runai_ctl / historical CLI."""
-    parser = build_parser()
-    dests = {a.dest for a in parser._actions}
-    expected = {
-        "datasets",
-        "recipe",
-        "offset",
-        "batchSize",
-        "nBatch",
-        "n_decoder_batches",
-        "ceb_out",
-        "temperature",
-        "enc_lr",
-        "adv",
-        "no_adv",
-        "adv_eps",
-        "adv_eps_mode",
-        "adv_norm",
-        "adv_style",
-        "adv_alpha",
-        "window",
-        "seed",
-        "output_dir",
-        "time_offset",
-        "no_encoder_val_checkpoint",
-        "no_decoder_val_checkpoint",
-        "help",
-    }
-    assert expected.issubset(dests)
-    # Dead flags must stay gone.
-    assert "trial_wise" not in dests
-    assert "epoch_based" not in dests
-    assert "model" not in dests
+    assert d["device"] == "auto"
+    assert d["assume_yes"] is False
 
 
 def test_public_specs_are_pydantic_models():
@@ -150,13 +77,168 @@ def test_public_specs_are_pydantic_models():
     assert issubclass(TrainConfig, BaseModel)
     assert issubclass(DatasetSpec, BaseModel)
     assert issubclass(RecipeSpec, BaseModel)
+    assert issubclass(SequenceTrainConfig, BaseModel)
     with pytest.raises(ValidationError):
         TrainConfig(dataset_keys=["jango"])
     with pytest.raises(ValidationError):
         TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", unknown_field=1)
+    with pytest.raises(ValidationError):
+        SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/x", ctc_weight=1.0)
     cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", adv={"enabled": False})
     assert isinstance(cfg.adv, AdvConfig)
     assert cfg.adv.enabled is False
     dumped = cfg.model_dump()
     assert dumped["dataset_keys"] == ["jango"]
     assert dumped["adv"]["enabled"] is False
+
+
+def test_device_default_auto_on_both_configs():
+    tba = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x")
+    seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/y")
+    assert tba.device == "auto"
+    assert seq.device == "auto"
+
+
+def test_device_fold_cuda_n_and_rejects_torch_device():
+    import torch
+
+    cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="CUDA:0")
+    assert cfg.device == "cuda"
+    seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/y", device="CUDA:0")
+    assert seq.device == "cuda"
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device=torch.device("cpu"))
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="cuda:1")
+
+
+def test_time_bin_auto_does_not_brake_without_cuda(monkeypatch):
+    import torch
+
+    from acorn.runners.multi_session import train_model
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+
+    class LoaderConstructed(Exception):
+        pass
+
+    def _boom(*args, **kwargs):
+        raise LoaderConstructed("loader constructed")
+
+    monkeypatch.setattr("acorn.runners.multi_session.DatasetLoader", _boom)
+    with pytest.raises(LoaderConstructed, match="loader constructed"):
+        train_model(TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="auto"))
+
+
+def test_time_bin_cpu_does_not_brake(monkeypatch):
+    import torch
+
+    from acorn.runners.multi_session import train_model
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+
+    class LoaderConstructed(Exception):
+        pass
+
+    def _boom(*args, **kwargs):
+        raise LoaderConstructed("loader constructed")
+
+    monkeypatch.setattr("acorn.runners.multi_session.DatasetLoader", _boom)
+    with pytest.raises(LoaderConstructed, match="loader constructed"):
+        train_model(TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="cpu"))
+
+
+def test_build_cebra_train_dataset_sklearn_device_adapter(monkeypatch):
+    import numpy as np
+    import torch
+
+    import cebra.integrations.sklearn.dataset as sk_ds
+    from acorn.train.cebra_contrastive import build_cebra_train_dataset
+    from acorn.utils.device import cebra_sklearn_device, resolve_device
+
+    captured: list[object] = []
+
+    class FakeSklearnDataset:
+        def __init__(self, *args, device=None, **kwargs):
+            captured.append(device)
+            self.offset = None
+            self.trial_ids = None
+
+    monkeypatch.setattr(sk_ds, "SklearnDataset", FakeSklearnDataset)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    x = np.zeros((8, 3), dtype=np.float64)
+    y = np.zeros((8, 2), dtype=np.float64)
+    offset = object()
+
+    resolved = resolve_device("cuda")
+    assert resolved == torch.device("cuda:0")
+    assert cebra_sklearn_device(resolved) == "cuda:0"
+    build_cebra_train_dataset(x, y, offset, resolved)
+    assert captured[-1] == "cuda:0"
+
+    indexed = torch.device("cuda:0")
+    build_cebra_train_dataset(x, y, offset, indexed)
+    assert captured[-1] == "cuda:0"
+
+    unindexed = torch.device("cuda")
+    build_cebra_train_dataset(x, y, offset, unindexed)
+    assert captured[-1] is unindexed
+
+    cpu = torch.device("cpu")
+    build_cebra_train_dataset(x, y, offset, cpu)
+    assert captured[-1] is cpu
+
+
+def test_validate_dataset_keys_time_bin_messages():
+    from acorn.data.dataset_keys import validate_dataset_keys
+    from acorn.data.registry import DATASETS
+
+    choices = list(DATASETS)
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["nope"], family="time_bin_aligned")
+    assert str(exc_info.value) == f"Unknown dataset keys: ['nope']. Choices: {choices}"
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["nlp21"], family="time_bin_aligned")
+    assert str(exc_info.value) == (
+        "Dataset key 'nlp21' is registered for sequence training. "
+        "Use SequenceTrainConfig, not time-bin training."
+    )
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["jango", "nlp21"], family="time_bin_aligned")
+    assert str(exc_info.value) == (
+        f"Dataset list mixes time-bin and sequence keys: ['nlp21']. "
+        f"Time-bin training only accepts: {choices}."
+    )
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys([], family="time_bin_aligned")
+    assert str(exc_info.value) == "No dataset keys given."
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["chewie_co"], family="time_bin_aligned")
+    assert str(exc_info.value) == (f"Unknown dataset keys: ['chewie_co']. Choices: {choices}")
+
+
+def test_validate_dataset_keys_sequence_messages():
+    from acorn.data.dataset_keys import validate_dataset_keys
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    choices = list(SEQUENCE_DATASET_REGISTRY)
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["nope"], family="sequence")
+    assert str(exc_info.value) == (f"Unknown sequence dataset keys: ['nope']. Choices: {choices}")
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["jango"], family="sequence")
+    assert str(exc_info.value) == (
+        "Dataset key 'jango' is registered for time-bin training. "
+        "Use TrainConfig or examples/demo_time_bin.py, not sequence training."
+    )
+    with pytest.raises(ValueError) as exc_info:
+        validate_dataset_keys(["nlp21", "jango"], family="sequence")
+    assert str(exc_info.value) == (
+        f"Dataset list mixes sequence and time-bin keys: ['jango']. "
+        f"Sequence training only accepts: {choices}."
+    )
+
+
+def test_sequence_train_config_python_output_dir_not_prefixed():
+    cfg = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="not_prefixed")
+    assert cfg.output_dir == "not_prefixed"

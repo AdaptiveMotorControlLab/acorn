@@ -1,16 +1,16 @@
-"""Encoder trainer hook tests vs snapshotted mgd14 optimizer construction."""
+"""Encoder trainer hook tests vs snapshotted advdec optimizer construction."""
 
 import torch
 
 from acorn.train.encoder_trainer import EncoderTrainer
-from acorn.train.encoder_trainer_mgd14 import (
+from acorn.train.encoder_trainer_advdec import (
     ADAM_EPS,
     GRAD_CLIP_NORM,
     LR_END,
     WEIGHT_DECAY,
-    Mgd14EncoderTrainer,
+    AdvDecEncoderTrainer,
 )
-from tests.reference_mgd14 import reference_mgd14_build_optimizer
+from tests.reference_advdec import reference_advdec_build_optimizer
 
 
 def _dummy_trainer(cls, enc_lr: float = 0.02, n_batch: int = 100):
@@ -32,15 +32,15 @@ def test_default_trainer_is_adamw_no_scheduler():
     assert trainer.build_scheduler(opt, 100) is None
 
 
-def test_mgd14_optimizer_matches_reference():
+def test_advdec_optimizer_matches_reference():
     enc_lr = 0.02
     n_batches = 50
     p_new = torch.nn.Parameter(torch.ones(4, 4))
     p_ref = torch.nn.Parameter(torch.ones(4, 4))
-    trainer = _dummy_trainer(Mgd14EncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
+    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
     opt = trainer.build_optimizer([p_new])
     sched = trainer.build_scheduler(opt, n_batches)
-    ref_opt, ref_sched = reference_mgd14_build_optimizer([p_ref], enc_lr, n_batches)
+    ref_opt, ref_sched = reference_advdec_build_optimizer([p_ref], enc_lr, n_batches)
 
     assert type(opt) is type(ref_opt)
     assert opt.param_groups[0]["lr"] == ref_opt.param_groups[0]["lr"]
@@ -57,15 +57,15 @@ def test_mgd14_optimizer_matches_reference():
     assert sched.total_iters == ref_sched.total_iters == n_batches
 
 
-def test_mgd14_scheduler_steps_match_reference():
+def test_advdec_scheduler_steps_match_reference():
     enc_lr = 0.02
     n_batches = 10
     p_new = torch.nn.Parameter(torch.ones(2, 2))
     p_ref = torch.nn.Parameter(torch.ones(2, 2))
-    trainer = _dummy_trainer(Mgd14EncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
+    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
     opt = trainer.build_optimizer([p_new])
     sched = trainer.build_scheduler(opt, n_batches)
-    ref_opt, ref_sched = reference_mgd14_build_optimizer([p_ref], enc_lr, n_batches)
+    ref_opt, ref_sched = reference_advdec_build_optimizer([p_ref], enc_lr, n_batches)
     lrs, ref_lrs = [], []
     for _ in range(n_batches):
         lrs.append(opt.param_groups[0]["lr"])
@@ -78,10 +78,10 @@ def test_mgd14_scheduler_steps_match_reference():
     assert abs(ref_opt.param_groups[0]["lr"] - LR_END) < 1e-6
 
 
-def test_mgd14_clip_grad_is_norm_5():
+def test_advdec_clip_grad_is_norm_5():
     p = torch.nn.Parameter(torch.ones(3) * 10.0)
     p.grad = torch.ones(3) * 10.0
-    trainer = _dummy_trainer(Mgd14EncoderTrainer)
+    trainer = _dummy_trainer(AdvDecEncoderTrainer)
     trainer.clip_grad([p])
     assert p.grad is not None
     assert abs(float(p.grad.norm()) - GRAD_CLIP_NORM) < 1e-5

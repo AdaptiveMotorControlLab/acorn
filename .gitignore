@@ -16,9 +16,16 @@ uv.lock
 # IDE
 .idea/
 
-# Notebooks / scratch, not part of the installable package
-*.ipynb
+# Local lab notes (must stay untracked)
+.docs/
+
+# Plan-run artifacts (must stay untracked)
+.plan-runs/
+
 .ipynb_checkpoints/
+
+# Draft executed notebooks (not published)
+demo-notebooks-draft/
 
 # Ad hoc scratch/paste files
 *~

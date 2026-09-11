@@ -1,7 +1,7 @@
-"""GRU decoder with L2 PGD on embedding windows (mgd14 recipe).
+"""GRU decoder with L2 PGD on embedding windows (offset36_gru_advdec recipe).
 
 Subclasses :class:`BaseGRUDecoder` directly — never :class:`MonkeyDecoder` —
-so removing the mgd8 recipe does not affect this file.
+so removing the default recipe does not affect this file.
 """
 
 from __future__ import annotations

@@ -16,8 +16,9 @@ from acorn.eval.decoder_probe import evaluate_embedding_decoders
 from acorn.eval.plot_config import figure2_dayk_index
 from acorn.eval.plot_export import export_plot_data
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
-from acorn.train.config import AdvConfig, TrainConfig
+from acorn.train.config import AdvConfig, TrainConfig, set_seed
 from acorn.utils.constants import DATA_DIR
+from acorn.utils.device import activate_torch_device, resolve_device
 
 TRAIN_DAY = 0
 
@@ -25,6 +26,7 @@ TRAIN_DAY = 0
 def build_session_bundles(
     loader: DatasetLoader,
     dataset_keys: list[str],
+    assume_yes: bool = False,
 ) -> dict:
     bundles = {}
     for key in dataset_keys:
@@ -32,15 +34,25 @@ def build_session_bundles(
         spec = DATASET_REGISTRY[key]
         use_smooth, xds_smooth = dataset_loading_flags(dataset_name)
         train_x, test_x, train_y, test_y = load_day_split(
-            loader, dataset_name, TRAIN_DAY, xds_smooth=xds_smooth
+            loader,
+            dataset_name,
+            TRAIN_DAY,
+            xds_smooth=xds_smooth,
+            assume_yes=assume_yes,
         )
+        n_neurons = int(train_x.shape[1])
+        if spec.expected_n_neurons is not None and n_neurons != spec.expected_n_neurons:
+            raise ValueError(
+                f"{key}: loaded n_neurons={n_neurons} does not match "
+                f"DatasetSpec.expected_n_neurons={spec.expected_n_neurons}"
+            )
         num_days = loader.get_dataset_num_days(dataset_name)
         bundles[key] = {
             "dataset_key": key,
             "dataset_name": dataset_name,
             "use_smooth": use_smooth,
             "xds_smooth": xds_smooth,
-            "n_neurons": spec.n_neurons,
+            "n_neurons": n_neurons,
             "num_days": num_days,
             "dayk_idx": figure2_dayk_index(key, num_days),
             "train_x": train_x,
@@ -60,19 +72,19 @@ def train_model(config: TrainConfig | dict) -> dict:
     if isinstance(config, TrainConfig):
         args = config.to_legacy_dict()
     else:
-        args = config
+        args = dict(config)
 
-    if not torch.cuda.is_available():
-        raise RuntimeError(
-            "CUDA GPU is required for multi-session training; "
-            "re-run outside the sandbox or on a machine with a visible GPU."
-        )
-    device = torch.device("cuda")
+    set_seed(int(args.get("seed", 42)))
+    policy = args.get("device", "auto")
+    device = resolve_device(policy)
+    activate_torch_device(device)
     dataset_keys = args["dataset_keys"]
     window_size = args.get("window", 256)
 
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
-    bundles = build_session_bundles(loader, dataset_keys)
+    assume_yes = bool(args.get("assume_yes", False))
+    loader.assume_yes = assume_yes
+    bundles = build_session_bundles(loader, dataset_keys, assume_yes=assume_yes)
 
     recipe_name = args.get("recipe", DEFAULT_RECIPE)
     recipe_spec = get_recipe(recipe_name)
@@ -90,8 +102,10 @@ def train_model(config: TrainConfig | dict) -> dict:
     model.to(device)
 
     adv_on = args.get("adv", True)
+    amp_s = "bfloat16" if device.type == "cuda" else "off"
     print(f"Multi-dataset: {', '.join(dataset_keys)}")
     print(f"Device       : {device}")
+    print(f"Data dir     : {DATA_DIR}")
     print(f"Recipe       : {recipe_spec.display_name} ({recipe_name})")
     print("Encoder      : CEBRA time_delta contrastive")
     print("Decoder      : per-session decoder on frozen embeddings")
@@ -113,15 +127,15 @@ def train_model(config: TrainConfig | dict) -> dict:
             if eps_mode == "min_dist_half"
             else f"{args.get('adv_eps', AdvConfig().eps)}"
         )
-        print(f"Adv          : l2 {style} eps={eps_s} alpha={alpha_s}  |  AMP: bfloat16\n")
+        print(f"Adv          : l2 {style} eps={eps_s} alpha={alpha_s}  |  AMP: {amp_s}\n")
     else:
-        print("Adv          : off  |  AMP: bfloat16\n")
+        print(f"Adv          : off  |  AMP: {amp_s}\n")
     print(f"Total params : {sum(p.numel() for p in model.parameters()):,}\n")
 
     out_dir = Path(args["output_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    trainer = recipe_spec.trainer_cls()(model, bundles, device, args)
+    trainer = recipe_spec.trainer_cls(model, bundles, device, args)
     enc_val_metrics = trainer.run()
     print(
         f"Encoder val checkpoint: step={enc_val_metrics['encoder_best_step']}, "
@@ -202,7 +216,9 @@ def train_model(config: TrainConfig | dict) -> dict:
         "adv_style": args.get("adv_style", "bin") if adv_on else None,
         "adv_alpha": args.get("adv_alpha") if adv_on else None,
         "enc_lr": args.get("enc_lr", 3e-5),
-        "amp": "bfloat16",
+        "amp": "bfloat16" if device.type == "cuda" else "off",
+        "device": policy,
+        "resolved_device": str(device),
         "time_offset": args.get("time_offset", 4),
         "encoder_val_checkpoint": args.get("encoder_val_checkpoint", True),
         "decoder_val_checkpoint": args.get("decoder_val_checkpoint", True),
