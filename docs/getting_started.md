@@ -26,7 +26,7 @@ neural timeline. Those train encoder and CTC decoder together
 Worked brain-to-text experiment:
 [`examples/demo_nlp21.ipynb`](../examples/demo_nlp21.ipynb). It downloads
 ~3.6 GB from public Dryad and runs two full GPU trainings (each 20,000 steps;
-many hours). Precomputed language-model numbers:
+many hours). Already-computed language-model numbers (no Docker):
 [`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb).
 
 Full movement-decoding scripts (Google Drive download; you confirm the prompt):
@@ -80,8 +80,25 @@ train_model(seq)
 Non-interactive Dryad: `assume_yes=True`. If the download is blocked, follow
 the error's manual-download URL.
 
+## Language-model rescoring (optional)
+
+`train_model` already wrote greedy CER (`metrics.json`) and exported logits.
+To also apply a language model to that run:
+
+```python
+from acorn.lm import rescore_export
+
+report = rescore_export("runs/nlp21", assume_yes=True)
+print(report["ngram_wer"], report["lm_wer"])
+```
+
+Needs Docker. The same step can run during export if you pass `use_lm=True` to
+`export_all_sessions`. Walkthrough (what Docker does, NLP vs speech, disk and
+RAM): [Language-model rescoring](language_model.md).
+
 ## Next
 
+- [Language-model rescoring](language_model.md)
 - [Adding a dataset](adding_a_dataset.md)
 - [Adding a B2T dataset](adding_a_b2t_dataset.md)
 - [Adding a recipe](adding_a_recipe.md)

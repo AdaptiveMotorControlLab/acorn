@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional language-model rescoring after a sequence export (`acorn.lm`,
+  `rescore_export`, `export_all_sessions(..., use_lm=True)`). Docker sidecars;
+  no host `[lm]` extra. Guide: [Language-model rescoring](docs/language_model.md).
+
 - `device` policy string (`auto|cpu|cuda`) on both configs; resolved in runners.
 - `list_datasets()` is the sorted union of time-bin and sequence keys.
 - Sequence-format (B2T) recipe `offset36_ctc`: joint CTC + InfoNCE on unaligned

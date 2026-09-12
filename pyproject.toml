@@ -69,6 +69,12 @@ exclude = ["cebra*", "xds*", "tests*", "runs*", "plot*", "logs*"]
 
 [tool.setuptools.package-data]
 acorn = ["py.typed"]
+"acorn.lm" = [
+    "sidecar/kaldi/Dockerfile",
+    "sidecar/kaldi/decode_worker.py",
+    "sidecar/neural/Dockerfile",
+    "sidecar/neural/worker.py",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -76,6 +82,7 @@ pythonpath = ["."]
 addopts = "-q"
 markers = [
     "gpu: tests that require a CUDA GPU",
+    "lab: real docker image builds (set ACORN_LAB=1)",
 ]
 
 [tool.ruff]

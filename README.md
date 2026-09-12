@@ -44,7 +44,9 @@ seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/nlp21")
 train_model(seq)
 ```
 
-API walkthrough: [Getting started](docs/getting_started.md).
+API walkthrough: [Getting started](docs/getting_started.md). After a sequence
+run, optional language-model rescoring:
+[Language-model rescoring](docs/language_model.md).
 
 ## Extending
 

@@ -66,12 +66,13 @@ never hit Dryad.
 
 ## Eval and export
 
-Eval is Python. After a run, greedy CER and the LM-adapter export
-(`acorn.ctc_export.v1.1`) are written by the sequence runner. You can also call:
+Eval is Python. After a run, greedy CER and a logits export
+(`acorn.ctc_export.v1.1`) are already written by the sequence runner. You can
+also call `evaluate_sequence_sessions` and `export_all_sessions` yourself.
 
-```python
-from acorn.eval.sequence import evaluate_sequence_sessions, export_all_sessions
-```
+Language-model rescoring is a separate, optional step after that export. It is
+not part of registering a dataset. See
+[Language-model rescoring](language_model.md).
 
 ## Checklist
 

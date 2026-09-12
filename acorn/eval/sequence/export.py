@@ -140,7 +140,16 @@ def export_all_sessions(
     out_dir: Path,
     batch_size: int = 16,
     data_dir: Path | None = None,
+    use_lm: bool = False,
+    assume_yes: bool = False,
 ) -> dict:
+    if use_lm:
+        from acorn.lm.runtime import require_lm_runtime
+
+        require_lm_runtime(
+            [session.task_key for session in sessions.values()],
+            assume_yes=assume_yes,
+        )
     out_dir = Path(out_dir)
     entries = []
     for session in sessions.values():
@@ -157,4 +166,9 @@ def export_all_sessions(
         )
     manifest = {"schema": SCHEMA, "datasets": entries}
     (out_dir / "ctc_export_manifest.json").write_text(json.dumps(manifest, indent=2))
+    if use_lm:
+        from acorn.lm.runtime import rescore_export
+
+        report = rescore_export(out_dir, assume_yes=assume_yes)
+        return {**manifest, "lm": report}
     return manifest

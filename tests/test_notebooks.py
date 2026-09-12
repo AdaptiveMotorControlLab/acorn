@@ -42,11 +42,14 @@ def test_train_notebook_two_paper_length_fits():
 def test_lm_notebook_ngram_stub_and_precomputed_plot():
     src = _src(_LM)
     assert "RUN_NGRAM = False" in src
-    assert "TBA" in src
-    assert "merged into acorn" in src
-    assert "40GB" in src
-    assert "350GB" in src
-    assert "does not ship an n-gram decoder" in src
+    assert "rescore_export" in src
+    assert "TFGPT2LMHeadModel" in src
+    assert "Hugging Face" in src
+    assert "64 GiB" in src
+    assert "GPT-2 XL" in src
+    assert "40GB" not in src
+    assert "350GB" not in src
+    assert "does not ship an n-gram decoder" not in src
     assert _COLAB_NGRAM_REFUSE not in src
     assert _NEURAL_DECODER not in src
     assert _NOTEBOOK_ARGS not in src
