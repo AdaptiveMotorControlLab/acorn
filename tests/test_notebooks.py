@@ -62,11 +62,16 @@ def test_lm_notebook_ngram_stub_and_precomputed_plot():
     assert _COLAB_BADGE not in src
 
 
-def test_notebooks_are_nbformat4_newline_terminated():
+def test_notebooks_are_nbformat4_ruff_source_lines():
+    """Match ``ruff format`` notebook cells: mid-lines end with ``\\n``; last code line does not."""
     for path in (_TRAIN, _LM):
         nb = json.loads(path.read_text(encoding="utf-8"))
         assert nb["nbformat"] == 4
         for cell in nb["cells"]:
             src = cell.get("source", [])
             assert src, f"empty cell in {path}"
-            assert all(line.endswith("\n") for line in src)
+            assert all(line.endswith("\n") for line in src[:-1])
+            if cell.get("cell_type") == "code":
+                assert not src[-1].endswith("\n")
+            else:
+                assert src[-1].endswith("\n")
