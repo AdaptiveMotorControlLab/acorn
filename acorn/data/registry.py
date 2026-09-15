@@ -1,8 +1,9 @@
 """Dataset registry: single source of truth for dataset metadata.
 
-Adding a new dataset that already matches an existing on-disk format (XDS-raw or
-Pop pickle) is usually one new :class:`DatasetSpec` entry below. A genuinely new
-file format still needs a branch in :mod:`acorn.data.loader`.
+Time-bin specs live under :mod:`acorn.data.groups` and are merged here. Macaque
+XDS archives, Perich NWB recordings, and hippocampus joblib dumps each have a
+group. Specs do not choose a training recipe. A genuinely new file format still
+needs a loader in that group.
 """
 
 from __future__ import annotations
@@ -53,11 +54,13 @@ class DatasetSpec(BaseModel):
     num_days: int
     use_smooth: bool
     xds_smooth: bool
-    gdrive_url: str
     plot_type: str
     panel: str
     title: str
     label_names: tuple[str, ...]
+    dataset_group: str = "macaque"
+    gdrive_url: str | None = None
+    http_url: str | None = None
     expected_n_neurons: int | None = 96
     file_type: str = "7z"
     label_format: LabelFormat = "time_bin_aligned"
@@ -77,86 +80,25 @@ class DatasetSpec(BaseModel):
         return self.xds_name
 
 
+def _build_registry() -> dict[str, DatasetSpec]:
+    from acorn.data.groups.hippo import HIPPO_SPECS
+    from acorn.data.groups.macaque import MACAQUE_SPECS
+    from acorn.data.groups.perich import PERICH_SPECS
+
+    merged: dict[str, DatasetSpec] = {}
+    for part in (MACAQUE_SPECS, PERICH_SPECS, HIPPO_SPECS):
+        overlap = set(merged) & set(part)
+        if overlap:
+            raise ValueError(f"Duplicate dataset keys: {sorted(overlap)}")
+        merged.update(part)
+    return merged
+
+
 # ---------------------------------------------------------------------------
 # Canonical registry (short key → DatasetSpec)
 # ---------------------------------------------------------------------------
 
-DATASET_REGISTRY: dict[str, DatasetSpec] = {
-    "jango": DatasetSpec(
-        key="jango",
-        xds_name="Jango_ISO_2015_raw",
-        num_days=20,
-        use_smooth=True,
-        xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1TCd3bFniniZdSg5w1bOgsgZ7-0PDA2-a/view?usp=sharing",
-        plot_type="emg",
-        panel="A",
-        title="Isometric wrist",
-        label_names=tuple(JANGO_LABEL_NAMES),
-        plot_channels=("EMG_EDCr", "EMG_FCR"),
-        plot_channel_display=("EDCr", "FCR"),
-        dayk_override=19,
-    ),
-    "mihili_co": DatasetSpec(
-        key="mihili_co",
-        xds_name="Mihili_CO_2014_raw",
-        num_days=11,
-        use_smooth=True,
-        xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/10ITSrl_-iuwaPi0KxZBxPnDeCHX0agPz/view?usp=sharing",
-        plot_type="co_reach",
-        panel="C",
-        title="CO reach",
-        label_names=tuple(CURSOR_LABEL_NAMES),
-        pos_dims=(0, 1),
-        dayk_override=10,
-    ),
-    "mihili_rt": DatasetSpec(
-        key="mihili_rt",
-        xds_name="Mihili_RT_2013_2014_raw",
-        num_days=11,
-        use_smooth=True,
-        xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1U-IhuqPnL0Bm9rzRwhCgpe4MdRNM1og3/view?usp=sharing",
-        plot_type="rt_reach",
-        panel="D",
-        title="RT reach",
-        label_names=tuple(CURSOR_LABEL_NAMES),
-        pos_dims=(0, 1),
-        dayk_override=10,
-    ),
-    "pop": DatasetSpec(
-        key="pop",
-        xds_name="Pop_PG_2021",
-        num_days=9,
-        use_smooth=False,
-        xds_smooth=True,
-        gdrive_url="https://drive.google.com/file/d/11MWhHSNnDyclHofq6w8sN_fpYSmzKhFV/view?usp=sharing",
-        original_name="Pop_PG_2021",
-        plot_type="emg",
-        panel="B",
-        title="Power grasp",
-        label_names=tuple(POP_LABEL_NAMES),
-        plot_channels=("4DI", "EPM"),
-        plot_channel_display=("4DI", "EPM"),
-        dayk_override=8,
-    ),
-    # Downloadable but not in the default training suite (kept for DatasetLoader parity).
-    "chewie_co": DatasetSpec(
-        key="chewie_co",
-        xds_name="Chewie_CO_2016_raw",
-        num_days=12,
-        use_smooth=True,
-        xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1J2ukcUyev4n1JkljD61BKZoPXuOa05pP/view?usp=sharing",
-        plot_type="co_reach",
-        panel="C",
-        title="CO reach (Chewie)",
-        label_names=tuple(CURSOR_LABEL_NAMES),
-        pos_dims=(0, 1),
-        train_enabled=False,
-    ),
-}
+DATASET_REGISTRY: dict[str, DatasetSpec] = _build_registry()
 
 # Short key → XDS long name, for runners (train_enabled only).
 DATASETS: dict[str, str] = {
@@ -167,8 +109,13 @@ DATASETS: dict[str, str] = {
 # Prefer ``spec.expected_n_neurons`` / ``bundle["n_neurons"]`` for new code.
 N_NEURONS = 96
 
-# XDS long-name views used by DatasetLoader (includes download-only entries).
+# Lookup by on-disk / xds_name (includes Perich and hippocampus keys).
 _XDS_BY_NAME: dict[str, DatasetSpec] = {spec.xds_name: spec for spec in DATASET_REGISTRY.values()}
+
+# XDS/gdown map used by DatasetLoader (only specs that have a Drive URL).
+_GDRIVE_BY_XDS: dict[str, DatasetSpec] = {
+    spec.xds_name: spec for spec in DATASET_REGISTRY.values() if spec.gdrive_url
+}
 
 
 def get_dataset(key: str) -> DatasetSpec:
@@ -218,20 +165,20 @@ def dataset_loading_flags(dataset_name: str) -> tuple[bool, bool]:
 
 
 def loader_dataset_names() -> list[str]:
-    return list(_XDS_BY_NAME.keys())
+    return list(_GDRIVE_BY_XDS.keys())
 
 
 def loader_dataset_urls() -> dict[str, str]:
-    return {name: spec.gdrive_url for name, spec in _XDS_BY_NAME.items()}
+    return {name: spec.gdrive_url for name, spec in _GDRIVE_BY_XDS.items() if spec.gdrive_url}
 
 
 def loader_file_types() -> dict[str, str]:
-    return {name: spec.file_type for name, spec in _XDS_BY_NAME.items()}
+    return {name: spec.file_type for name, spec in _GDRIVE_BY_XDS.items()}
 
 
 def loader_num_days() -> dict[str, int]:
-    return {name: spec.num_days for name, spec in _XDS_BY_NAME.items()}
+    return {name: spec.num_days for name, spec in _GDRIVE_BY_XDS.items()}
 
 
 def loader_original_names() -> dict[str, str]:
-    return {name: spec.resolved_original_name() for name, spec in _XDS_BY_NAME.items()}
+    return {name: spec.resolved_original_name() for name, spec in _GDRIVE_BY_XDS.items()}

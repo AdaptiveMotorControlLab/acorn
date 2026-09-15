@@ -42,14 +42,14 @@ Full movement-decoding scripts (Google Drive download; you confirm the prompt):
 from acorn import list_datasets, list_recipes
 
 print(list_datasets())
-# ['jango', 'mihili_co', 'mihili_rt', 'nlp10', 'nlp21', 'pop', 'speech24', 'speech45']
 print(list_datasets(label_format="time_bin_aligned"))
 print(list_datasets(label_format="sequence"))
 print(list_recipes())
 ```
 
-Time-bin archives are Google Drive; sequence archives are Dryad. Downloads
-prompt unless `ACORN_DOWNLOAD_YES=1` or `assume_yes=True`. Data lands in
+Macaque XDS archives are Google Drive; Perich sessions are DANDI 000688 NWB
+files; hippocampus files are Figshare joblib dumps; sequence archives are Dryad.
+Downloads prompt unless `ACORN_DOWNLOAD_YES=1` or `assume_yes=True`. Data lands in
 `./data` (or `ACORN_DATA_DIR`). If a Dryad download is blocked (401/403), follow
 the manual-download URL in the error message.
 

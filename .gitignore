@@ -18,9 +18,11 @@ uv.lock
 
 # Local lab notes (must stay untracked)
 .docs/
+docs/investigations/
 
 # Plan-run artifacts (must stay untracked)
 .plan-runs/
+docs/plan-runs/
 
 .ipynb_checkpoints/
 

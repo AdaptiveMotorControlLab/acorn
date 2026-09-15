@@ -102,16 +102,17 @@ def evaluate_embedding_decoders(
         print(f"  day {TRAIN_DAY:2d} (train)   : R^2 = {r2_train:.3f}")
         print(f"  day {TRAIN_DAY:2d} (holdout) : R^2 = {r2_holdout:.3f}")
         day_scores = {}
-        for day_idx in range(bundle["num_days"]):
-            if day_idx == TRAIN_DAY:
-                continue
-            _, day_x, _, day_y = load_day_split(
-                loader, bundle["dataset_name"], day_idx, xds_smooth=bundle["xds_smooth"]
-            )
-            day_emb = encode_full_trajectory(model, key, day_x, device)
-            r2 = decoder.score(day_emb, day_y, device)
-            day_scores[day_idx] = r2
-            print(f"  day {day_idx:2d}           : R^2 = {r2:.3f}")
+        if bundle["num_days"] > 1:
+            for day_idx in range(bundle["num_days"]):
+                if day_idx == TRAIN_DAY:
+                    continue
+                _, day_x, _, day_y = load_day_split(
+                    loader, bundle["dataset_name"], day_idx, xds_smooth=bundle["xds_smooth"]
+                )
+                day_emb = encode_full_trajectory(model, key, day_x, device)
+                r2 = decoder.score(day_emb, day_y, device)
+                day_scores[day_idx] = r2
+                print(f"  day {day_idx:2d}           : R^2 = {r2:.3f}")
         mean_other = float(np.mean(list(day_scores.values()))) if day_scores else float("nan")
         all_days = [r2_holdout, *day_scores.values()]
         overall_all_days = float(np.mean(all_days)) if all_days else float("nan")

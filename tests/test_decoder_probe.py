@@ -76,7 +76,11 @@ def test_train_session_decoder_honors_window_size():
     assert dec.window_size == 64
 
 
-def test_evaluate_embedding_decoders_single_day():
+def test_evaluate_embedding_decoders_single_day(monkeypatch):
+    def _boom(*_a, **_k):
+        raise AssertionError("load_day_split must not run when num_days==1")
+
+    monkeypatch.setattr("acorn.eval.decoder_probe.load_day_split", _boom)
     model = _FakeEncoderModel()
     bundles = {
         "s": {

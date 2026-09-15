@@ -48,6 +48,8 @@ dependencies = [
     "joblib",
     "g2p-en",
     "ipykernel",
+    "pynwb",
+    "dandi",
 ]
 
 [project.optional-dependencies]
@@ -79,7 +81,7 @@ acorn = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q -p no:dandi"
 markers = [
     "gpu: tests that require a CUDA GPU",
     "lab: real docker image builds (set ACORN_LAB=1)",

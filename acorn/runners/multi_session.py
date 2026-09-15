@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 
 import numpy as np
+import torch
 
 from acorn.data.loader import DatasetLoader
-from acorn.data.registry import DATASET_REGISTRY, DATASETS, dataset_loading_flags
+from acorn.data.registry import DATASET_REGISTRY, DATASETS, DatasetSpec, dataset_loading_flags
 from acorn.data.splits import load_day_split
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
 from acorn.eval.plot_config import figure2_dayk_index
@@ -19,6 +20,30 @@ from acorn.utils.constants import DATA_DIR
 from acorn.utils.device import activate_torch_device, resolve_device
 
 TRAIN_DAY = 0
+_SKIP_PLOT_GROUPS = frozenset({"perich", "hippo"})
+
+
+def skip_plot_export(spec: DatasetSpec) -> bool:
+    """Perich and hippocampus sessions do not use XDS trial-dir plot export."""
+    return spec.dataset_group in _SKIP_PLOT_GROUPS
+
+
+def _as_float_tensor(value) -> torch.Tensor:
+    if isinstance(value, torch.Tensor):
+        return value.float()
+    return torch.from_numpy(np.asarray(value)).float()
+
+
+def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False) -> dict:
+    if spec.dataset_group == "perich":
+        from acorn.data.groups.perich.load import load_perich_session
+
+        return load_perich_session(spec, assume_yes=assume_yes)
+    if spec.dataset_group == "hippo":
+        from acorn.data.groups.hippo.load import load_hippo_session
+
+        return load_hippo_session(spec, assume_yes=assume_yes)
+    raise ValueError(f"No group loader for dataset_group={spec.dataset_group!r}")
 
 
 def build_session_bundles(
@@ -31,23 +56,36 @@ def build_session_bundles(
         dataset_name = DATASETS[key]
         spec = DATASET_REGISTRY[key]
         use_smooth, xds_smooth = dataset_loading_flags(dataset_name)
-        train_x, test_x, train_y, test_y = load_day_split(
-            loader,
-            dataset_name,
-            TRAIN_DAY,
-            xds_smooth=xds_smooth,
-            assume_yes=assume_yes,
-        )
+        extra = {}
+        if spec.dataset_group == "macaque":
+            train_x, test_x, train_y, test_y = load_day_split(
+                loader,
+                dataset_name,
+                TRAIN_DAY,
+                xds_smooth=xds_smooth,
+                assume_yes=assume_yes,
+            )
+            num_days = loader.get_dataset_num_days(dataset_name)
+        else:
+            loaded = _load_group_arrays(spec, assume_yes=assume_yes)
+            train_x = _as_float_tensor(loaded["train_x"])
+            test_x = _as_float_tensor(loaded["test_x"])
+            train_y = _as_float_tensor(loaded["train_y"])
+            test_y = _as_float_tensor(loaded["test_y"])
+            num_days = 1
+            if "full_x" in loaded:
+                extra["full_x"] = _as_float_tensor(loaded["full_x"])
+                extra["full_y"] = _as_float_tensor(loaded["full_y"])
         n_neurons = int(train_x.shape[1])
         if spec.expected_n_neurons is not None and n_neurons != spec.expected_n_neurons:
             raise ValueError(
                 f"{key}: loaded n_neurons={n_neurons} does not match "
                 f"DatasetSpec.expected_n_neurons={spec.expected_n_neurons}"
             )
-        num_days = loader.get_dataset_num_days(dataset_name)
         bundles[key] = {
             "dataset_key": key,
             "dataset_name": dataset_name,
+            "dataset_group": spec.dataset_group,
             "use_smooth": use_smooth,
             "xds_smooth": xds_smooth,
             "n_neurons": n_neurons,
@@ -58,6 +96,7 @@ def build_session_bundles(
             "test_x": test_x,
             "test_y": test_y,
             "n_labels": train_y.shape[1],
+            **extra,
         }
     return bundles
 
@@ -162,6 +201,9 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     skip_plots = os.environ.get("SKIP_PLOTS", "").strip() in ("1", "true", "yes")
     if not skip_plots:
         for key, bundle in bundles.items():
+            spec = DATASET_REGISTRY[key]
+            if skip_plot_export(spec):
+                continue
             plots[key] = export_plot_data(
                 model.session_encoder(key),
                 model.session_decoder(key),

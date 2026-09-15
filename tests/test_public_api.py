@@ -24,16 +24,14 @@ def test_public_exports():
     assert "TrainResult" in acorn.__all__
     assert "train" not in acorn.__all__
     assert "resolve_device" not in acorn.__all__
-    assert list_datasets() == [
-        "jango",
-        "mihili_co",
-        "mihili_rt",
-        "nlp10",
-        "nlp21",
-        "pop",
-        "speech24",
-        "speech45",
-    ]
+    from acorn.data.registry import DATASETS
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    seq = [key for key, spec in SEQUENCE_DATASET_REGISTRY.items() if not spec.demo_only]
+    assert list_datasets() == sorted(set(DATASETS) | set(seq))
+    assert "perich_c_co_1" in list_datasets()
+    assert "hippo_achilles" in list_datasets()
+    assert "chewie_co" not in list_datasets()
     assert "register_sequence_recipe" in acorn.__all__
     assert "set_seed" in acorn.__all__
     assert hasattr(acorn, "set_seed")
