@@ -128,6 +128,7 @@ def export_plot_data(
     device,
     xds_smooth: bool,
     train_day: int = 0,
+    window_size: int = 256,
 ) -> dict[str, Any]:
     """Build day-0 / day-k trial prediction payloads and a manifest dict."""
     cfg = PLOT_DEFAULTS[dataset_key]
@@ -144,10 +145,10 @@ def export_plot_data(
     # forwards under-estimate R² on short-trial reach days (e.g. Chewie CO) and
     # also produce worse directional trajectories than stream-sliced preds.
     preds_d0, actuals_d0, r2_d0, r2_dim_d0 = collect_stream_trial_predictions(
-        encoder, decoder, test_trials_d0, device
+        encoder, decoder, test_trials_d0, device, window_size=window_size
     )
     preds_dk, actuals_dk, r2_dk, r2_dim_dk = collect_stream_trial_predictions(
-        encoder, decoder, test_trials_dk, device
+        encoder, decoder, test_trials_dk, device, window_size=window_size
     )
 
     all_actuals_d0 = all_preds_d0 = all_actuals_dk = all_preds_dk = None
@@ -155,10 +156,10 @@ def export_plot_data(
     if plot_type in ("co_reach", "rt_reach"):
         # Train/test streams separately so windows never cross the split.
         tr_p0, tr_a0, _, _ = collect_stream_trial_predictions(
-            encoder, decoder, list(train_trials_d0), device
+            encoder, decoder, list(train_trials_d0), device, window_size=window_size
         )
         tr_pk, tr_ak, _, _ = collect_stream_trial_predictions(
-            encoder, decoder, list(train_trials_dk), device
+            encoder, decoder, list(train_trials_dk), device, window_size=window_size
         )
         all_preds_d0 = list(tr_p0) + list(preds_d0)
         all_actuals_d0 = list(tr_a0) + list(actuals_d0)

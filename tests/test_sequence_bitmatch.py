@@ -225,3 +225,10 @@ def test_clean_and_pgd_step_matches_frozen_reference(tmp_path):
     assert torch.allclose(loss_adv, ref_adv, atol=1e-5, rtol=1e-5)
     for p_a, p_b in zip(prod.parameters(), ref_model.parameters(), strict=True):
         assert torch.allclose(p_a, p_b, atol=1e-5, rtol=1e-5)
+
+
+def test_ctc_gru_is_bidirectional():
+    model = _tiny_ctc_model()
+    gru = model.session_decoder("nlp21").gru
+    assert gru.bidirectional is True
+    assert model.bidir is True

@@ -94,3 +94,33 @@ def test_default_clip_grad_is_noop():
     trainer = _dummy_trainer(EncoderTrainer)
     trainer.clip_grad([p])
     assert torch.equal(p.grad, before)
+
+
+def test_advdec_one_adam_linearlr_step_matches_reference():
+    torch.manual_seed(0)
+    enc_lr = 0.02
+    n_batches = 10
+    prod = torch.nn.Linear(4, 4, bias=False)
+    ref = torch.nn.Linear(4, 4, bias=False)
+    ref.load_state_dict(prod.state_dict())
+    x = torch.randn(3, 4)
+    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
+    prod_opt = trainer.build_optimizer(list(prod.parameters()))
+    prod_sched = trainer.build_scheduler(prod_opt, n_batches)
+    ref_opt, ref_sched = reference_advdec_build_optimizer(list(ref.parameters()), enc_lr, n_batches)
+
+    prod.zero_grad(set_to_none=True)
+    ref.zero_grad(set_to_none=True)
+    prod(x).pow(2).mean().backward()
+    ref(x).pow(2).mean().backward()
+    for p in list(prod.parameters()) + list(ref.parameters()):
+        p.grad.mul_(1e3)
+    trainer.clip_grad(list(prod.parameters()))
+    torch.nn.utils.clip_grad_norm_(list(ref.parameters()), GRAD_CLIP_NORM)
+    prod_opt.step()
+    ref_opt.step()
+    prod_sched.step()
+    ref_sched.step()
+    for p_a, p_b in zip(prod.parameters(), ref.parameters(), strict=True):
+        assert torch.allclose(p_a, p_b, atol=1e-5, rtol=1e-5)
+    assert abs(prod_opt.param_groups[0]["lr"] - ref_opt.param_groups[0]["lr"]) < 1e-12

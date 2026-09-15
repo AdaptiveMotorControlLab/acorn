@@ -141,3 +141,49 @@ def test_export_plot_data_returns_payload(tmp_path, monkeypatch):
     assert "actual_trials" in payload["dayk"]
     assert not (tmp_path / "manifest.json").exists()
     assert not list(tmp_path.iterdir())
+
+
+def test_export_plot_data_forwards_window_size(monkeypatch):
+    seen: list[int] = []
+
+    def _fake_collect(encoder, decoder, trials, device, window_size=256):
+        seen.append(window_size)
+        n_labels = 7
+        preds = [torch.zeros(256, n_labels).numpy() for _ in trials]
+        actuals = [torch.zeros(256, n_labels).numpy() for _ in trials]
+        return preds, actuals, 0.0, torch.zeros(n_labels).numpy()
+
+    monkeypatch.setattr("acorn.eval.plot_export.collect_stream_trial_predictions", _fake_collect)
+    monkeypatch.setattr(
+        "acorn.eval.plot_export.load_day_trials",
+        lambda *_a, **_k: (
+            [(torch.zeros(256, 7), torch.zeros(256, 7))],
+            [(torch.zeros(256, 7), torch.zeros(256, 7))],
+            None,
+            None,
+            None,
+            None,
+        ),
+    )
+    monkeypatch.setattr(
+        "acorn.eval.plot_export._align_target_dirs_with_test_trials",
+        lambda *_a, **_k: None,
+    )
+    monkeypatch.setattr(
+        "acorn.eval.plot_export._align_target_dirs_all_trials",
+        lambda *_a, **_k: None,
+    )
+    export_plot_data(
+        _IdentityEncoder(),
+        _IdentityDecoder(),
+        _FakeLoader([], []),
+        "jango",
+        "Jango_ISO_2015_raw",
+        dayk_idx=1,
+        device=torch.device("cpu"),
+        xds_smooth=False,
+        train_day=0,
+        window_size=64,
+    )
+    assert seen
+    assert all(value == 64 for value in seen)

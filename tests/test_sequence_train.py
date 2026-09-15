@@ -278,3 +278,28 @@ def test_sequence_train_config_defaults():
     assert cfg.periodic_eval_every == 50
     assert cfg.assume_yes is False
     assert cfg.device == "auto"
+    assert cfg.bidir is True
+
+
+def test_sequence_optimizer_is_adam():
+    model = SequenceMultiTaskModel(
+        ceb_hidden=16, ceb_out=8, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
+    )
+    model.add_session("nlp21", 6, "nlp", use_smooth=False)
+    model.add_task_head("nlp", 5)
+    cfg = SequenceTrainConfig(
+        dataset_keys=["nlp21"],
+        n_batch=1,
+        kernel=4,
+        stride=2,
+        hidden=8,
+        layers=1,
+        dropout=0.0,
+        ceb_hidden=16,
+        ceb_out=8,
+        cont_batch=8,
+    )
+    opt = CtcTrainer(model, {}, torch.device("cpu"), cfg).build_optimizer()
+    assert type(opt) is torch.optim.Adam
+    assert cfg.enc_lr == 0.02
+    assert opt.param_groups[0]["lr"] == 0.02

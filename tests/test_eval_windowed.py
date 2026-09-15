@@ -26,6 +26,15 @@ def test_evaluate_r2_perfect_predictor():
     assert abs(r2 - 1.0) < 1e-5
 
 
+def test_evaluate_r2_window_64():
+    enc = _IdentityEncoder()
+    dec = _IdentityDecoder()
+    x = torch.randn(256, 3)
+    y = x.clone()
+    r2 = evaluate_r2(enc, dec, x, y, device=torch.device("cpu"), window_size=64)
+    assert abs(r2 - 1.0) < 1e-5
+
+
 def test_predict_stream_covers_all_bins():
     enc = _IdentityEncoder()
     dec = _IdentityDecoder()

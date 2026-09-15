@@ -154,6 +154,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         decoder_cls=recipe_spec.decoder_cls,
         decoder_kwargs=recipe_spec.decoder_kwargs,
         ceb_out=args.get("ceb_out", 64),
+        window_size=window_size,
     )
     decoders = {key: model.session_decoder(key) for key in dataset_keys}
 
@@ -171,6 +172,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 device,
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
+                window_size=window_size,
             )
             print(f"Prepared plot data for {key}")
     else:

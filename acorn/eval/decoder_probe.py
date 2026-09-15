@@ -36,6 +36,7 @@ def train_session_decoder(
     decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
+    window_size: int = 256,
 ):
     train_emb = encode_full_trajectory(model, session_key, train_x, device)
     extra = dict(decoder_kwargs or {})
@@ -46,6 +47,7 @@ def train_session_decoder(
         verbose=False,
         n_train_steps=n_steps,
         device=device,
+        window_size=window_size,
         **extra,
     ).to(device)
     decoder.fit(
@@ -68,6 +70,7 @@ def evaluate_embedding_decoders(
     decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
+    window_size: int = 256,
 ) -> dict:
     metrics = {}
     for key, bundle in bundles.items():
@@ -84,6 +87,7 @@ def evaluate_embedding_decoders(
             decoder_cls=decoder_cls,
             decoder_kwargs=decoder_kwargs,
             ceb_out=ceb_out,
+            window_size=window_size,
         )
         model.set_session_decoder(key, decoder)
 

@@ -55,6 +55,27 @@ def test_train_session_decoder_fixed_steps():
     assert math.isfinite(score)
 
 
+def test_train_session_decoder_honors_window_size():
+    model = _FakeEncoderModel()
+    train_x = torch.randn(80, 8)
+    train_y = torch.randn(80, 2)
+    dec = train_session_decoder(
+        model,
+        "s",
+        train_x,
+        train_y,
+        n_labels=2,
+        device=torch.device("cpu"),
+        n_steps=2,
+        seed=0,
+        use_val_checkpoint=False,
+        decoder_cls=BaseGRUDecoder,
+        ceb_out=8,
+        window_size=64,
+    )
+    assert dec.window_size == 64
+
+
 def test_evaluate_embedding_decoders_single_day():
     model = _FakeEncoderModel()
     bundles = {
