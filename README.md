@@ -33,15 +33,15 @@ downloads data), not a quick sample. These snippets use library defaults.
 ```python
 from acorn import TrainConfig, train_model
 
-cfg = TrainConfig(dataset_keys=["jango"], output_dir="runs/jango")
-train_model(cfg)
+cfg = TrainConfig(dataset_keys=["jango"])
+result = train_model(cfg)
 ```
 
 ```python
 from acorn import SequenceTrainConfig, train_model
 
-seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/nlp21")
-train_model(seq)
+seq = SequenceTrainConfig(dataset_keys=["nlp21"])
+result = train_model(seq)
 ```
 
 API walkthrough: [Getting started](docs/getting_started.md). After a sequence

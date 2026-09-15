@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 
 import numpy as np
@@ -18,7 +17,6 @@ from acorn.train.config import AdvConfig
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.train.sequence.ctc_trainer import CtcTrainer
 from acorn.train.sequence.get_batch import get_batch
-from acorn.utils.history import HISTORY_FILENAME
 from tests.conftest import device_params
 
 
@@ -89,7 +87,7 @@ def test_greedy_cer_global_ratio():
 
 
 @pytest.mark.parametrize("device", device_params)
-def test_ctc_trainer_writes_history(tmp_path, device):
+def test_ctc_trainer_records_history(tmp_path, device):
     torch.manual_seed(0)
     session = _tiny_session()
     model = SequenceMultiTaskModel(
@@ -100,7 +98,6 @@ def test_ctc_trainer_writes_history(tmp_path, device):
     model.to(device)
     cfg = SequenceTrainConfig(
         dataset_keys=[session.session_key],
-        output_dir=str(tmp_path),
         n_batch=2,
         batch_size=2,
         kernel=4,
@@ -116,18 +113,16 @@ def test_ctc_trainer_writes_history(tmp_path, device):
         adv=AdvConfig(enabled=False),
         device=device.type,
     )
-    CtcTrainer(model, {session.session_key: session}, device, cfg).run()
+    result = CtcTrainer(model, {session.session_key: session}, device, cfg).run()
     assert next(model.parameters()).device.type == device.type
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / HISTORY_FILENAME).read_text(encoding="utf-8").splitlines()
-    ]
+    rows = result["history"]
     assert any(row["phase"] == "ctc_step" for row in rows)
     for row in rows:
         if row["phase"] == "ctc_step":
             for value in row["losses"].values():
                 assert math.isfinite(value)
-    assert (tmp_path / "encoder_best.pt").is_file()
+    assert not (tmp_path / "encoder_best.pt").is_file()
+    assert not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("device", device_params)
@@ -138,7 +133,6 @@ def test_train_sequence_model_end_to_end(tmp_path, monkeypatch, device):
 
     cfg = SequenceTrainConfig(
         dataset_keys=["nlp21"],
-        output_dir=str(tmp_path),
         n_batch=2,
         batch_size=2,
         kernel=4,
@@ -154,21 +148,25 @@ def test_train_sequence_model_end_to_end(tmp_path, monkeypatch, device):
         adv=AdvConfig(enabled=False),
         device=device.type,
     )
-    metrics = train_sequence_model(cfg)
-    assert (tmp_path / "checkpoint.pt").is_file()
-    assert (tmp_path / "metrics.json").is_file()
-    manifest = json.loads((tmp_path / "ctc_export_manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema"] == SCHEMA
-    entry = manifest["datasets"][0]
+    result = train_sequence_model(cfg)
+    assert not (tmp_path / "checkpoint.pt").exists()
+    assert not (tmp_path / "metrics.json").exists()
+    assert not (tmp_path / "ctc_export_manifest.json").exists()
+    export = result.plots["export"]
+    assert export["schema"] == SCHEMA
+    entry = export["datasets"][0]
     assert entry["dataset_key"] == "nlp21"
     assert entry["task_key"] == "nlp"
     assert entry["session_key"] == "nlp21"
     assert "vocab" in entry
+    assert "nlp21" in export["sessions"]
+    metrics = result.metrics
     assert "cer_mean" in metrics
     assert math.isfinite(metrics["cer_mean"])
     assert metrics["recipe"] == cfg.recipe
     assert metrics["device"] == device.type
     assert metrics["resolved_device"].startswith(device.type)
+    assert result.model is not None
 
 
 @pytest.mark.parametrize("device", device_params)
@@ -198,7 +196,6 @@ def test_ctc_trainer_round_robin_and_pgd_four_sessions(tmp_path, device):
     model.to(device)
     cfg = SequenceTrainConfig(
         dataset_keys=[key for key, _task in keys_tasks],
-        output_dir=str(tmp_path / "rr4"),
         n_batch=2,
         batch_size=2,
         kernel=4,
@@ -248,25 +245,24 @@ def test_ctc_trainer_round_robin_and_pgd_four_sessions(tmp_path, device):
         return last_adv["ret"]
 
     trainer._adversarial_step = _adv
-    trainer.run()
+    result = trainer.run()
     assert next(model.parameters()).device.type == device.type
     expected = [key for key, _task in keys_tasks]
     assert order == expected + expected
     assert sched_steps["n"] == 2
     assert adv_calls["n"] == 8
     assert last_adv["ret"] is not None
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / "rr4" / HISTORY_FILENAME).read_text(encoding="utf-8").splitlines()
-    ]
+    rows = result["history"]
     for row in rows:
         if row["phase"] == "ctc_step":
             for value in row["losses"].values():
                 assert math.isfinite(value)
+    assert not (tmp_path / "rr4").exists()
 
 
 def test_sequence_train_config_defaults():
-    cfg = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/x")
+    cfg = SequenceTrainConfig(dataset_keys=["nlp21"])
+    assert cfg.output_dir is None
     assert cfg.recipe == "offset36_ctc"
     assert cfg.enc_lr == 0.02
     assert cfg.n_batch == 20000

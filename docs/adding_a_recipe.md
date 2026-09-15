@@ -91,7 +91,6 @@ from acorn import AdvConfig, TrainConfig, train_model
 
 cfg = TrainConfig(
     dataset_keys=["jango"],
-    output_dir="runs/offset36_gru_advdec",
     recipe="offset36_gru_advdec",
     enc_lr=0.02,
     batch_size=1024,
@@ -124,5 +123,5 @@ Independence check (MRO): `AdversarialMonkeyDecoder` must not list
 - Default remains `offset36_gru`. Time-bin `device='auto'` uses CPU when no
   GPU is visible; pass `TrainConfig(..., device="cpu")` to pin CPU. Sequence
   `auto` may use CPU.
-- Compare recipes from each run directory: `history.jsonl` (training curves)
-  and `metrics.json` (final scores).
+- Compare recipes from each `TrainResult`: `history` (training curves) and
+  `metrics` (final scores). Save with `examples/save_run.py` if you want files.

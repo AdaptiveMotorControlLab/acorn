@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 
 import torch
@@ -14,7 +13,6 @@ from acorn.eval.decoder_probe import (
     train_session_decoder,
 )
 from acorn.models.decoder_base import BaseGRUDecoder
-from acorn.utils.history import HISTORY_FILENAME
 
 
 class _FakeEncoderModel(nn.Module):
@@ -90,7 +88,7 @@ def test_evaluate_embedding_decoders_single_day():
     assert "s" in model._decoders
 
 
-def test_evaluate_embedding_decoders_writes_history(tmp_path):
+def test_evaluate_embedding_decoders_keeps_decoder_in_memory(tmp_path):
     model = _FakeEncoderModel()
     bundles = {
         "s": {
@@ -116,17 +114,10 @@ def test_evaluate_embedding_decoders_writes_history(tmp_path):
         decoder_val_checkpoint=True,
         decoder_cls=BaseGRUDecoder,
         ceb_out=8,
-        out_dir=tmp_path,
     )
     assert "s" in metrics
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / HISTORY_FILENAME).read_text(encoding="utf-8").splitlines()
-    ]
-    epoch_rows = [row for row in rows if row["phase"] == "decoder_epoch"]
-    assert [row["epoch"] for row in epoch_rows] == [1, 2]
-    assert any(row["phase"] == "decoder_result" for row in rows)
-    ckpt = tmp_path / "decoder_s_best.pt"
-    assert ckpt.is_file()
-    loaded = torch.load(ckpt, map_location="cpu", weights_only=True)
-    assert loaded
+    assert "s" in model._decoders
+    decoder = model._decoders["s"]
+    assert decoder.best_epoch_ >= 1
+    assert not list(tmp_path.iterdir())
+    assert not (tmp_path / "decoder_s_best.pt").exists()

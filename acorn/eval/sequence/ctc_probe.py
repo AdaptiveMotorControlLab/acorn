@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import torch
 from torch.utils.data import DataLoader
 
 from acorn.data.sequence.collate import SequenceSplit, TrialDataset, collate_fn
 from acorn.utils.amp import amp_ctx
-from acorn.utils.history import append_history
 
 
 def greedy_decode(
@@ -102,7 +99,6 @@ def evaluate_sequence_sessions(
     sessions: dict,
     device: torch.device,
     batch_size: int = 16,
-    out_dir: Path | None = None,
     use_final: bool = True,
 ) -> dict:
     """Per-session CER. ``use_final=True`` uses ``final_eval`` (ctc_probe / export)."""
@@ -127,16 +123,4 @@ def evaluate_sequence_sessions(
         }
         print(f"--- {key} ({session.task_key}) ---")
         print(f"  CER = {result['cer']:.4f}  CTC = {result['ctc_loss']:.4f}")
-        if out_dir is not None:
-            append_history(
-                out_dir,
-                {
-                    "phase": "ctc_result",
-                    "dataset": key,
-                    "task_key": session.task_key,
-                    "cer": float(result["cer"]),
-                    "ctc_loss": float(result["ctc_loss"]),
-                    "split": "final" if use_final else "periodic",
-                },
-            )
     return metrics

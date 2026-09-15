@@ -167,7 +167,6 @@ def test_clean_and_pgd_step_matches_frozen_reference(tmp_path):
     opt_ref = torch.optim.Adam(ref_model.parameters(), **opt_kwargs)
     cfg = SequenceTrainConfig(
         dataset_keys=["nlp21"],
-        output_dir=str(tmp_path),
         n_batch=1,
         batch_size=2,
         kernel=4,

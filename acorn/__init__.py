@@ -45,6 +45,7 @@ from acorn.models.registry import (
 )
 from acorn.runners.dispatch import train_model
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
+from acorn.train.result import TrainResult
 from acorn.train.sequence.config import SequenceTrainConfig
 
 __all__ = [
@@ -62,6 +63,7 @@ __all__ = [
     "SequenceRecipeSpec",
     "SequenceTrainConfig",
     "TrainConfig",
+    "TrainResult",
     "__version__",
     "get_dataset",
     "get_recipe",

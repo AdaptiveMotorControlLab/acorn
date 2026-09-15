@@ -29,6 +29,12 @@ def test_train_notebook_two_paper_length_fits():
     assert "AdvConfig(enabled=False)" in src
     assert "n_batch=4" not in src
     assert ".pt" not in src
+    assert "output_dir" not in src
+    assert "metrics.json" not in src
+    assert "result_acorn" in src
+    assert "result_cebra" in src
+    assert "save_run" in src
+    assert "SAVE_DIR" in src
     assert "CEBRA.load" not in src
     assert _NEURAL_DECODER not in src
     assert _NOTEBOOK_ARGS not in src

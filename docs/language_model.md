@@ -1,8 +1,9 @@
 # Language-model rescoring
 
-Training a brain-to-text model already reports greedy character error rate
-(`metrics.json`). Language-model rescoring is an **optional next step** after
-that run. It re-reads the exported logits and often lowers word error.
+Training a brain-to-text model reports greedy character error rate on
+`TrainResult.metrics`. Language-model rescoring is an **optional next step**
+after you save that run (`examples/save_run.py`). It re-reads the exported
+logits and often lowers word error.
 
 You do not need this to train. `train_model` never turns it on.
 
@@ -12,7 +13,7 @@ does not need Docker.
 
 ## After a training run
 
-Point `rescore_export` at the run directory `train_model` just wrote:
+Point `rescore_export` at a run directory saved with `examples/save_run.py`:
 
 ```python
 from acorn.lm import LmPrerequisiteError, rescore_export
@@ -28,13 +29,13 @@ that call:
 from acorn.eval.sequence import export_all_sessions
 
 export_all_sessions(
-    model, sessions, device, out_dir, use_lm=True, assume_yes=True
+    model, sessions, device, use_lm=True, assume_yes=True
 )
 ```
 
 `assume_yes=True` (or `ACORN_DOWNLOAD_YES=1`) skips the confirmation prompt.
 Graphs still download. If Docker or RAM is missing, the call raises
-`LmPrerequisiteError` before it writes logits or `lm_metrics.json`.
+`LmPrerequisiteError` before it starts work.
 
 Start with a handwriting run (`nlp21` / `nlp10`). Speech is the same API and a
 much heavier machine.
@@ -55,8 +56,8 @@ Docker's NVIDIA runtime (`nvidia-container-toolkit`, so `docker info` lists
 2. Builds the two images if they are not already present.
 3. Downloads Kaldi graphs from Dryad if they are not already cached.
 4. Runs an n-gram decode, then a neural language model.
-5. Writes `lm_metrics.json` next to the run's `metrics.json`. Greedy CER in
-   `metrics.json` is left alone. Temporary npy job files are deleted.
+5. Returns a metrics dict (`ngram_wer` / `lm_wer`). It does not write
+   `lm_metrics.json`. Temporary npy job files are deleted.
 
 ## Disk, RAM, and cache (when you are ready)
 

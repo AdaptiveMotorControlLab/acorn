@@ -10,6 +10,7 @@ from acorn.utils import constants as constants_mod
 
 def test_public_exports():
     assert hasattr(acorn, "TrainConfig")
+    assert hasattr(acorn, "TrainResult")
     assert hasattr(acorn, "AdvConfig")
     assert hasattr(acorn, "train_model")
     assert hasattr(acorn, "SequenceTrainConfig")
@@ -20,6 +21,7 @@ def test_public_exports():
     assert hasattr(acorn, "SequenceTrainConfig")
     assert hasattr(acorn, "DEFAULT_SEQUENCE_RECIPE")
     assert acorn.DEFAULT_SEQUENCE_RECIPE == "offset36_ctc"
+    assert "TrainResult" in acorn.__all__
     assert "train" not in acorn.__all__
     assert "resolve_device" not in acorn.__all__
     assert list_datasets() == [
@@ -76,10 +78,12 @@ def test_submodule_exports_match_top_level():
     assert hasattr(eval_sequence, "export_all_sessions")
     assert hasattr(eval_sequence, "evaluate_sequence_sessions")
     assert hasattr(train, "TrainConfig")
+    assert hasattr(train, "TrainResult")
     assert hasattr(train, "AdvConfig")
     assert hasattr(train, "SequenceTrainConfig")
     assert hasattr(train, "set_seed")
     assert "TrainConfig" in train.__all__
+    assert "TrainResult" in train.__all__
     assert "AdvConfig" in train.__all__
     assert "SequenceTrainConfig" in train.__all__
     assert "set_seed" in train.__all__

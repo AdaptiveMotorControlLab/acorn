@@ -108,10 +108,10 @@ def collect_stream_trial_predictions(
     device,
     window_size: int = 256,
 ):
-    """Trial predictions via windowed stream inference (matches ``evaluate_r2``/metrics.json).
+    """Trial predictions via windowed stream inference (matches ``evaluate_r2``).
 
     Concatenates trials, runs a sliding-window forward pass, then splits predictions
-    back per trial. This matches metrics.json for short-trial datasets where per-trial
+    back per trial. This matches holdout R² for short-trial datasets where per-trial
     forwards would badly underestimate R^2.
     """
     if not trials:

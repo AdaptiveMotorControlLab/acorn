@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import os
-from pathlib import Path
 
 import numpy as np
-import torch
 
 from acorn.data.loader import DatasetLoader
 from acorn.data.registry import DATASET_REGISTRY, DATASETS, dataset_loading_flags
@@ -17,6 +14,7 @@ from acorn.eval.plot_config import figure2_dayk_index
 from acorn.eval.plot_export import export_plot_data
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
+from acorn.train.result import TrainResult
 from acorn.utils.constants import DATA_DIR
 from acorn.utils.device import activate_torch_device, resolve_device
 
@@ -64,10 +62,11 @@ def build_session_bundles(
     return bundles
 
 
-def train_model(config: TrainConfig | dict) -> dict:
+def train_model(config: TrainConfig | dict) -> TrainResult:
     """Run the full multi-session pipeline.
 
     Accepts a :class:`TrainConfig` or the legacy args ``dict`` for compatibility.
+    Returns the results as in-memory artifacts;
     """
     if isinstance(config, TrainConfig):
         args = config.to_legacy_dict()
@@ -132,9 +131,6 @@ def train_model(config: TrainConfig | dict) -> dict:
         print(f"Adv          : off  |  AMP: {amp_s}\n")
     print(f"Total params : {sum(p.numel() for p in model.parameters()):,}\n")
 
-    out_dir = Path(args["output_dir"])
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     trainer = recipe_spec.trainer_cls(model, bundles, device, args)
     enc_val_metrics = trainer.run()
     print(
@@ -158,14 +154,14 @@ def train_model(config: TrainConfig | dict) -> dict:
         decoder_cls=recipe_spec.decoder_cls,
         decoder_kwargs=recipe_spec.decoder_kwargs,
         ceb_out=args.get("ceb_out", 64),
-        out_dir=out_dir,
     )
+    decoders = {key: model.session_decoder(key) for key in dataset_keys}
 
-    plot_dirs = {}
+    plots: dict = {}
     skip_plots = os.environ.get("SKIP_PLOTS", "").strip() in ("1", "true", "yes")
     if not skip_plots:
         for key, bundle in bundles.items():
-            plot_dirs[key] = export_plot_data(
+            plots[key] = export_plot_data(
                 model.session_encoder(key),
                 model.session_decoder(key),
                 loader,
@@ -173,27 +169,12 @@ def train_model(config: TrainConfig | dict) -> dict:
                 bundle["dataset_name"],
                 bundle["dayk_idx"],
                 device,
-                out_dir / key,
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
             )
-            print(f"Saved plot data for {key} to {plot_dirs[key]}")
+            print(f"Prepared plot data for {key}")
     else:
         print("Skipping plot export (SKIP_PLOTS=1)")
-
-    checkpoint_path = out_dir / "checkpoint.pt"
-    torch.save(
-        {
-            "mode": "multi",
-            "recipe": recipe_name,
-            "model": model.state_dict(),
-            "datasets": dataset_keys,
-            "n_labels": {k: bundles[k]["n_labels"] for k in dataset_keys},
-            "use_smooth": {k: bundles[k]["use_smooth"] for k in dataset_keys},
-            "n_neurons": {k: bundles[k]["n_neurons"] for k in dataset_keys},
-        },
-        checkpoint_path,
-    )
 
     holdout_scores = [m["r2_holdout"] for m in per_dataset.values()]
     metrics = {
@@ -229,12 +210,14 @@ def train_model(config: TrainConfig | dict) -> dict:
         "r2_mean_overall_all_days": float(
             np.mean([m.get("r2_overall_all_days", float("nan")) for m in per_dataset.values()])
         ),
-        "plot_data_dirs": {k: str(v) for k, v in plot_dirs.items()},
-        "checkpoint_path": str(checkpoint_path),
     }
-    (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    print(f"\nSaved checkpoint to {checkpoint_path}")
-    print(f"Saved metrics to {out_dir / 'metrics.json'}")
     print(f"Mean holdout R^2 across datasets: {metrics['r2_mean_holdout']:.3f}")
     print(f"Mean overall R^2 (all days)      : {metrics['r2_mean_overall_all_days']:.3f}")
-    return metrics
+    history = list(enc_val_metrics.get("history") or [])
+    return TrainResult(
+        model=model,
+        decoders=decoders,
+        metrics=metrics,
+        history=history,
+        plots=plots,
+    )

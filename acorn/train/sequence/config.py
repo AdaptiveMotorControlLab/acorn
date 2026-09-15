@@ -13,8 +13,9 @@ class SequenceTrainConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     dataset_keys: list[str] = Field(description="Sequence dataset registry keys for this run.")
-    output_dir: str = Field(
-        description="Run directory for checkpoints, metrics, history, and export."
+    output_dir: str | None = Field(
+        default=None,
+        description="Ignored by core training (no run-directory writes). Examples may pass a path to save.",
     )
     recipe: str = Field(
         default=DEFAULT_SEQUENCE_RECIPE,

@@ -53,7 +53,10 @@ class TrainConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     dataset_keys: list[str] = Field(description="Time-bin dataset registry keys for this run.")
-    output_dir: str = Field(description="Run directory for checkpoints, metrics, and history.")
+    output_dir: str | None = Field(
+        default=None,
+        description="Ignored by core training (no run-directory writes). Examples may pass a path to save.",
+    )
     seed: int = Field(default=42, description="RNG seed for Python, NumPy, and Torch.")
     device: str = Field(
         default="auto",
@@ -142,5 +145,5 @@ class TrainConfig(BaseModel):
 
 
 def config_as_dict(config: TrainConfig) -> dict[str, Any]:
-    """Serialize for metrics.json / debugging (includes nested adv)."""
+    """Serialize for debugging (includes nested adv)."""
     return config.model_dump()

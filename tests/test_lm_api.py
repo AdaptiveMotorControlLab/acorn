@@ -119,7 +119,7 @@ def _patch_runtime_success(monkeypatch, tmp_path, job_dirs):
 
 def test_sequence_train_config_forbids_use_lm():
     with pytest.raises(ValidationError):
-        SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/x", use_lm=True)
+        SequenceTrainConfig(dataset_keys=["nlp21"], use_lm=True)
 
 
 def test_runner_export_does_not_pass_use_lm():
@@ -127,7 +127,7 @@ def test_runner_export_does_not_pass_use_lm():
     assert "use_lm" not in src.read_text(encoding="utf-8")
 
 
-def test_mocked_rescore_export_writes_named_metrics(monkeypatch, tmp_path):
+def test_mocked_rescore_export_returns_named_metrics(monkeypatch, tmp_path):
     export_dir = _write_export(tmp_path / "run")
     (export_dir / "metrics.json").write_text(json.dumps({"cer_mean": 0.4, "mode": "sequence"}))
     job_dirs: list[Path] = []
@@ -137,9 +137,9 @@ def test_mocked_rescore_export_writes_named_metrics(monkeypatch, tmp_path):
     assert "ngram_wer" in report
     assert "lm_wer" in report
     assert "wer" not in report
-    payload = json.loads((export_dir / "lm_metrics.json").read_text())
-    assert payload["ngram_wer"] == report["ngram_wer"]
-    assert payload["lm_wer"] == report["lm_wer"]
+    assert not (export_dir / "lm_metrics.json").exists()
+    assert report["ngram_wer"] == 0.0
+    assert report["lm_wer"] == 0.0
     metrics = json.loads((export_dir / "metrics.json").read_text())
     assert metrics["cer_mean"] == 0.4
     assert "wer" not in metrics
@@ -159,14 +159,15 @@ def test_export_all_sessions_use_lm_returns_lm_key(monkeypatch, tmp_path):
         _DummyModel(),
         {"nlp21": _session()},
         torch.device("cpu"),
-        out,
         use_lm=True,
         assume_yes=True,
     )
     assert "lm" in result
     assert "ngram_wer" in result["lm"]
-    assert (out / "lm_metrics.json").is_file()
-    assert (out / "nlp21_logits.pt").is_file()
+    assert "sessions" in result
+    assert "nlp21" in result["sessions"]
+    assert not (out / "lm_metrics.json").exists()
+    assert not (out / "nlp21_logits.pt").exists()
     assert all(not p.exists() for p in job_dirs)
 
 
@@ -180,9 +181,7 @@ def test_multi_session_rescore_keeps_named_keys(monkeypatch, tmp_path):
     assert report["ngram_wer"] == {"nlp21": 0.0, "nlp10": 0.0}
     assert report["lm_wer"] == {"nlp21": 0.0, "nlp10": 0.0}
     assert len(report["sessions"]) == 2
-    payload = json.loads((export_dir / "lm_metrics.json").read_text())
-    assert payload["ngram_wer"] == report["ngram_wer"]
-    assert payload["lm_wer"] == report["lm_wer"]
-    assert "wer" not in payload
+    assert not (export_dir / "lm_metrics.json").exists()
+    assert "wer" not in report
     metrics = json.loads((export_dir / "metrics.json").read_text())
     assert metrics["cer_mean"] == 0.4

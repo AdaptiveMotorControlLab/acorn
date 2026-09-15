@@ -11,8 +11,8 @@ see [Adding a dataset](adding_a_dataset.md).
 | `sequence` | a shorter discrete transcript | joint CTC + InfoNCE | CER |
 
 Shared across both: `Offset36_multi` trunk, `FixedCosineInfoNCE`, PGD
-primitives in `acorn.train.adversarial`, `history.jsonl` / checkpoints,
-`acorn.train_model(config)` (dispatched on config class).
+primitives in `acorn.train.adversarial`, `TrainResult` (model, metrics,
+history), `acorn.train_model(config)` (dispatched on config class).
 
 ## Register a dataset
 
@@ -49,7 +49,6 @@ from acorn import SequenceTrainConfig, train_model
 
 cfg = SequenceTrainConfig(
     dataset_keys=["nlp21"],          # N=1 is the same recipe as N=4
-    output_dir="runs/b2t_nlp21",
     # recipe="offset36_ctc",         # SequenceRecipeSpec name; default is fine
     # dataset_keys=["speech24", "nlp10", "nlp21", "speech45"]  # two task heads
 )
@@ -67,8 +66,9 @@ never hit Dryad.
 ## Eval and export
 
 Eval is Python. After a run, greedy CER and a logits export
-(`acorn.ctc_export.v1.1`) are already written by the sequence runner. You can
-also call `evaluate_sequence_sessions` and `export_all_sessions` yourself.
+(`acorn.ctc_export.v1.1`) live on `TrainResult` (`metrics` and
+`plots["export"]`). You can also call `evaluate_sequence_sessions` and
+`export_all_sessions` yourself.
 
 Language-model rescoring is a separate, optional step after that export. It is
 not part of registering a dataset. See

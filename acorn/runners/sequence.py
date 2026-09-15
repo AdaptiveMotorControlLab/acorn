@@ -2,28 +2,23 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import numpy as np
-import torch
 
 from acorn.data.sequence.loaders import load_sequence_session
 from acorn.eval.sequence.ctc_probe import evaluate_sequence_sessions
 from acorn.eval.sequence.export import export_all_sessions
 from acorn.models.registry import get_sequence_recipe
 from acorn.train.config import set_seed
+from acorn.train.result import TrainResult
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.constants import DATA_DIR
 from acorn.utils.device import activate_torch_device, resolve_device
 
 
-def train_sequence_model(config: SequenceTrainConfig) -> dict:
+def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
     set_seed(config.seed)
     device = resolve_device(config.device)
     activate_torch_device(device)
-    out_dir = Path(config.output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     sessions = {}
     for key in config.dataset_keys:
@@ -64,22 +59,10 @@ def train_sequence_model(config: SequenceTrainConfig) -> dict:
     model.eval()
 
     per_dataset = evaluate_sequence_sessions(
-        model, sessions, device, batch_size=config.batch_size, out_dir=out_dir, use_final=True
+        model, sessions, device, batch_size=config.batch_size, use_final=True
     )
-    export_all_sessions(model, sessions, device, out_dir, batch_size=config.batch_size)
+    export_payload = export_all_sessions(model, sessions, device, batch_size=config.batch_size)
 
-    checkpoint_path = out_dir / "checkpoint.pt"
-    torch.save(
-        {
-            "mode": "sequence",
-            "recipe": config.recipe,
-            "model": model.state_dict(),
-            "datasets": list(config.dataset_keys),
-            "n_features": {k: sessions[k].n_features for k in config.dataset_keys},
-            "task_key": {k: sessions[k].task_key for k in config.dataset_keys},
-        },
-        checkpoint_path,
-    )
     cers = [m["cer"] for m in per_dataset.values()]
     metrics = {
         "mode": "sequence",
@@ -97,9 +80,12 @@ def train_sequence_model(config: SequenceTrainConfig) -> dict:
         "per_dataset": per_dataset,
         "cer_mean": float(np.mean(cers)) if cers else float("nan"),
         "best_cer": train_metrics.get("best_cer"),
-        "checkpoint_path": str(checkpoint_path),
     }
-    (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    print(f"Saved checkpoint to {checkpoint_path}")
-    print(f"Saved metrics to {out_dir / 'metrics.json'}")
-    return metrics
+    history = list(train_metrics.get("history") or [])
+    return TrainResult(
+        model=model,
+        decoders={},
+        metrics=metrics,
+        history=history,
+        plots={"export": export_payload},
+    )

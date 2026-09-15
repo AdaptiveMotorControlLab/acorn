@@ -13,8 +13,8 @@ from acorn.eval.plot_export import (
     _day_npz_payload,
     _pick_emg_showcase_trial,
     export_plot_data,
-    save_day_npz,
 )
+from examples.save_run import save_day_npz
 
 
 class _IdentityEncoder(nn.Module):
@@ -103,7 +103,7 @@ def test_save_day_npz_roundtrip(tmp_path):
     assert int(loaded["showcase_trial_idx"]) == 0
 
 
-def test_export_plot_data_writes_manifest(tmp_path, monkeypatch):
+def test_export_plot_data_returns_payload(tmp_path, monkeypatch):
     n_labels = 7
     trial = (torch.randn(256, n_labels), torch.randn(256, n_labels))
     train_trials = [trial, trial]
@@ -124,7 +124,7 @@ def test_export_plot_data_writes_manifest(tmp_path, monkeypatch):
         lambda *_a, **_k: None,
     )
     loader = _FakeLoader([], [])
-    out = export_plot_data(
+    payload = export_plot_data(
         _IdentityEncoder(),
         _IdentityDecoder(),
         loader,
@@ -132,13 +132,12 @@ def test_export_plot_data_writes_manifest(tmp_path, monkeypatch):
         "Jango_ISO_2015_raw",
         dayk_idx=1,
         device=torch.device("cpu"),
-        out_dir=tmp_path,
         xds_smooth=False,
         train_day=0,
     )
-    assert (out / "manifest.json").is_file()
-    assert (out / "day0.npz").is_file()
-    assert (out / "dayk.npz").is_file()
-    text = (out / "manifest.json").read_text()
-    assert '"dataset_key": "jango"' in text
-    assert '"plot_type": "emg"' in text
+    assert payload["manifest"]["dataset_key"] == "jango"
+    assert payload["manifest"]["plot_type"] == "emg"
+    assert "actual_trials" in payload["day0"]
+    assert "actual_trials" in payload["dayk"]
+    assert not (tmp_path / "manifest.json").exists()
+    assert not list(tmp_path.iterdir())

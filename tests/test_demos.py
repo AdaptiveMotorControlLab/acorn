@@ -14,6 +14,6 @@ def test_demo_time_bin_download_declined_exits_1(monkeypatch, capsys):
 
     monkeypatch.setattr("examples.demo_time_bin.train_model", _boom)
     with pytest.raises(SystemExit) as exc_info:
-        demo_main()
+        demo_main([])
     assert exc_info.value.code == 1
     assert "nope" in capsys.readouterr().out

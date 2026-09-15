@@ -25,7 +25,8 @@ def test_data_dir_canonical():
 
 
 def test_train_config_defaults():
-    cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/out")
+    cfg = TrainConfig(dataset_keys=["jango"])
+    assert cfg.output_dir is None
     assert cfg.enc_lr == 3e-5
     assert cfg.batch_size == 256
     assert cfg.n_batch == 30000
@@ -59,7 +60,7 @@ def test_module_level_batch_constants():
 
 
 def test_legacy_dict_keys():
-    cfg = TrainConfig(dataset_keys=["jango", "pop"], output_dir="/tmp/x")
+    cfg = TrainConfig(dataset_keys=["jango", "pop"])
     d = cfg.to_legacy_dict()
     assert d["batchSize"] == 256
     assert d["nBatch"] == 30000
@@ -70,6 +71,7 @@ def test_legacy_dict_keys():
     assert d["recipe"] == "offset36_gru"
     assert d["device"] == "auto"
     assert d["assume_yes"] is False
+    assert d["output_dir"] is None
 
 
 def test_public_specs_are_pydantic_models():
@@ -79,12 +81,10 @@ def test_public_specs_are_pydantic_models():
     assert issubclass(RecipeSpec, BaseModel)
     assert issubclass(SequenceTrainConfig, BaseModel)
     with pytest.raises(ValidationError):
-        TrainConfig(dataset_keys=["jango"])
+        TrainConfig(dataset_keys=["jango"], unknown_field=1)
     with pytest.raises(ValidationError):
-        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", unknown_field=1)
-    with pytest.raises(ValidationError):
-        SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/x", ctc_weight=1.0)
-    cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", adv={"enabled": False})
+        SequenceTrainConfig(dataset_keys=["nlp21"], ctc_weight=1.0)
+    cfg = TrainConfig(dataset_keys=["jango"], adv={"enabled": False})
     assert isinstance(cfg.adv, AdvConfig)
     assert cfg.adv.enabled is False
     dumped = cfg.model_dump()
@@ -93,8 +93,8 @@ def test_public_specs_are_pydantic_models():
 
 
 def test_device_default_auto_on_both_configs():
-    tba = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x")
-    seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/y")
+    tba = TrainConfig(dataset_keys=["jango"])
+    seq = SequenceTrainConfig(dataset_keys=["nlp21"])
     assert tba.device == "auto"
     assert seq.device == "auto"
 
@@ -102,14 +102,14 @@ def test_device_default_auto_on_both_configs():
 def test_device_fold_cuda_n_and_rejects_torch_device():
     import torch
 
-    cfg = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="CUDA:0")
+    cfg = TrainConfig(dataset_keys=["jango"], device="CUDA:0")
     assert cfg.device == "cuda"
-    seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/y", device="CUDA:0")
+    seq = SequenceTrainConfig(dataset_keys=["nlp21"], device="CUDA:0")
     assert seq.device == "cuda"
     with pytest.raises(ValidationError):
-        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device=torch.device("cpu"))
+        TrainConfig(dataset_keys=["jango"], device=torch.device("cpu"))
     with pytest.raises(ValidationError):
-        TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="cuda:1")
+        TrainConfig(dataset_keys=["jango"], device="cuda:1")
 
 
 def test_time_bin_auto_does_not_brake_without_cuda(monkeypatch):
@@ -127,7 +127,7 @@ def test_time_bin_auto_does_not_brake_without_cuda(monkeypatch):
 
     monkeypatch.setattr("acorn.runners.multi_session.DatasetLoader", _boom)
     with pytest.raises(LoaderConstructed, match="loader constructed"):
-        train_model(TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="auto"))
+        train_model(TrainConfig(dataset_keys=["jango"], device="auto"))
 
 
 def test_time_bin_cpu_does_not_brake(monkeypatch):
@@ -145,7 +145,7 @@ def test_time_bin_cpu_does_not_brake(monkeypatch):
 
     monkeypatch.setattr("acorn.runners.multi_session.DatasetLoader", _boom)
     with pytest.raises(LoaderConstructed, match="loader constructed"):
-        train_model(TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x", device="cpu"))
+        train_model(TrainConfig(dataset_keys=["jango"], device="cpu"))
 
 
 def test_build_cebra_train_dataset_sklearn_device_adapter(monkeypatch):
@@ -242,3 +242,5 @@ def test_validate_dataset_keys_sequence_messages():
 def test_sequence_train_config_python_output_dir_not_prefixed():
     cfg = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="not_prefixed")
     assert cfg.output_dir == "not_prefixed"
+    defaulted = SequenceTrainConfig(dataset_keys=["nlp21"])
+    assert defaulted.output_dir is None

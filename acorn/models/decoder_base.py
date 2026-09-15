@@ -15,7 +15,6 @@ import torch.nn as nn
 from sklearn.metrics import r2_score
 from torch import optim
 
-from acorn.utils.history import append_history
 from acorn.utils.validation import MIN_EPOCHS, PATIENCE, VAL_FRAC, split_time_aware
 
 DEC_WINDOW_SIZE = 256
@@ -136,8 +135,6 @@ class BaseGRUDecoder(nn.Module):
     def fit(self, train_x: torch.Tensor, train_y: torch.Tensor, seed: int = 42, **kwargs):
         use_val_checkpoint = kwargs.get("use_val_checkpoint", True)
         n_train_steps = kwargs.get("n_train_steps", self.n_train_steps)
-        out_dir = kwargs.get("out_dir")
-        dataset_key = kwargs.get("dataset_key")
         device = self.device or train_x.device
         self.to(device)
         if self.verbose:
@@ -167,16 +164,6 @@ class BaseGRUDecoder(nn.Module):
             self._train_window_step(tr_x, tr_y, tr_window, device, optimizer, mse_fn)
             self.eval()
             r2 = self.score(val_x, val_y, device)
-            if out_dir is not None:
-                append_history(
-                    out_dir,
-                    {
-                        "phase": "decoder_epoch",
-                        "dataset": dataset_key,
-                        "epoch": epoch + 1,
-                        "val_r2": float(r2),
-                    },
-                )
             if r2 > best_r2:
                 best_r2 = r2
                 best_epoch = epoch + 1

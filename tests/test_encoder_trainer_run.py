@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 
 import pytest
@@ -10,7 +9,6 @@ import torch
 
 from acorn.models.multi_session import MultiSessionModel
 from acorn.train.encoder_trainer import EncoderTrainer
-from acorn.utils.history import HISTORY_FILENAME
 from tests.conftest import device_params, requires_cuda
 
 
@@ -36,36 +34,32 @@ def _tiny_encoder_run(tmp_path, device: torch.device, *, adv: bool, adv_steps: i
         "adv_steps": adv_steps,
         "adv_eps_mode": "fixed",
         "encoder_val_checkpoint": True,
-        "output_dir": str(tmp_path),
     }
     result = EncoderTrainer(model, bundles, device, args).run()
     assert next(model.parameters()).device.type == device.type
     assert result["encoder_val_checkpoint"] is True
-    assert (tmp_path / "encoder_best.pt").is_file()
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / HISTORY_FILENAME).read_text(encoding="utf-8").splitlines()
-    ]
-    step_rows = [row for row in rows if row["phase"] == "encoder_step"]
+    assert not (tmp_path / "encoder_best.pt").exists()
+    history = result["history"]
+    step_rows = [row for row in history if row["phase"] == "encoder_step"]
     assert len(step_rows) == args["nBatch"]
     for row in step_rows:
         for value in row["losses"].values():
             assert math.isfinite(value)
         if adv:
             assert math.isfinite(row["adv"])
-    assert any(row["phase"] == "encoder_best" for row in rows)
-    loaded = torch.load(tmp_path / "encoder_best.pt", map_location="cpu", weights_only=True)
-    assert loaded
+    assert any(row["phase"] == "encoder_best" for row in history)
+    assert result["encoder_best_step"] >= 1
+    assert math.isfinite(result["encoder_best_val_loss"])
     return result, model
 
 
 @pytest.mark.parametrize("device", device_params)
-def test_encoder_trainer_run_writes_history_and_best_checkpoint(tmp_path, device):
+def test_encoder_trainer_run_keeps_best_weights_in_ram(tmp_path, device):
     _tiny_encoder_run(tmp_path, device, adv=False, adv_steps=1)
 
 
 @pytest.mark.parametrize("device", device_params)
-def test_encoder_trainer_run_adv_writes_history_and_checkpoint(tmp_path, device):
+def test_encoder_trainer_run_adv_keeps_history_in_ram(tmp_path, device):
     _tiny_encoder_run(tmp_path, device, adv=True, adv_steps=1)
 
 

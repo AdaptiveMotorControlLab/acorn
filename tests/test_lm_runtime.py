@@ -64,17 +64,15 @@ def test_export_use_lm_missing_docker_writes_no_logits(monkeypatch, tmp_path):
     builds = []
     monkeypatch.setattr("acorn.lm.docker_run.build_kaldi_image", lambda **k: builds.append("k"))
     monkeypatch.setattr("acorn.lm.docker_run.build_neural_image", lambda **k: builds.append("n"))
-    out = tmp_path / "export"
     with pytest.raises(LmPrerequisiteError, match="docker"):
         export_all_sessions(
             _DummyModel(),
             _tiny_sessions(),
             torch.device("cpu"),
-            out,
             use_lm=True,
             assume_yes=True,
         )
-    assert not out.exists() or not any(out.rglob("*_logits.pt"))
+    assert not any(tmp_path.rglob("*_logits.pt"))
     assert builds == []
 
 

@@ -40,7 +40,7 @@ DATASET_REGISTRY["my_monkey"] = DatasetSpec(
 ```python
 from acorn import TrainConfig, train_model
 
-cfg = TrainConfig(dataset_keys=["my_monkey"], output_dir="runs/my_monkey", seed=42)
+cfg = TrainConfig(dataset_keys=["my_monkey"], seed=42)
 # train_model(cfg)
 ```
 

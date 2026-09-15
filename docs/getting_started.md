@@ -61,8 +61,8 @@ the manual-download URL in the error message.
 ```python
 from acorn import TrainConfig, train_model
 
-cfg = TrainConfig(dataset_keys=["jango"], output_dir="runs/jango")
-train_model(cfg)
+cfg = TrainConfig(dataset_keys=["jango"])
+result = train_model(cfg)
 ```
 
 ## Sequence API (library defaults)
@@ -73,8 +73,8 @@ train_model(cfg)
 ```python
 from acorn import SequenceTrainConfig, train_model
 
-seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="runs/nlp21")
-train_model(seq)
+seq = SequenceTrainConfig(dataset_keys=["nlp21"])
+result = train_model(seq)
 ```
 
 Non-interactive Dryad: `assume_yes=True`. If the download is blocked, follow
@@ -82,8 +82,9 @@ the error's manual-download URL.
 
 ## Language-model rescoring (optional)
 
-`train_model` already wrote greedy CER (`metrics.json`) and exported logits.
-To also apply a language model to that run:
+`train_model` returns greedy CER on `TrainResult.metrics` and logits in RAM.
+To write a run directory (needed by `rescore_export`), use
+`examples/save_run.py`. Then:
 
 ```python
 from acorn.lm import rescore_export

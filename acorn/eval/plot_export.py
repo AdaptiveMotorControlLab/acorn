@@ -1,10 +1,8 @@
-"""Export trial predictions for offline plotting (see plot/)."""
+"""Export trial predictions as in-memory payloads (see plot/)."""
 
 from __future__ import annotations
 
-import json
 import os
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -18,8 +16,6 @@ from acorn.eval.plot_config import (
     plot_channel_indices,
 )
 from acorn.eval.windowed import collect_stream_trial_predictions
-
-PLOT_DATA_DIRNAME = "plot_data"
 
 
 def _load_trial_target_dirs(
@@ -122,12 +118,6 @@ def _day_npz_payload(
     return payload
 
 
-def save_day_npz(path: Path, payload: dict[str, Any]) -> None:
-    """Write one day's plot payload as a compressed ``.npz``."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, **payload)
-
-
 def export_plot_data(
     encoder,
     decoder,
@@ -136,14 +126,10 @@ def export_plot_data(
     dataset_name: str,
     dayk_idx: int,
     device,
-    out_dir: Path,
     xds_smooth: bool,
     train_day: int = 0,
-) -> Path:
-    """Dump day-0 / day-k trial predictions and a ``manifest.json`` under ``out_dir``."""
-    plot_dir = out_dir / PLOT_DATA_DIRNAME
-    plot_dir.mkdir(parents=True, exist_ok=True)
-
+) -> dict[str, Any]:
+    """Build day-0 / day-k trial prediction payloads and a manifest dict."""
     cfg = PLOT_DEFAULTS[dataset_key]
     plot_type = cfg["plot_type"]
 
@@ -154,7 +140,7 @@ def export_plot_data(
         loader, dataset_name, dayk_idx, xds_smooth=xds_smooth
     )
 
-    # Stream-windowed inference matches metrics.json (evaluate_r2). Per-trial
+    # Stream-windowed inference matches evaluate_r2 holdout scoring. Per-trial
     # forwards under-estimate R² on short-trial reach days (e.g. Chewie CO) and
     # also produce worse directional trajectories than stream-sliced preds.
     preds_d0, actuals_d0, r2_d0, r2_dim_d0 = collect_stream_trial_predictions(
@@ -200,7 +186,7 @@ def export_plot_data(
     if plot_type == "emg" and actuals_d0:
         showcase_trial_idx, showcase_start = _pick_emg_showcase_trial(actuals_d0, ch_indices)
 
-    def _save_day(tag, actuals, preds, r2, r2_dim, dirs, all_a=None, all_p=None, all_d=None):
+    def _day_payload(actuals, preds, r2, r2_dim, dirs, all_a=None, all_p=None, all_d=None):
         payload = _day_npz_payload(
             actuals, preds, r2, r2_dim, dirs, showcase_trial_idx, showcase_start
         )
@@ -209,10 +195,9 @@ def export_plot_data(
             payload["all_pred_trials"] = np.array(all_p, dtype=object)
             if all_d is not None:
                 payload["all_target_dirs"] = all_d.astype(np.float64)
-        save_day_npz(plot_dir / f"{tag}.npz", payload)
+        return payload
 
-    _save_day(
-        "day0",
+    day0 = _day_payload(
         actuals_d0,
         preds_d0,
         r2_d0,
@@ -222,8 +207,7 @@ def export_plot_data(
         all_preds_d0,
         all_dirs_d0,
     )
-    _save_day(
-        "dayk",
+    dayk = _day_payload(
         actuals_dk,
         preds_dk,
         r2_dk,
@@ -261,5 +245,4 @@ def export_plot_data(
         "example_start_bin": showcase_start,
         "showcase_len": SHOWCASE_LEN,
     }
-    (plot_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    return plot_dir
+    return {"manifest": manifest, "day0": day0, "dayk": dayk}

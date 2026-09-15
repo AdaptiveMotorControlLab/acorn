@@ -3,7 +3,7 @@
 Acorn-native, self-describing schema — not CORP's folder-name sniffing.
 Every field a reader needs is an explicit key.
 
-Manifest (``ctc_export_manifest.json``)::
+Core returns in-memory payloads. Examples may write the on-disk layout::
 
     {
       "schema": "acorn.ctc_export.v1.1",
@@ -20,7 +20,7 @@ Manifest (``ctc_export_manifest.json``)::
       ]
     }
 
-Each ``*_logits.pt`` file is a dict with:
+Each session bundle dict has:
 
 - ``logits``: list of float tensors ``(T_i, C)`` (unpadded per trial)
 - ``input_lengths``: 1-d long tensor
@@ -30,7 +30,6 @@ Each ``*_logits.pt`` file is a dict with:
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -75,12 +74,9 @@ def export_session_logits(
     model,
     session,
     device: torch.device,
-    out_dir: Path,
     batch_size: int = 16,
     transcripts: list[str] | None = None,
 ) -> dict:
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
     loader = DataLoader(
         TrialDataset(session.final_eval),
         batch_size=batch_size,
@@ -107,7 +103,6 @@ def export_session_logits(
             f"{session.session_key}: len(transcripts)={len(transcripts)} != "
             f"len(logits)={len(logits_list)}"
         )
-    dest = out_dir / f"{session.session_key}_logits.pt"
     bundle = {
         "logits": logits_list,
         "input_lengths": torch.tensor(lengths_list, dtype=torch.long),
@@ -120,24 +115,24 @@ def export_session_logits(
     }
     if transcripts is not None:
         bundle["transcripts"] = list(transcripts)
-    torch.save(bundle, dest)
-    entry = {
-        "dataset_key": session.session_key,
-        "task_key": session.task_key,
-        "session_key": session.session_key,
-        "vocab": list(session.vocab),
-        "blank_index": session.blank_index,
-        "path": dest.name,
-        "has_transcripts": transcripts is not None,
+    return bundle
+
+
+def _entry_from_bundle(bundle: dict) -> dict:
+    return {
+        "dataset_key": bundle["dataset_key"],
+        "task_key": bundle["task_key"],
+        "session_key": bundle["session_key"],
+        "vocab": list(bundle["vocab"]),
+        "blank_index": bundle["blank_index"],
+        "has_transcripts": bundle.get("transcripts") is not None,
     }
-    return entry
 
 
 def export_all_sessions(
     model,
     sessions: dict,
     device: torch.device,
-    out_dir: Path,
     batch_size: int = 16,
     data_dir: Path | None = None,
     use_lm: bool = False,
@@ -150,25 +145,27 @@ def export_all_sessions(
             [session.task_key for session in sessions.values()],
             assume_yes=assume_yes,
         )
-    out_dir = Path(out_dir)
     entries = []
+    bundles = {}
     for session in sessions.values():
         transcripts = collect_final_eval_transcripts(session.session_key, data_dir=data_dir)
-        entries.append(
-            export_session_logits(
-                model,
-                session,
-                device,
-                out_dir,
-                batch_size=batch_size,
-                transcripts=transcripts,
-            )
+        bundle = export_session_logits(
+            model,
+            session,
+            device,
+            batch_size=batch_size,
+            transcripts=transcripts,
         )
-    manifest = {"schema": SCHEMA, "datasets": entries}
-    (out_dir / "ctc_export_manifest.json").write_text(json.dumps(manifest, indent=2))
+        bundles[session.session_key] = bundle
+        entries.append(_entry_from_bundle(bundle))
+    payload = {"schema": SCHEMA, "datasets": entries, "sessions": bundles}
     if use_lm:
-        from acorn.lm.runtime import rescore_export
+        from acorn.lm.runtime import rescore_session_exports
+        from acorn.lm.schema import session_from_bundle
 
-        report = rescore_export(out_dir, assume_yes=assume_yes)
-        return {**manifest, "lm": report}
-    return manifest
+        report = rescore_session_exports(
+            [session_from_bundle(bundle) for bundle in bundles.values()],
+            assume_yes=assume_yes,
+        )
+        return {**payload, "lm": report}
+    return payload

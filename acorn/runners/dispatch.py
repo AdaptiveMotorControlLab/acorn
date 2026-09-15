@@ -10,9 +10,11 @@ from __future__ import annotations
 from functools import singledispatch
 from typing import Any
 
+from acorn.train.result import TrainResult
+
 
 @singledispatch
-def train_model(config: Any) -> dict:
+def train_model(config: Any) -> TrainResult:
     registered = [c.__name__ for c in train_model.registry if c is not object]
     raise TypeError(f"Unrecognized config type {type(config)!r}. Registered: {registered}")
 

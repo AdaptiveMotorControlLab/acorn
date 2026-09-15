@@ -28,8 +28,8 @@ def test_dispatch_routes_by_config_class():
     train_model.register(dict, lambda cfg: {"family": "tba"})
     train_model.register(SequenceTrainConfig, lambda cfg: {"family": "seq"})
     try:
-        tba = TrainConfig(dataset_keys=["jango"], output_dir="/tmp/x")
-        seq = SequenceTrainConfig(dataset_keys=["nlp21"], output_dir="/tmp/y")
+        tba = TrainConfig(dataset_keys=["jango"])
+        seq = SequenceTrainConfig(dataset_keys=["nlp21"])
         assert train_model(tba) == {"family": "tba"}
         assert train_model(seq) == {"family": "seq"}
         assert train_model({"dataset_keys": ["jango"]})["family"] == "tba"
@@ -99,7 +99,6 @@ def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
     try:
         cfg = SequenceTrainConfig(
             dataset_keys=["nlp21"],
-            output_dir=str(tmp_path),
             recipe=dummy_name,
             n_batch=1,
             batch_size=2,
@@ -116,9 +115,9 @@ def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
             adv=AdvConfig(enabled=False),
             device="cpu",
         )
-        metrics = train_sequence_model(cfg)
+        result = train_sequence_model(cfg)
         assert called == [dummy_name]
-        assert metrics["recipe"] == dummy_name
+        assert result.metrics["recipe"] == dummy_name
     finally:
         SEQUENCE_RECIPE_REGISTRY.pop(dummy_name, None)
 

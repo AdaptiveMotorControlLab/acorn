@@ -21,12 +21,11 @@ from acorn.lm.hardware import require_ram, require_tlg_dir
 from acorn.lm.nbest import load_nbest
 from acorn.lm.prepare import prepare_kaldi_job
 from acorn.lm.presets import original_preset
-from acorn.lm.schema import load_manifest, load_session
+from acorn.lm.schema import SessionExport, load_manifest, load_session
 from acorn.lm.scoring import comparability_for, score_lm_metrics, score_ngram_metrics
 from acorn.lm.transcripts import discover_transcripts
 
 METRICS_SCHEMA = "acorn.lm.metrics.v1"
-METRICS_NAME = "lm_metrics.json"
 
 
 def require_lm_runtime(
@@ -51,15 +50,20 @@ def require_lm_runtime(
 
 
 def _session_report(
-    export_dir: Path,
-    session_key: str,
+    session: SessionExport,
     *,
     assume_yes: bool,
     host_ram_bytes: int | None,
+    export_dir: Path | None = None,
 ) -> dict[str, Any]:
-    session = load_session(export_dir, session_key)
     preset = original_preset(session.task_key)
-    gold = discover_transcripts(export_dir, session)
+    gold = discover_transcripts(export_dir, session) if export_dir is not None else None
+    if gold is None:
+        if session.transcripts is None:
+            raise ValueError(
+                f"{session.session_key}: no gold transcripts in the v1.1 export or sidecar JSON"
+            )
+        gold = session.transcripts
     tlg_dir = ensure_graphs(session.task_key, assume_yes=assume_yes)
     require_tlg_dir(tlg_dir, preset)
 
@@ -106,6 +110,39 @@ def _session_report(
     }
 
 
+def _metrics_payload(sessions: list[dict[str, Any]]) -> dict[str, Any]:
+    payload: dict[str, Any] = {"schema": METRICS_SCHEMA, "sessions": sessions}
+    if len(sessions) == 1:
+        payload.update({k: v for k, v in sessions[0].items()})
+    else:
+        payload["ngram_wer"] = {s["session_key"]: s["ngram_wer"] for s in sessions}
+        payload["ngram_char_cer"] = {s["session_key"]: s["ngram_char_cer"] for s in sessions}
+        payload["lm_wer"] = {s["session_key"]: s["lm_wer"] for s in sessions}
+        payload["lm_char_cer"] = {s["session_key"]: s["lm_char_cer"] for s in sessions}
+    return payload
+
+
+def rescore_session_exports(
+    exports: Sequence[SessionExport],
+    *,
+    assume_yes: bool = False,
+    host_ram_bytes: int | None = None,
+) -> dict[str, Any]:
+    """Rescore in-memory session exports. Does not write persistent metrics files."""
+    require_docker()
+    task_keys = [session.task_key for session in exports]
+    require_lm_runtime(task_keys, assume_yes=assume_yes, host_ram_bytes=host_ram_bytes)
+    sessions = [
+        _session_report(
+            session,
+            assume_yes=assume_yes,
+            host_ram_bytes=host_ram_bytes,
+        )
+        for session in exports
+    ]
+    return _metrics_payload(sessions)
+
+
 def rescore_export(
     export_dir: str | Path,
     *,
@@ -113,7 +150,10 @@ def rescore_export(
     session_key: str | None = None,
     host_ram_bytes: int | None = None,
 ) -> dict[str, Any]:
-    """Rescore a v1.1 export directory. Raises ``LmPrerequisiteError`` before work."""
+    """Rescore a v1.1 export directory. Raises ``LmPrerequisiteError`` before work.
+
+    Returns the metrics payload. Does not write a persistent metrics file.
+    """
     require_docker()
     export_dir = Path(export_dir)
     manifest = load_manifest(export_dir)
@@ -132,20 +172,11 @@ def rescore_export(
     require_lm_runtime(task_keys, assume_yes=assume_yes, host_ram_bytes=host_ram_bytes)
     sessions = [
         _session_report(
-            export_dir,
-            key,
+            load_session(export_dir, key),
             assume_yes=assume_yes,
             host_ram_bytes=host_ram_bytes,
+            export_dir=export_dir,
         )
         for key in keys
     ]
-    payload: dict[str, Any] = {"schema": METRICS_SCHEMA, "sessions": sessions}
-    if len(sessions) == 1:
-        payload.update({k: v for k, v in sessions[0].items()})
-    else:
-        payload["ngram_wer"] = {s["session_key"]: s["ngram_wer"] for s in sessions}
-        payload["ngram_char_cer"] = {s["session_key"]: s["ngram_char_cer"] for s in sessions}
-        payload["lm_wer"] = {s["session_key"]: s["lm_wer"] for s in sessions}
-        payload["lm_char_cer"] = {s["session_key"]: s["lm_char_cer"] for s in sessions}
-    (export_dir / METRICS_NAME).write_text(json.dumps(payload, indent=2))
-    return payload
+    return _metrics_payload(sessions)

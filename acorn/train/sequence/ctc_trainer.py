@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import copy
 from typing import TYPE_CHECKING
 
 import torch
@@ -14,7 +14,6 @@ from acorn.eval.sequence.ctc_probe import evaluate_split
 from acorn.train.sequence.adversarial_ctc import l2_adv_ctc
 from acorn.train.sequence.get_batch import get_batch
 from acorn.utils.amp import amp_ctx
-from acorn.utils.history import append_history
 
 if TYPE_CHECKING:
     from acorn.train.sequence.config import SequenceTrainConfig
@@ -129,7 +128,7 @@ class CtcTrainer:
             alpha=adv.alpha,
         )
 
-    def _log_step(self, out_dir: Path, step: int, losses: dict, cers: dict | None) -> None:
+    def _log_step(self, history: list[dict], step: int, losses: dict, cers: dict | None) -> None:
         record = {
             "phase": "ctc_step",
             "step": step,
@@ -137,15 +136,14 @@ class CtcTrainer:
         }
         if cers is not None:
             record["cer"] = {k: float(v) for k, v in cers.items()}
-        append_history(out_dir, record)
+        history.append(record)
 
     def run(self) -> dict:
         model = self.model
         device = self.device
         config = self.config
         n_batches = config.n_batch
-        out_dir = Path(config.output_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
+        history: list[dict] = []
 
         ctc_criterion = torch.nn.CTCLoss(blank=0, reduction="mean", zero_infinity=True)
         infonce_criterion = _contrastive_criterion(config.temperature, device)
@@ -167,7 +165,7 @@ class CtcTrainer:
         last_losses = {k: 0.0 for k in session_keys}
         last_cers: dict[str, float] | None = None
         best_cer = float("inf")
-        best_path = out_dir / "encoder_best.pt"
+        best_state = None
 
         for step in trange(n_batches, desc="[Sequence] CTC+InfoNCE"):
             model.train()
@@ -204,20 +202,20 @@ class CtcTrainer:
                 mean_cer = sum(last_cers.values()) / max(len(last_cers), 1)
                 if mean_cer < best_cer:
                     best_cer = mean_cer
-                    torch.save(model.state_dict(), best_path)
-                    append_history(
-                        out_dir,
+                    best_state = copy.deepcopy(model.state_dict())
+                    history.append(
                         {"phase": "ctc_best", "step": step, "cer": float(best_cer)},
                     )
                 model.train()
 
-            self._log_step(out_dir, step, last_losses, last_cers if do_eval else None)
+            self._log_step(history, step, last_losses, last_cers if do_eval else None)
 
-        if best_path.exists():
-            model.load_state_dict(torch.load(best_path, map_location=device, weights_only=True))
+        if best_state is not None:
+            model.load_state_dict(best_state)
 
         return {
             "n_batch": n_batches,
             "best_cer": best_cer if best_cer < float("inf") else float("nan"),
             "last_losses": last_losses,
+            "history": history,
         }

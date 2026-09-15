@@ -522,7 +522,7 @@ def test_demo_session_never_calls_dryad(monkeypatch):
     session = load_sequence_session("demo")
     assert session.session_key == "demo"
     assert session.n_features == SEQUENCE_DATASET_REGISTRY["demo"].expected_n_features
-    cfg = SequenceTrainConfig(dataset_keys=["demo"], output_dir="runs/demo_sequence")
+    cfg = SequenceTrainConfig(dataset_keys=["demo"])
     assert cfg.dataset_keys == ["demo"]
     src = Path(__file__).resolve().parents[1] / "acorn/data/sequence/loaders/demo.py"
     text = src.read_text(encoding="utf-8")

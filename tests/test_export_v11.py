@@ -93,7 +93,6 @@ def test_export_transcripts_length_check(tmp_path):
             DummyModel(),
             session,
             device=__import__("torch").device("cpu"),
-            out_dir=tmp_path,
             transcripts=["one", "two"],
         )
 

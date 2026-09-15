@@ -88,6 +88,18 @@ def load_session(export_dir: Path, session_key: str | None = None) -> SessionExp
     entry = manifest.entry(session_key)
     pt_path = manifest.root / entry["path"]
     bundle = _torch_load(pt_path)
+    return session_from_bundle(bundle, path=pt_path, entry=entry)
+
+
+def session_from_bundle(
+    bundle: dict[str, Any],
+    *,
+    path: Path | None = None,
+    entry: dict[str, Any] | None = None,
+) -> SessionExport:
+    """Build a ``SessionExport`` from an in-memory logits bundle (or a loaded ``.pt``)."""
+    entry = entry or {}
+    pt_path = Path(path) if path is not None else Path(".")
     logits = [t.detach().cpu().float() for t in bundle["logits"]]
     lengths = bundle["input_lengths"].detach().cpu().long()
     labels = [t.detach().cpu().long() for t in bundle["label_ids"]]
@@ -116,10 +128,10 @@ def load_session(export_dir: Path, session_key: str | None = None) -> SessionExp
     blank = int(bundle.get("blank_index", entry.get("blank_index", 0)))
     return SessionExport(
         path=pt_path,
-        dataset_key=str(bundle.get("dataset_key", entry["dataset_key"])),
-        task_key=str(bundle.get("task_key", entry["task_key"])),
-        session_key=str(bundle.get("session_key", entry["session_key"])),
-        vocab=[str(x) for x in bundle.get("vocab", entry["vocab"])],
+        dataset_key=str(bundle.get("dataset_key", entry.get("dataset_key", ""))),
+        task_key=str(bundle.get("task_key", entry.get("task_key", ""))),
+        session_key=str(bundle.get("session_key", entry.get("session_key", ""))),
+        vocab=[str(x) for x in bundle.get("vocab", entry.get("vocab", []))],
         blank_index=blank,
         logits=logits,
         input_lengths=lengths,
