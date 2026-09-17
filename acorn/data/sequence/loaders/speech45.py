@@ -2,8 +2,11 @@
 
 Reads ``hdf5_data_final/<session>/data_{train,val}.hdf5``. Training uses the
 first 23 sessions' non-max blocks; eval uses every session's max block.
-``data_test.hdf5`` is never read (labels withheld). Periodic and final eval
-splits are independently implemented and currently return the same set.
+``data_test.hdf5`` is never read (labels withheld). The public Dryad zip (and
+the original ``speech_gru_cebra`` tree) omit ``data_val.hdf5`` for four
+sessions, including the first sorted session, so ``is_ready`` only requires
+train files. Periodic and final eval splits are independently implemented and
+currently return the same set.
 """
 
 from __future__ import annotations
@@ -66,8 +69,6 @@ def is_ready(dest: Path) -> bool:
         return False
     for session_dir in sessions[:TRAIN_SESSIONS]:
         if not (session_dir / "data_train.hdf5").is_file():
-            return False
-        if not (session_dir / "data_val.hdf5").is_file():
             return False
     return True
 

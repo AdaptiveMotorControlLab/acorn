@@ -321,6 +321,41 @@ def test_complete_nested_tree_skips_per_loader(tmp_path, monkeypatch):
     assert called["n"] == 1
 
 
+def test_speech45_ready_without_val_on_first_sorted_session(tmp_path, monkeypatch):
+    from acorn.data.download import confirm_and_download
+    from acorn.data.sequence.loaders.speech45 import is_ready as speech45_ready
+
+    called = {"n": 0}
+
+    def fail(*_a, **_k):
+        called["n"] += 1
+        raise AssertionError("should not download")
+
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
+    monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
+
+    root = tmp_path / "speech45" / "hdf5_data_final"
+    root.mkdir(parents=True)
+    first = root / "t15.2023.08.11"
+    first.mkdir()
+    (first / "data_train.hdf5").write_bytes(b"x")
+    for i in range(22):
+        session = root / f"sess{i:02d}"
+        session.mkdir()
+        (session / "data_train.hdf5").write_bytes(b"x")
+        (session / "data_val.hdf5").write_bytes(b"x")
+    assert speech45_ready(tmp_path / "speech45")
+    confirm_and_download(
+        tmp_path / "speech45",
+        source="dryad",
+        doi="10.5061/dryad.example",
+        size_hint_gb=0.01,
+        assume_yes=True,
+        ready=speech45_ready,
+    )
+    assert called["n"] == 0
+
+
 def test_feature_inference_regression_time_bin(monkeypatch):
     import torch
 
