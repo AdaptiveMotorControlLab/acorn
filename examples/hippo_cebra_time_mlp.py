@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> None:
         mlp_decoder=True,
         adv=AdvConfig(enabled=False, eps=0.5, style="cluster_pgd"),
         device="auto",
+        seed=args.seed,
     )
     result = train_model(cfg)
     maybe_save(result, args.output_dir)

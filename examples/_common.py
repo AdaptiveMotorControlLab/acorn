@@ -1,4 +1,4 @@
-"""Shared example key lists and optional ``--output-dir`` handling."""
+"""Shared example key lists and optional ``--output-dir`` / ``--seed`` handling."""
 
 from __future__ import annotations
 
@@ -35,6 +35,12 @@ def output_dir_parser(description: str) -> argparse.ArgumentParser:
         "--output-dir",
         default=None,
         help="If set, save the TrainResult via examples/save_run.py.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="RNG seed passed into TrainConfig / SequenceTrainConfig (TrainConfig.seed default is 42).",
     )
     return parser
 

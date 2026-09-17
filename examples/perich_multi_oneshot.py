@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="oneshot",
         adv=AdvConfig(enabled=True, eps=0.5, style="oneshot"),
         device="auto",
+        seed=args.seed,
     )
     result = train_model(cfg)
     maybe_save(result, args.output_dir)

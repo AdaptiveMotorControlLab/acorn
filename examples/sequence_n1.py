@@ -16,6 +16,7 @@ def main(argv: list[str] | None = None) -> None:
         dataset_keys=["nlp21"],
         recipe="offset36_ctc",
         device="auto",
+        seed=args.seed,
     )
     result = train_model(cfg)
     maybe_save(result, args.output_dir)

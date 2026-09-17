@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from acorn.train.config import TrainConfig
-from examples._common import HIPPO_KEYS, PERICH_KEYS
+from examples._common import HIPPO_KEYS, PERICH_KEYS, output_dir_parser
 
 _REPO = Path(__file__).resolve().parents[1]
 _README = _REPO / "examples" / "README.md"
@@ -177,6 +177,7 @@ def test_example_overlays_do_not_change_library_defaults():
     assert cfg.enc_lr == 3e-5
     assert cfg.window == 256
     assert cfg.batch_size == 256
+    assert cfg.seed == 42
 
 
 def test_newcomer_path_points_at_examples_catalog():
@@ -265,8 +266,27 @@ def test_example_script_help_exits_0_without_train_model(script: Path):
     assert "usage:" in combined.lower()
     if script.name.startswith("eval_"):
         assert "--output-dir" not in combined, script.name
+        assert "--seed" not in combined, script.name
         assert "recipe=" not in combined, script.name
         assert "# HYPERS" not in combined, script.name
+    elif script.name not in {"save_run.py"}:
+        assert "--seed" in combined, script.name
+
+
+def test_output_dir_parser_seed_default_is_42():
+    assert output_dir_parser("x").parse_args([]).seed == 42
+    assert output_dir_parser("x").parse_args(["--seed", "0"]).seed == 0
+
+
+def test_train_examples_pass_cli_seed():
+    skip = {"save_run.py", "_common.py"}
+    for path in sorted((_REPO / "examples").glob("*.py")):
+        if path.name in skip or path.name.startswith("eval_"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "train_model(" not in text:
+            continue
+        assert "seed=args.seed" in text, path.name
 
 
 def test_default_multi_lists_full_and_ci_does_not_train_them():

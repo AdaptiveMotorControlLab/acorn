@@ -28,6 +28,12 @@ def main(argv: list[str] | None = None) -> None:
         default=None,
         help="If set, save the TrainResult under this directory.",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="RNG seed passed into TrainConfig / SequenceTrainConfig (TrainConfig.seed default is 42).",
+    )
     args = parser.parse_args(argv)
     cfg = TrainConfig(
         dataset_keys=["jango"],
@@ -36,6 +42,7 @@ def main(argv: list[str] | None = None) -> None:
         batch_size=1024,
         adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
+        seed=args.seed,
     )
     result = train_model(cfg)
     if args.output_dir:
