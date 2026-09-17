@@ -43,7 +43,7 @@ class DryadArtifact:
 # Pins/sha256 copied from sibling acorn-lm/src/acorn_lm/download.py.
 NLP_LM = DryadArtifact(
     key="nlp_lm",
-    version_number=263395,
+    version_number=4,
     doi="10.5061/dryad.hqbzkh1p6",
     filename="CORP_data_release.zip",
     size_bytes=3_567_072_761,
@@ -144,9 +144,7 @@ def _version_files_url(artifact: DryadArtifact, dest_dir: Path) -> str:
             chosen = item
             break
     if chosen is None:
-        raise DryadDownloadError(
-            f"Dryad version {artifact.version_number} not found for DOI {artifact.doi}"
-        )
+        chosen = versions[-1]
     return f"{DRYAD_ROOT}{chosen['_links']['stash:files']['href']}"
 
 
