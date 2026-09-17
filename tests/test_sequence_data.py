@@ -179,6 +179,7 @@ def test_download_skips_when_dest_has_data(tmp_path, monkeypatch):
         called["n"] += 1
         raise AssertionError("should not download")
 
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
     monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
     with pytest.raises(AssertionError, match="should not download"):
         confirm_and_download(
@@ -226,6 +227,7 @@ def test_nlp21_partial_layout_does_not_skip(tmp_path, monkeypatch):
         called["n"] += 1
         raise AssertionError("should not skip")
 
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
     monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
     with pytest.raises(AssertionError, match="should not skip"):
         confirm_and_download(
@@ -252,6 +254,7 @@ def test_complete_nested_tree_skips_per_loader(tmp_path, monkeypatch):
         called["n"] += 1
         raise AssertionError("should not download")
 
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
     monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
 
     nlp21 = tmp_path / "nlp21"
@@ -459,6 +462,70 @@ def test_dryad_filename_downloads_only_named_file(tmp_path, monkeypatch):
         ready=lambda dest: False,
     )
     assert fetched == ["https://datadryad.org/dl/needed"]
+
+
+def test_dryad_download_verifies_listing_digest(tmp_path, monkeypatch):
+    import hashlib
+
+    from acorn.data.download import DryadDownloadError, confirm_and_download
+
+    payload = b"dryad-bytes"
+    digest = hashlib.sha256(payload).hexdigest()
+
+    def fake_json(url, doi, dest_dir):
+        if "versions" in url:
+            return {
+                "_embedded": {"stash:versions": [{"_links": {"stash:files": {"href": "/files"}}}]}
+            }
+        return {
+            "_embedded": {
+                "stash:files": [
+                    {
+                        "path": "needed.bin",
+                        "size": len(payload),
+                        "digest": digest,
+                        "digestType": "sha-256",
+                        "_links": {"stash:download": {"href": "/dl/needed"}},
+                    }
+                ]
+            }
+        }
+
+    def fake_retrieve(url, dest, *, token=None):
+        Path(dest).write_bytes(payload)
+
+    monkeypatch.setattr("acorn.data.download._get_json", fake_json)
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
+    monkeypatch.setattr("acorn.data.download._download_to", fake_retrieve)
+    monkeypatch.setattr("acorn.data.download._extract", lambda *_a, **_k: None)
+    dest = tmp_path / "ok"
+    confirm_and_download(
+        dest,
+        source="dryad",
+        doi="10.5061/dryad.example",
+        dryad_filename="needed.bin",
+        size_hint_gb=0.01,
+        assume_yes=True,
+        ready=lambda _d: False,
+    )
+    assert (dest / "needed.bin").read_bytes() == payload
+
+    def fake_bad(url, dest, *, token=None):
+        Path(dest).write_bytes(b"x" * len(payload))
+
+    monkeypatch.setattr("acorn.data.download._download_to", fake_bad)
+    dest_bad = tmp_path / "bad"
+    with pytest.raises(DryadDownloadError, match="sha-256 mismatch"):
+        confirm_and_download(
+            dest_bad,
+            source="dryad",
+            doi="10.5061/dryad.example",
+            dryad_filename="needed.bin",
+            size_hint_gb=0.01,
+            assume_yes=True,
+            ready=lambda _d: False,
+        )
+    assert not (dest_bad / "needed.bin").exists()
 
 
 def test_redirect_drops_authorization_when_host_changes():

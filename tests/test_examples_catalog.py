@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 
 from acorn.train.config import TrainConfig
-from examples._common import HIPPO_KEYS, PERICH_KEYS, output_dir_parser
+from acorn.train.sequence.config import SequenceTrainConfig
+from examples._common import HIPPO_KEYS, PERICH_KEYS, SEQUENCE_KEYS, output_dir_parser
 
 _REPO = Path(__file__).resolve().parents[1]
 _README = _REPO / "examples" / "README.md"
@@ -94,8 +95,166 @@ FROZEN_HYPERS = {
         "batch_size": 1024,
         "n_batch": 30000,
     },
-    "sequence_n1.py": {"recipe": "offset36_ctc"},
-    "sequence_multi.py": {"recipe": "offset36_ctc"},
+    "sequence_nlp10.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": True,
+        "style": "bin",
+    },
+    "sequence_nlp21.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": True,
+        "style": "bin",
+    },
+    "sequence_speech24.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": True,
+        "style": "bin",
+    },
+    "sequence_speech45.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": True,
+        "style": "bin",
+    },
+    "sequence_nlp10_baseline.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": False,
+        "style": "bin",
+    },
+    "sequence_nlp21_baseline.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": False,
+        "style": "bin",
+    },
+    "sequence_speech24_baseline.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": False,
+        "style": "bin",
+    },
+    "sequence_speech45_baseline.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": False,
+        "style": "bin",
+    },
+    "sequence_multi.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": True,
+        "style": "bin",
+    },
+    "sequence_multi_baseline.py": {
+        "recipe": "offset36_ctc",
+        "n_batch": 20000,
+        "batch_size": 16,
+        "hidden": 1024,
+        "layers": 5,
+        "bidir": True,
+        "offset": 4,
+        "kernel": 32,
+        "stride": 4,
+        "cont_batch": 1024,
+        "enc_lr": 0.02,
+        "eps": 0.8,
+        "enabled": False,
+        "style": "bin",
+    },
     "perich_supervised.py": {
         "recipe": "offset36_gru",
         "ceb_hidden": 256,
@@ -152,7 +311,12 @@ def test_hypers_vs_frozen_rows():
         assigns = _assign_map(_REPO / "examples" / filename)
         text = (_REPO / "examples" / filename).read_text(encoding="utf-8")
         assert "# HYPERS" in text
+        sequence = filename.startswith("sequence_")
         for key, value in expect.items():
+            if sequence:
+                assert key in assigns, (filename, key)
+                assert assigns[key] == value, (filename, key, assigns.get(key))
+                continue
             if key == "style":
                 assert f'style="{value}"' in text or f"style='{value}'" in text
             elif key == "recipe":
@@ -178,6 +342,21 @@ def test_example_overlays_do_not_change_library_defaults():
     assert cfg.window == 256
     assert cfg.batch_size == 256
     assert cfg.seed == 42
+    seq = SequenceTrainConfig(dataset_keys=["nlp21"])
+    assert seq.recipe == "offset36_ctc"
+    assert seq.n_batch == 20000
+    assert seq.batch_size == 16
+    assert seq.hidden == 1024
+    assert seq.layers == 5
+    assert seq.bidir is True
+    assert seq.offset == 4
+    assert seq.kernel == 32
+    assert seq.stride == 4
+    assert seq.cont_batch == 1024
+    assert seq.enc_lr == 0.02
+    assert seq.adv.enabled is True
+    assert seq.adv.eps == 0.8
+    assert seq.adv.style == "bin"
 
 
 def test_newcomer_path_points_at_examples_catalog():
@@ -292,8 +471,17 @@ def test_train_examples_pass_cli_seed():
 def test_default_multi_lists_full_and_ci_does_not_train_them():
     assert len(PERICH_KEYS) == 111
     assert len(HIPPO_KEYS) == 4
+    assert SEQUENCE_KEYS == ["speech24", "nlp10", "nlp21", "speech45"]
     oneshot = (_REPO / "examples" / "perich_multi_oneshot.py").read_text(encoding="utf-8")
     assert "PERICH_KEYS" in oneshot
+    sequence_multi = (_REPO / "examples" / "sequence_multi.py").read_text(encoding="utf-8")
+    assert "SEQUENCE_KEYS" in sequence_multi
+    assert '["nlp21", "nlp10"]' not in sequence_multi
+    sequence_multi_baseline = (_REPO / "examples" / "sequence_multi_baseline.py").read_text(
+        encoding="utf-8"
+    )
+    assert "SEQUENCE_KEYS" in sequence_multi_baseline
+    assert '["nlp21", "nlp10"]' not in sequence_multi_baseline
     tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
     calls = [
         node

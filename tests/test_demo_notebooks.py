@@ -22,6 +22,7 @@ _TRAINING = (
     "demo_macaque_iwj.ipynb",
     "demo_macaque_iwj_baseline.ipynb",
     "demo_nlp21.ipynb",
+    "demo_sequence_multi.ipynb",
 )
 
 _MACAQUE = (
@@ -222,6 +223,30 @@ def test_frozen_hypers_hippo_multi():
     assert 'recipe="offset36_gru"' in src
     assert "ceb_hidden=64" in src
     assert "offset=1" in src
+
+
+def test_frozen_hypers_sequence_multi():
+    name = "demo_sequence_multi.ipynb"
+    src = _src(_NB_DIR / name)
+    first = _first_markdown(_NB_DIR / name)
+    assert 'recipe="offset36_ctc"' in src
+    assert "n_batch=20000" in src
+    assert "batch_size=16" in src
+    assert "assume_yes=True" in src
+    assert "SEQUENCE_KEYS" in src
+    assert "COMPARE_BASELINE" in src
+    assert "enabled=True" in src
+    assert "enabled=False" in src
+    assert "RESUME_DIR = None" in src
+    assert "SAVE_DIR" in src
+    assert "cer_mean" in src
+    assert "per_dataset" in src
+    assert "R²" in first
+    assert "character error" in first.lower() or "CER" in first
+    md = _markdown(_NB_DIR / name)
+    assert "without adversarial training" in md.lower()
+    assert "CEBRA" not in md
+    assert '["nlp21", "nlp10"]' not in src
 
 
 def test_frozen_hypers_macaque():

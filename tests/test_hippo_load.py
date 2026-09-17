@@ -94,6 +94,29 @@ def test_hippo_all_from_full_no_split_frac():
     assert out["test_x"].shape[0] == 10
 
 
+def test_ensure_hippo_jl_uses_cebra_downloader(tmp_path, monkeypatch):
+    from acorn.data.groups.hippo import HIPPO_SPECS
+    from acorn.data.groups.hippo.load import ensure_hippo_jl
+
+    called = {}
+
+    def fake_download(*, url, expected_checksum, location, file_name):
+        called["url"] = url
+        called["checksum"] = expected_checksum
+        called["file_name"] = file_name
+        dest = Path(location) / file_name
+        dest.write_bytes(b"jl")
+        return dest
+
+    monkeypatch.setattr("cebra.data.assets.download_file_with_progress_bar", fake_download)
+    path = ensure_hippo_jl(HIPPO_SPECS["hippo_achilles"], assume_yes=True, data_dir=tmp_path)
+    assert path.name == "achilles.jl"
+    assert path.read_bytes() == b"jl"
+    assert "40849463" in called["url"]
+    assert called["checksum"] == "c52f9b55cbc23c66d57f3842214058b8"
+    assert called["file_name"] == "achilles.jl"
+
+
 def test_hippo_sources_do_not_use_xds_day_split():
     root = Path(__file__).resolve().parents[1] / "acorn" / "data" / "groups" / "hippo"
     for path in root.rglob("*.py"):

@@ -74,7 +74,9 @@ result = train_model(cfg)
 ## Sequence API (library defaults)
 
 `SequenceTrainConfig` defaults include `n_batch=20000`, `batch_size=16`,
-`recipe="offset36_ctc"`, `device="auto"`.
+`recipe="offset36_ctc"`, `device="auto"`. One dataset versus all four Dryad
+corpora (NLP10, NLP21, Speech24, Speech45) uses the same recipe; Multi is
+all four.
 
 ```python
 from acorn import SequenceTrainConfig, train_model

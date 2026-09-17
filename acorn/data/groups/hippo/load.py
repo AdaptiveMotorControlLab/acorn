@@ -6,7 +6,6 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-import requests
 
 from acorn.data.consent import confirm_download
 from acorn.data.groups.normalize import zscore_spikes_independent
@@ -33,7 +32,7 @@ def hippo_jl_path(spec: DatasetSpec, *, data_dir: str | Path | None = None) -> P
 def ensure_hippo_jl(
     spec: DatasetSpec, *, assume_yes: bool = False, data_dir: str | Path | None = None
 ) -> Path:
-    """GET ``spec.http_url`` into ``DATA_DIR/hippo/{rat}.jl`` if the file is missing."""
+    """Download ``DATA_DIR/hippo/{rat}.jl`` with CEBRA's Figshare helper if missing."""
     dest = hippo_jl_path(spec, data_dir=data_dir)
     if dest.exists():
         return dest
@@ -45,13 +44,20 @@ def ensure_hippo_jl(
         assume_yes=assume_yes,
         declined=f"Download of {spec.key} declined.",
     )
-    response = requests.get(spec.http_url, timeout=120)
-    response.raise_for_status()
-    if not response.content:
+    from cebra.data.assets import download_file_with_progress_bar
+    from cebra.datasets.hippocampus import rat_dataset_urls
+
+    info = rat_dataset_urls[rat_name(spec)]
+    download_file_with_progress_bar(
+        url=info["url"],
+        expected_checksum=info["checksum"],
+        location=str(dest.parent),
+        file_name=dest.name,
+    )
+    if not dest.is_file():
         raise RuntimeError(
-            f"Figshare returned an empty body for {spec.key} from {spec.http_url}"
+            f"CEBRA hippo download finished but {dest} is missing (Figshare URL {info['url']})."
         )
-    dest.write_bytes(response.content)
     return dest
 
 

@@ -2,7 +2,7 @@
 
 Jupyter walkthroughs for someone who has read the ACORN draft and wants to
 train a public demo. Each notebook uses the Python API
-(`TrainConfig` / `train_model`). The API itself is documented in
+(`TrainConfig` / `SequenceTrainConfig` / `train_model`). The API itself is documented in
 [Getting started](../../docs/getting_started.md).
 
 Full training is the default. Time-bin runs take hours on a GPU and download
@@ -15,7 +15,10 @@ holdout only. Set `SAVE_DIR` to write a new run.
 Bar and trace plots need matplotlib in the same environment as Acorn.
 
 There is no language-model step in the motor notebooks. Brain-to-text
-rescoring is optional and lives in the NLP21 LM notebook.
+rescoring is optional and lives in the NLP21 LM notebook. Single-dataset
+NLP10 / NLP21 / Speech24 / Speech45 scripts (and their no-adversarial
+comparisons) live in the [examples catalog](../README.md); this folder has
+the four-corpus Multi walkthrough plus the existing NLP21 demos.
 
 ## Notebooks
 
@@ -30,6 +33,7 @@ rescoring is optional and lives in the NLP21 LM notebook.
 | [demo_macaque_iwj.ipynb](demo_macaque_iwj.ipynb) | **ACORN** on **IW-J** (isometric wrist EMG). Day-0 vs Day-K and EMG traces. | 30,000 steps (plus optional no-adversarial comparison). Hours. Data: Google Drive. |
 | [demo_macaque_iwj_baseline.ipynb](demo_macaque_iwj_baseline.ipynb) | IW-J without adversarial training. | 30,000 steps. Hours. Data: Google Drive. |
 | [demo_nlp21.ipynb](demo_nlp21.ipynb) | Brain-to-text handwriting (CTC). ACORN vs a no-adversarial comparison labeled CEBRA in that demo. | Two 20,000-step trainings. Many hours. Data: Dryad (~3.6 GB). |
+| [demo_sequence_multi.ipynb](demo_sequence_multi.ipynb) | **ACORN-Multi** on NLP10, NLP21, Speech24, and Speech45. Greedy CER. Optional comparison without adversarial training. | 20,000 steps (and a second 20,000-step run if the comparison flag stays on). Many hours. Data: Dryad (Speech45 is ~11 GB). |
 | [demo_nlp21_lm.ipynb](demo_nlp21_lm.ipynb) | Already-computed language-model scores for NLP21. No new training. | Seconds. Reads `examples/assets/`. |
 
 Script examples (same hypers, no Jupyter) stay in the

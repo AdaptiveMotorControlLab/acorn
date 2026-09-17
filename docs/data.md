@@ -39,12 +39,14 @@ Do **not** paste credentials into git, notebooks, or committed job scripts.
 export DRYAD_CLIENT_ID='…'
 export DRYAD_CLIENT_SECRET='…'
 export ACORN_DOWNLOAD_YES=1
-python examples/sequence_n1.py --output-dir runs/nlp21
+python examples/sequence_nlp21.py --output-dir runs/nlp21
 ```
 
 Acorn exchanges those values for a token
 (`POST https://datadryad.org/oauth/token`, `grant_type=client_credentials`)
-and uses it for the file download.
+and uses it for the file download. After each file lands, Acorn checks the
+listing's `size` and `digest`/`digestType` (sha-256 on current sequence
+archives). A mismatch deletes the file and raises.
 
 If those variables are missing, Acorn **raises** `DryadDownloadError` with this
 section’s URL rather than hanging on a prompt (GPU cluster jobs have no TTY).
@@ -65,8 +67,11 @@ API overview: [datadryad.org/api](https://datadryad.org/api#?route=overview).
 
 ## Other sources
 
-- **DANDI (Perich):** no extra token. One process should call the Perich loader
-  until `perich/C-CO` (and siblings) contain NWB files.
-- **Figshare (hippo):** HTTP GET of the URLs on each `HIPPO_SPECS` entry.
-  One job should write `hippo/`.
-- **Google Drive (macaque):** `gdown` via `DatasetLoader.prepare_dataset`.
+- **DANDI (Perich):** no extra token. `dandi.download` verifies each NWB against
+  the dandiset digest. One process should write `perich/` until `C-CO` (and
+  siblings) contain NWB files.
+- **Figshare (hippo):** CEBRA's Figshare helper (`download_file_with_progress_bar`)
+  with the same URLs and MD5s as `cebra.datasets.hippocampus`. One job should
+  write `hippo/`.
+- **Google Drive (macaque):** `gdown` via `DatasetLoader.prepare_dataset`. Drive
+  does not publish checksums.

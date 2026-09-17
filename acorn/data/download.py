@@ -8,6 +8,7 @@ File listings are anonymous. Binary downloads use OAuth client credentials
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tarfile
@@ -25,6 +26,15 @@ DRYAD_ROOT = "https://datadryad.org"
 DRYAD_CLIENT_ID_ENV = "DRYAD_CLIENT_ID"
 DRYAD_CLIENT_SECRET_ENV = "DRYAD_CLIENT_SECRET"
 _USER_AGENT = "acorn-dryad/1.0 (+https://github.com/alijabbari00/acorn)"
+_DIGEST_CONSTRUCTORS = {
+    "md5": hashlib.md5,
+    "sha-1": hashlib.sha1,
+    "sha1": hashlib.sha1,
+    "sha-256": hashlib.sha256,
+    "sha256": hashlib.sha256,
+    "sha-384": hashlib.sha384,
+    "sha-512": hashlib.sha512,
+}
 
 __all__ = [
     "ASSUME_YES_ENV",
@@ -156,6 +166,44 @@ def _download_to(url: str, dest: Path, *, token: str) -> None:
             fh.write(chunk)
 
 
+def _hash_file(path: Path, digest_type: str) -> str:
+    ctor = _DIGEST_CONSTRUCTORS.get(digest_type.lower())
+    if ctor is None:
+        raise DryadDownloadError(f"Unsupported Dryad digestType {digest_type!r} for {path.name}.")
+    hasher = ctor()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(1024 * 1024)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def _verify_dryad_bytes(path: Path, file_info: dict) -> None:
+    """Check size and digest from the Dryad file listing. Skip if no digest."""
+    expected_size = file_info.get("size")
+    if expected_size is not None and path.stat().st_size != int(expected_size):
+        actual_size = path.stat().st_size
+        path.unlink(missing_ok=True)
+        raise DryadDownloadError(
+            f"{path.name}: size {actual_size} != Dryad listing size {expected_size}."
+        )
+    expected = str(file_info.get("digest") or "").strip()
+    digest_type = str(file_info.get("digestType") or "").strip()
+    if not expected:
+        return
+    if not digest_type:
+        path.unlink(missing_ok=True)
+        raise DryadDownloadError(f"{path.name}: Dryad listed a digest but no digestType.")
+    digest = _hash_file(path, digest_type)
+    if digest.lower() != expected.lower():
+        path.unlink(missing_ok=True)
+        raise DryadDownloadError(
+            f"{path.name}: {digest_type} mismatch (got {digest}, Dryad listed {expected})."
+        )
+
+
 def _matches_prefix(name: str, prefixes: tuple[str, ...]) -> bool:
     name = name.replace("\\", "/").lstrip("./")
     candidates = [name]
@@ -242,6 +290,7 @@ def confirm_and_download(
             raise DryadDownloadError(
                 f"Failed to download {filename} ({exc.code}) from {doi}"
             ) from exc
+        _verify_dryad_bytes(download_to, file_info)
         _extract(download_to, dest_dir, extract_only)
         name_l = download_to.name.lower()
         if name_l.endswith((".zip", ".tar.gz", ".tgz", ".tar")) and download_to.is_file():

@@ -136,6 +136,8 @@ def _eval_expr(node: ast.AST, constants: dict[str, object]) -> object:
         return _literal_call_kwargs(node, constants)
     if isinstance(node, ast.Name) and node.id in constants:
         return constants[node.id]
+    if isinstance(node, ast.Attribute):
+        return None
     return ast.literal_eval(node)
 
 

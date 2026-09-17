@@ -42,15 +42,16 @@ Wire the loader in `acorn/data/sequence/loaders/__init__.py`.
 ## Train
 
 Pass an explicit `dataset_keys` list (omitting it does not train all four Dryad
-corpora). Snippets use library defaults (`n_batch=20000`, `batch_size=16`).
+corpora). One dataset versus all four uses the same recipe; Multi is all four
+Dryad corpora. Snippets use library defaults (`n_batch=20000`, `batch_size=16`).
 
 ```python
 from acorn import SequenceTrainConfig, train_model
 
 cfg = SequenceTrainConfig(
-    dataset_keys=["nlp21"],          # N=1 is the same recipe as N=4
+    dataset_keys=["nlp21"],          # one dataset vs all four is the same recipe
     # recipe="offset36_ctc",         # SequenceRecipeSpec name; default is fine
-    # dataset_keys=["speech24", "nlp10", "nlp21", "speech45"]  # two task heads
+    # dataset_keys=["speech24", "nlp10", "nlp21", "speech45"]  # Multi: all four
 )
 # train_model(cfg)
 ```

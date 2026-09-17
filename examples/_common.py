@@ -10,6 +10,13 @@ from acorn.data.groups.perich import PERICH_SPECS
 PERICH_KEYS = list(PERICH_SPECS)
 HIPPO_KEYS = list(HIPPO_SPECS)
 MACAQUE_KEYS = ["jango", "mihili_co", "mihili_rt", "pop"]
+SEQUENCE_KEYS = ["speech24", "nlp10", "nlp21", "speech45"]
+SEQUENCE_PAPER_NAMES = {
+    "speech24": "Speech24",
+    "nlp10": "NLP10",
+    "nlp21": "NLP21",
+    "speech45": "Speech45",
+}
 
 PERICH_NOISE_GRID = [i / 10 for i in range(11)] + [0.75]
 HIPPO_NOISE_GRID = [i / 20 for i in range(11)]
