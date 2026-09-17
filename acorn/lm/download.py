@@ -150,13 +150,29 @@ def _version_files_url(artifact: DryadArtifact, dest_dir: Path) -> str:
 
 def _download_stream(url: str, dest: Path, artifact: DryadArtifact, cache_dir: Path) -> None:
     part = dest.with_suffix(dest.suffix + ".part")
-    headers = {}
+    headers = {"Accept": "*/*"}
     offset = part.stat().st_size if part.is_file() else 0
     if offset:
         headers["Range"] = f"bytes={offset}-"
+    token = None
+    try:
+        from acorn.data.download import _DropAuthOnForeignRedirect, _USER_AGENT, _oauth_token
+
+        token = _oauth_token()
+        headers["Authorization"] = f"Bearer {token}"
+        headers["User-Agent"] = _USER_AGENT
+    except Exception:
+        token = None
     request = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(request) as response:
+        if token is not None:
+            from acorn.data.download import _DropAuthOnForeignRedirect
+
+            opener = urllib.request.build_opener(_DropAuthOnForeignRedirect)
+            response_cm = opener.open(request, timeout=600)
+        else:
+            response_cm = urllib.request.urlopen(request)
+        with response_cm as response:
             mode = "ab" if offset else "wb"
             with part.open(mode) as handle:
                 while chunk := response.read(1024 * 1024):
