@@ -117,6 +117,26 @@ def _get_json(url: str, doi: str, dest_dir: Path) -> dict:
         raise DryadDownloadError(f"Dryad request failed ({exc.code}): {url}") from exc
 
 
+class _DropAuthOnForeignRedirect(urllib.request.HTTPRedirectHandler):
+    """Dryad 302s file bytes to a signed S3 URL. Forwarding Bearer there is HTTP 400."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is None:
+            return None
+        if urllib.parse.urlparse(req.full_url).netloc == urllib.parse.urlparse(new.full_url).netloc:
+            return new
+        filtered = {k: v for k, v in new.header_items() if k.lower() != "authorization"}
+        return urllib.request.Request(
+            new.full_url,
+            data=new.data,
+            headers=filtered,
+            origin_req_host=new.origin_req_host,
+            unverifiable=True,
+            method=new.get_method(),
+        )
+
+
 def _download_to(url: str, dest: Path, *, token: str) -> None:
     req = urllib.request.Request(
         url,
@@ -127,7 +147,8 @@ def _download_to(url: str, dest: Path, *, token: str) -> None:
         },
     )
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(req, timeout=600) as response, dest.open("wb") as fh:
+    opener = urllib.request.build_opener(_DropAuthOnForeignRedirect)
+    with opener.open(req, timeout=600) as response, dest.open("wb") as fh:
         while True:
             chunk = response.read(1024 * 1024)
             if not chunk:

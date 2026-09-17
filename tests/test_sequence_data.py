@@ -461,6 +461,38 @@ def test_dryad_filename_downloads_only_named_file(tmp_path, monkeypatch):
     assert fetched == ["https://datadryad.org/dl/needed"]
 
 
+def test_redirect_drops_authorization_when_host_changes():
+    import urllib.request
+
+    from acorn.data.download import _DropAuthOnForeignRedirect
+
+    handler = _DropAuthOnForeignRedirect()
+    req = urllib.request.Request(
+        "https://datadryad.org/api/v2/files/1/download",
+        headers={"Authorization": "Bearer secret", "User-Agent": "t"},
+    )
+    new = handler.redirect_request(
+        req,
+        fp=None,
+        code=302,
+        msg="Found",
+        headers={"Location": "https://bucket.s3.amazonaws.com/file?X-Amz-Algorithm=AWS4"},
+        newurl="https://bucket.s3.amazonaws.com/file?X-Amz-Algorithm=AWS4",
+    )
+    assert new is not None
+    assert "Authorization" not in dict(new.header_items())
+    same = handler.redirect_request(
+        req,
+        fp=None,
+        code=302,
+        msg="Found",
+        headers={"Location": "https://datadryad.org/next"},
+        newurl="https://datadryad.org/next",
+    )
+    assert same is not None
+    assert dict(same.header_items()).get("Authorization") == "Bearer secret"
+
+
 def test_infer_n_features_rejects_mixed_widths():
     from acorn.data.sequence.collate import SequenceSplit
     from acorn.data.sequence.nlp_mat import infer_n_features
