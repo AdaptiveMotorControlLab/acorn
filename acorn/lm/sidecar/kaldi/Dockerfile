@@ -4,13 +4,13 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        software-properties-common ca-certificates curl git \
+        software-properties-common ca-certificates curl git gnupg dirmngr \
     && add-apt-repository -y ppa:deadsnakes/ppa \
     && apt-get update && apt-get install -y --no-install-recommends \
         python3.9 python3.9-dev python3.9-venv \
         build-essential cmake ninja-build autoconf automake libtool \
         zlib1g-dev libboost-all-dev \
-    && curl -sS https://bootstrap.pypa.io/get-pip.py | python3.9 \
+    && curl -sS https://bootstrap.pypa.io/pip/3.9/get-pip.py | python3.9 \
     && rm -rf /var/lib/apt/lists/*
 
 ARG CORP_SHA=8d87b9478aa2fb084e7b2fd32a827edc0ffa269f
@@ -21,7 +21,9 @@ RUN git clone --filter=blob:none --sparse https://github.com/cffan/CORP.git /tmp
         LanguageModelDecoder/runtime/server/x86 \
         LanguageModelDecoder/runtime/core \
     && test ! -e srilm-1.7.3 \
-    && test ! -d LanguageModelDecoder/runtime/srilm-1.7.3
+    && test ! -d LanguageModelDecoder/runtime/srilm-1.7.3 \
+    && find LanguageModelDecoder -name CMakeLists.txt -print0 | xargs -0 sed -i \
+         's|https://boostorg.jfrog.io/artifactory/main/release/1.75.0/source/boost_1_75_0.tar.gz|https://archives.boost.io/release/1.75.0/source/boost_1_75_0.tar.gz|g'
 
 WORKDIR /tmp/corp/LanguageModelDecoder/runtime/server/x86
 RUN python3.9 -m pip install --no-cache-dir numpy==1.25.0 \

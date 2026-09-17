@@ -26,6 +26,10 @@ def test_packaged_dockerfiles_present():
     kaldi_text = kaldi.read_text(encoding="utf-8")
     assert "ubuntu:22.04" in kaldi_text
     assert "python3.9" in kaldi_text
+    assert "https://bootstrap.pypa.io/pip/3.9/get-pip.py" in kaldi_text
+    assert "gnupg" in kaldi_text
+    assert "archives.boost.io" in kaldi_text
+    assert "boostorg.jfrog.io" in kaldi_text
     assert "torch==1.13.1+cpu" in kaldi_text
     assert "8d87b947" in kaldi_text
     assert "runtime/server/x86" in kaldi_text
