@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[1]
-_TRAIN = _REPO / "examples" / "demo_nlp21.ipynb"
-_LM = _REPO / "examples" / "demo_nlp21_lm.ipynb"
+_TRAIN = _REPO / "examples" / "notebooks" / "demo_nlp21.ipynb"
+_LM = _REPO / "examples" / "notebooks" / "demo_nlp21_lm.ipynb"
 _NEURAL_DECODER = "neural" + "Decoder"
 _NOTEBOOK_ARGS = "notebook" + "_args"
 _COLAB_NGRAM_REFUSE = "n-gram LM is not supported on Colab"

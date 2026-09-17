@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 
 from acorn.data.groups.hippo.load import hippo_all_from_full
@@ -22,6 +23,10 @@ from tests.reference_macorn_cluster import reference_hippo_all_from_full
 
 _REPO = Path(__file__).resolve().parents[1]
 _NOTES = _REPO / ".docs" / "perich_hippo_notes.txt"
+_skip_without_notes = pytest.mark.skipif(
+    not _NOTES.is_file(),
+    reason="private notes file is not in this checkout",
+)
 
 NOTES_TO_EXAMPLE = {
     "single_runai_time.py": ("perich_cebra_adv.py", "offset36_cebra"),
@@ -49,6 +54,7 @@ NOTES_TO_EXAMPLE = {
 }
 
 
+@_skip_without_notes
 def test_notes_commands_except_fair_have_examples():
     text = _NOTES.read_text(encoding="utf-8")
     for line in text.splitlines():

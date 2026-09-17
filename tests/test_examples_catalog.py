@@ -16,6 +16,10 @@ from examples._common import HIPPO_KEYS, PERICH_KEYS
 _REPO = Path(__file__).resolve().parents[1]
 _README = _REPO / "examples" / "README.md"
 _NOTES = _REPO / ".docs" / "perich_hippo_notes.txt"
+_skip_without_notes = pytest.mark.skipif(
+    not _NOTES.is_file(),
+    reason="private notes file is not in this checkout",
+)
 
 FROZEN_HYPERS = {
     "perich_cebra_adv.py": {
@@ -129,6 +133,7 @@ def _assign_map(path: Path) -> dict:
     return out
 
 
+@_skip_without_notes
 def test_readme_table_covers_notes_except_fair():
     readme = _README.read_text(encoding="utf-8")
     for line in _NOTES.read_text(encoding="utf-8").splitlines():

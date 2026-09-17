@@ -1,5 +1,8 @@
 # Examples
 
+Jupyter demos live in [`notebooks/`](notebooks/). Start there if you
+want a walkthrough rather than a script.
+
 Run a frozen notes training command with `python examples/<file>.py`. There is
 no `examples/run.py` selector.
 

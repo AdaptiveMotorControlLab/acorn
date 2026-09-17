@@ -23,11 +23,13 @@ Others have a transcript of handwriting or speech that is shorter than the
 neural timeline. Those train encoder and CTC decoder together
 (`SequenceTrainConfig`). `train_model` picks the runner from the config class.
 
-Worked brain-to-text experiment:
-[`examples/demo_nlp21.ipynb`](../examples/demo_nlp21.ipynb). It downloads
-~3.6 GB from public Dryad and runs two full GPU trainings (each 20,000 steps;
-many hours). Already-computed language-model numbers (no Docker):
-[`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb).
+Worked Jupyter demos:
+[`examples/notebooks/`](../examples/notebooks/). Brain-to-text:
+[`examples/notebooks/demo_nlp21.ipynb`](../examples/notebooks/demo_nlp21.ipynb)
+downloads ~3.6 GB from public Dryad and runs two full GPU trainings (each 20,000
+steps; many hours). Already-computed language-model numbers (no Docker):
+[`examples/notebooks/demo_nlp21_lm.ipynb`](../examples/notebooks/demo_nlp21_lm.ipynb).
+Reaching, hippocampus, and macaque motor notebooks are in the same folder.
 
 Library-default Jango script (recipe `offset36_gru`, Google Drive; you confirm
 the prompt): [`examples/demo_time_bin.py`](../examples/demo_time_bin.py).
@@ -103,6 +105,7 @@ RAM): [Language-model rescoring](language_model.md).
 
 ## Next
 
+- [Demo notebooks](../examples/notebooks/)
 - [Examples catalog](../examples/README.md)
 - [Language-model rescoring](language_model.md)
 - [Adding a dataset](adding_a_dataset.md)

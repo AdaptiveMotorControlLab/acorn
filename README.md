@@ -16,9 +16,12 @@ uv pip install -e ".[dev]"
 `uv.lock` is gitignored; `uv sync --extra dev` is optional locally. Then
 `pytest -q` (works with no datasets and no GPU).
 
-Open [`examples/demo_nlp21.ipynb`](examples/demo_nlp21.ipynb) in Jupyter. That
-notebook downloads ~3.6 GB of public Dryad data and runs two full GPU trainings
-(each 20,000 steps; many hours).
+Open the Jupyter demos in [`examples/notebooks/`](examples/notebooks/). The
+index is [`examples/notebooks/README.md`](examples/notebooks/README.md).
+Brain-to-text: [`examples/notebooks/demo_nlp21.ipynb`](examples/notebooks/demo_nlp21.ipynb)
+(downloads ~3.6 GB of public Dryad data; two full GPU trainings, each 20,000
+steps; many hours). Reaching, hippocampus, and macaque motor demos live in the
+same folder.
 
 To use Colab, put the repository on the VM first (clone with your GitHub
 account, or upload a zip), **then** open or upload the notebook. Opening the

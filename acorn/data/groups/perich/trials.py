@@ -62,9 +62,9 @@ def trial_table_from_mapping(columns: dict[str, np.ndarray]) -> TrialTable:
 
 
 def _go_cue_time_column(columns: dict[str, np.ndarray]) -> np.ndarray:
-    if "go_cue_time" in columns:
-        return np.vstack(columns["go_cue_time"]).flatten()
-    return np.vstack(columns["go_cue_time_array"]).flatten()
+    key = "go_cue_time" if "go_cue_time" in columns else "go_cue_time_array"
+    stacked: np.ndarray = np.vstack(tuple(np.asarray(columns[key])))
+    return stacked.flatten()
 
 
 def extract_center_out_reaching_trials(
@@ -79,8 +79,10 @@ def extract_center_out_reaching_trials(
     stop_time = np.asarray(trial_cols["stop_time"], dtype=np.float64)
     start_time = np.asarray(trial_cols["start_time"], dtype=np.float64)
 
-    trial_grid = np.append(target_on_time, min(float(stop_time[-1] + 1.0), float(cursor_t_end)))
-    default_value = np.append(start_time[0], stop_time + 1.0)
+    trial_grid: np.ndarray = np.append(
+        target_on_time, min(float(stop_time[-1] + 1.0), float(cursor_t_end))
+    )
+    default_value: np.ndarray = np.append(start_time[0], stop_time + 1.0)
     default_value[1:-1] = np.minimum(default_value[1:-1], stop_time[1:])
     nan_mask = np.isnan(trial_grid)
     trial_grid[nan_mask] = default_value[nan_mask]

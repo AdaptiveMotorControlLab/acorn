@@ -8,7 +8,7 @@ logits and often lowers word error.
 You do not need this to train. `train_model` never turns it on.
 
 If you only want to look at already-computed NLP21 numbers, open
-[`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb) — that notebook
+[`examples/notebooks/demo_nlp21_lm.ipynb`](../examples/notebooks/demo_nlp21_lm.ipynb) — that notebook
 does not need Docker.
 
 ## After a training run
