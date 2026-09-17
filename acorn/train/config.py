@@ -40,13 +40,23 @@ class AdvConfig(BaseModel):
     norm: str = Field(default="l2", description="PGD ball norm.")
     style: str = Field(
         default="bin",
-        description="L2 PGD geometry: global (per-sample) or bin (per time-bin).",
+        description=(
+            "L2 PGD geometry: bin (macaque per-window), global (per-sample), "
+            "oneshot (fixed-radius), or cluster_pgd (per-bin over neurons)."
+        ),
     )
     alpha: float | None = Field(
         default=None,
         description="PGD step size. None selects the family default (eps/5 global, 2*eps/steps bin).",
     )
     steps: int = Field(default=10, description="PGD inner steps.")
+
+    @field_validator("style")
+    @classmethod
+    def _validate_style(cls, v: str) -> str:
+        if v in {"bin", "global", "oneshot", "cluster_pgd"}:
+            return v
+        raise ValueError("style must be 'bin', 'global', 'oneshot', or 'cluster_pgd'")
 
 
 class TrainConfig(BaseModel):
@@ -93,6 +103,25 @@ class TrainConfig(BaseModel):
     adv: AdvConfig = Field(
         default_factory=AdvConfig, description="Encoder adversarial PGD settings."
     )
+    conditional: str | None = Field(
+        default="time_delta",
+        description=(
+            "CEBRA loader conditional. time_delta uses behavior; time uses time "
+            "contrastive. None omits the kwarg on sklearn CEBRA (Perich time)."
+        ),
+    )
+    decoder_adv: str = Field(
+        default="off",
+        description="Post-hoc decoder attack: off, oneshot, or pgd (cluster per-bin).",
+    )
+    mlp_decoder: bool = Field(
+        default=False,
+        description="Fit TwoLayerMLP on frozen embeddings instead of the GRU probe.",
+    )
+    full_session: bool = Field(
+        default=False,
+        description="Hippo-all: train and valid are the raw full trajectory, then independent z-score.",
+    )
     assume_yes: bool = Field(
         default=False,
         description="Skip download confirmation prompts (Drive / Dryad).",
@@ -112,6 +141,20 @@ class TrainConfig(BaseModel):
     @classmethod
     def _validate_dataset_keys(cls, v: list[str]) -> list[str]:
         return validate_dataset_keys(v, family="time_bin_aligned")
+
+    @field_validator("conditional")
+    @classmethod
+    def _validate_conditional(cls, v: str | None) -> str | None:
+        if v is None or v in {"time_delta", "time"}:
+            return v
+        raise ValueError("conditional must be 'time_delta', 'time', or None")
+
+    @field_validator("decoder_adv")
+    @classmethod
+    def _validate_decoder_adv(cls, v: str) -> str:
+        if v in {"off", "oneshot", "pgd"}:
+            return v
+        raise ValueError("decoder_adv must be 'off', 'oneshot', or 'pgd'")
 
     def to_legacy_dict(self) -> dict[str, Any]:
         """Dict shape expected by the runner / encoder trainer (legacy key names)."""
@@ -140,6 +183,10 @@ class TrainConfig(BaseModel):
             "encoder_val_checkpoint": self.encoder_val_checkpoint,
             "decoder_val_checkpoint": self.decoder_val_checkpoint,
             "recipe": self.recipe,
+            "conditional": self.conditional,
+            "decoder_adv": self.decoder_adv,
+            "mlp_decoder": self.mlp_decoder,
+            "full_session": self.full_session,
             "assume_yes": self.assume_yes,
         }
 

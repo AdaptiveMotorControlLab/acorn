@@ -46,6 +46,10 @@ class EncoderModel(Protocol):
 
     def decoder_train(self, mode: bool = True) -> None: ...
 
+    def to(self, device): ...
+
+    def eval(self): ...
+
 
 @runtime_checkable
 class DecoderModel(Protocol):

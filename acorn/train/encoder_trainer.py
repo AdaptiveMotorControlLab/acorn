@@ -30,13 +30,28 @@ def _contrastive_criterion(temperature: float, device: torch.device):
 
 
 def _eval_encoder_val_loss(
-    model, val_datasets, session_names, criterion, device, batch_size, time_offset
+    model,
+    val_datasets,
+    session_names,
+    criterion,
+    device,
+    batch_size,
+    time_offset,
+    conditional="time_delta",
+    is_cont=None,
 ):
     model.eval()
     losses = []
     with torch.no_grad():
         for key, val_ds in zip(session_names, val_datasets, strict=True):
-            loader = build_cebra_loader(val_ds, batch_size, 1, time_offset)
+            loader = build_cebra_loader(
+                val_ds,
+                batch_size,
+                1,
+                time_offset,
+                conditional=conditional,
+                is_cont=is_cont,
+            )
             batch = next(iter(loader))
             batch.to(device)
             with amp_ctx(device):
@@ -93,6 +108,13 @@ class EncoderTrainer:
         use_val_checkpoint = args.get("encoder_val_checkpoint", True)
         min_epochs = args.get("encoder_min_epochs", MIN_EPOCHS)
         patience = args.get("encoder_patience", PATIENCE)
+        conditional = args.get("conditional") or "time_delta"
+        groups = {bundles[k].get("dataset_group") for k in bundles}
+        # Perich Offset36_multi --time: cluster is_cont=not time (False) while labels stay.
+        if conditional == "time" and groups == {"perich"}:
+            loader_is_cont = False
+        else:
+            loader_is_cont = None
 
         criterion = _contrastive_criterion(temperature, device)
         enc_params = list(model.encoder_parameters())
@@ -116,7 +138,14 @@ class EncoderTrainer:
             if use_val_checkpoint:
                 # Validate on the full day-0 train split (no held-out encoder val slice).
                 val_datasets.append(train_dataset)
-            loader = build_cebra_loader(train_dataset, batch_size, n_batches, time_offset)
+            loader = build_cebra_loader(
+                train_dataset,
+                batch_size,
+                n_batches,
+                time_offset,
+                conditional=conditional,
+                is_cont=loader_is_cont,
+            )
             loaders.append(iter(loader))
 
         last_losses = {n: torch.tensor(0.0) for n in session_names}
@@ -167,7 +196,15 @@ class EncoderTrainer:
 
             if use_val_checkpoint:
                 vloss = _eval_encoder_val_loss(
-                    model, val_datasets, session_names, criterion, device, batch_size, time_offset
+                    model,
+                    val_datasets,
+                    session_names,
+                    criterion,
+                    device,
+                    batch_size,
+                    time_offset,
+                    conditional=conditional,
+                    is_cont=loader_is_cont,
                 )
                 if vloss < best_val_loss:
                     best_val_loss = vloss

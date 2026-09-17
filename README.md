@@ -28,7 +28,11 @@ Open-in-Colab badge can be added when this repository is public.
 ## Training from Python
 
 Each `train_model` call starts a **full** training run (hours on a GPU; it
-downloads data), not a quick sample. These snippets use library defaults.
+downloads data), not a quick sample. These snippets use library defaults
+(`recipe="offset36_gru"` for Jango; `recipe="offset36_ctc"` for nlp21).
+Macaque mgd14 / notes main is
+[`examples/offset36_gru_advdec.py`](examples/offset36_gru_advdec.py)
+(recipe `offset36_gru_advdec`).
 
 ```python
 from acorn import TrainConfig, train_model
@@ -47,6 +51,7 @@ result = train_model(seq)
 API walkthrough: [Getting started](docs/getting_started.md). After a sequence
 run, optional language-model rescoring:
 [Language-model rescoring](docs/language_model.md).
+Notes scripts and overlays: [Examples catalog](examples/README.md).
 
 ## Extending
 

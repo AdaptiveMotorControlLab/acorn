@@ -83,6 +83,17 @@ def test_load_hippo_session_from_tiny_jl(tmp_path):
     np.testing.assert_allclose(zscored["full_x"], spikes.astype(np.float32))
 
 
+def test_hippo_all_from_full_no_split_frac():
+    from acorn.data.groups.hippo.load import hippo_all_from_full, load_hippo_session
+
+    assert "split_frac" not in load_hippo_session.__code__.co_varnames
+    spikes = np.arange(10 * 2, dtype=np.float64).reshape(10, 2)
+    labels = np.arange(10 * 2, dtype=np.float64).reshape(10, 2)
+    out = hippo_all_from_full(spikes, labels)
+    assert out["train_x"].shape[0] == 10
+    assert out["test_x"].shape[0] == 10
+
+
 def test_hippo_sources_do_not_use_xds_day_split():
     root = Path(__file__).resolve().parents[1] / "acorn" / "data" / "groups" / "hippo"
     for path in root.rglob("*.py"):

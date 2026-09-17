@@ -13,6 +13,12 @@ The default production recipe is `offset36_gru`
 (`MultiSessionModel` + `MonkeyDecoder` + `EncoderTrainer`).
 `offset36_gru_advdec` is the adversarial-decoder recipe
 (`AdversarialMonkeyDecoder` + `AdvDecEncoderTrainer`).
+`offset36_cebra` is the sklearn `CEBRA.fit` recipe
+(`CebraFitModel` + `MonkeyDecoder` + `CebraFitTrainer`): Adam `3e-4`,
+`weight_decay=0`, `adv_alternate=False`, `attack_norm="l2"`, and
+`training_mode="clean"` or `"adversarial"`. It trains **N=1** and calls
+`CEBRA(...).fit` / `.transform` on repo `cebra/`. It is not an N=1
+`offset36_gru` / `EncoderTrainer` analog.
 
 Recipes are **siblings of a shared base**, never subclasses of each other.
 Deleting one recipe's files must not require editing another recipe's files
@@ -30,7 +36,7 @@ Structural contracts live in
 - **`EncoderModel`** — multi-session container used by the runner:
   `add_session`, `encode`, `encode_cebra_windows`, `transform`, `get_offset`,
   `set_session_decoder`, `session_encoder` / `session_decoder`, freeze/train
-  helpers, `encoder_parameters`.
+  helpers, `encoder_parameters`, `.to`, `.eval`.
 - **`DecoderModel`** — per-session probe fitted on frozen embeddings:
   `fit`, `score`, `forward`, plus `best_epoch_` / `best_val_r2_`.
 
@@ -60,6 +66,7 @@ class AdversarialMonkeyDecoder(BaseGRUDecoder):
 ```python
 # acorn/train/encoder_trainer_advdec.py
 from acorn.train.encoder_trainer import EncoderTrainer
+
 
 class AdvDecEncoderTrainer(EncoderTrainer):
     def build_optimizer(self, params): ...

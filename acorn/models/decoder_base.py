@@ -245,3 +245,20 @@ class BaseGRUDecoder(nn.Module):
         if not np.isfinite(preds).all():
             return float("nan")
         return float(r2_score(labels, preds, multioutput="uniform_average"))
+
+    def forward_window(self, test_x, test_y, device):
+        """Windowed decode used by eval-time L2 attacks."""
+        all_preds = []
+        all_labels = []
+        window_size = min(self.window_size, test_x.shape[0])
+        t = test_x.shape[0]
+        for start in range(0, t - window_size + 1, window_size):
+            x_win = test_x[start : start + window_size].unsqueeze(0)
+            lengths = torch.tensor([window_size], device=device, dtype=torch.long)
+            pred = self.forward(x_win, lengths).squeeze(0)
+            y_sub = test_y[start : start + window_size]
+            all_preds.append(pred)
+            all_labels.append(y_sub)
+        preds = torch.cat(all_preds, axis=0)
+        labels = torch.cat(all_labels, axis=0)
+        return preds, labels

@@ -50,6 +50,7 @@ def build_session_bundles(
     loader: DatasetLoader,
     dataset_keys: list[str],
     assume_yes: bool = False,
+    full_session: bool = False,
 ) -> dict:
     bundles = {}
     for key in dataset_keys:
@@ -68,6 +69,10 @@ def build_session_bundles(
             num_days = loader.get_dataset_num_days(dataset_name)
         else:
             loaded = _load_group_arrays(spec, assume_yes=assume_yes)
+            if spec.dataset_group == "hippo" and full_session:
+                from acorn.data.groups.hippo.load import hippo_all_from_full
+
+                loaded = hippo_all_from_full(loaded["full_x"], loaded["full_y"])
             train_x = _as_float_tensor(loaded["train_x"])
             test_x = _as_float_tensor(loaded["test_x"])
             train_y = _as_float_tensor(loaded["train_y"])
@@ -122,7 +127,12 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
     assume_yes = bool(args.get("assume_yes", False))
     loader.assume_yes = assume_yes
-    bundles = build_session_bundles(loader, dataset_keys, assume_yes=assume_yes)
+    bundles = build_session_bundles(
+        loader,
+        dataset_keys,
+        assume_yes=assume_yes,
+        full_session=bool(args.get("full_session", False)),
+    )
 
     recipe_name = args.get("recipe", DEFAULT_RECIPE)
     recipe_spec = get_recipe(recipe_name)
@@ -194,6 +204,8 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         decoder_kwargs=recipe_spec.decoder_kwargs,
         ceb_out=args.get("ceb_out", 64),
         window_size=window_size,
+        decoder_adv=args.get("decoder_adv", "off"),
+        mlp_decoder=bool(args.get("mlp_decoder", False)),
     )
     decoders = {key: model.session_decoder(key) for key in dataset_keys}
 

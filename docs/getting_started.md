@@ -29,9 +29,11 @@ Worked brain-to-text experiment:
 many hours). Already-computed language-model numbers (no Docker):
 [`examples/demo_nlp21_lm.ipynb`](../examples/demo_nlp21_lm.ipynb).
 
-Full movement-decoding scripts (Google Drive download; you confirm the prompt):
-[`examples/demo_time_bin.py`](../examples/demo_time_bin.py) and
+Library-default Jango script (recipe `offset36_gru`, Google Drive; you confirm
+the prompt): [`examples/demo_time_bin.py`](../examples/demo_time_bin.py).
+Macaque mgd14 / notes main (recipe `offset36_gru_advdec`):
 [`examples/offset36_gru_advdec.py`](../examples/offset36_gru_advdec.py).
+Perich/Hippo notes scripts live in the [Examples catalog](../examples/README.md).
 
 ## Dataset catalog
 
@@ -45,6 +47,8 @@ print(list_datasets())
 print(list_datasets(label_format="time_bin_aligned"))
 print(list_datasets(label_format="sequence"))
 print(list_recipes())
+['hippo_achilles', 'hippo_buddy', 'hippo_cicero', 'hippo_gatsby', 'jango', 'mihili_co', 'mihili_rt', 'nlp10', 'nlp21', 'perich_c_co_1', 'perich_c_co_10', 'perich_c_co_11', 'perich_c_co_12', 'perich_c_co_13', 'perich_c_co_14', 'perich_c_co_15', 'perich_c_co_16', 'perich_c_co_17', 'perich_c_co_18', 'perich_c_co_19', 'perich_c_co_2', 'perich_c_co_20', 'perich_c_co_21', 'perich_c_co_22', 'perich_c_co_23', 'perich_c_co_24', 'perich_c_co_25', 'perich_c_co_26', 'perich_c_co_27', 'perich_c_co_28', 'perich_c_co_29', 'perich_c_co_3', 'perich_c_co_30', 'perich_c_co_31', 'perich_c_co_32', 'perich_c_co_33', 'perich_c_co_34', 'perich_c_co_35', 'perich_c_co_36', 'perich_c_co_37', 'perich_c_co_38', 'perich_c_co_39', 'perich_c_co_4', 'perich_c_co_40', 'perich_c_co_41', 'perich_c_co_42', 'perich_c_co_43', 'perich_c_co_44', 'perich_c_co_45', 'perich_c_co_46', 'perich_c_co_47', 'perich_c_co_48', 'perich_c_co_49', 'perich_c_co_5', 'perich_c_co_50', 'perich_c_co_51', 'perich_c_co_52', 'perich_c_co_53', 'perich_c_co_6', 'perich_c_co_7', 'perich_c_co_8', 'perich_c_co_9', 'perich_c_rt_1', 'perich_c_rt_10', 'perich_c_rt_11', 'perich_c_rt_12', 'perich_c_rt_13', 'perich_c_rt_14', 'perich_c_rt_15', 'perich_c_rt_2', 'perich_c_rt_3', 'perich_c_rt_4', 'perich_c_rt_5', 'perich_c_rt_6', 'perich_c_rt_7', 'perich_c_rt_8', 'perich_c_rt_9', 'perich_j_co_1', 'perich_j_co_2', 'perich_j_co_3', 'perich_m_co_1', 'perich_m_co_10', 'perich_m_co_11', 'perich_m_co_12', 'perich_m_co_13', 'perich_m_co_14', 'perich_m_co_15', 'perich_m_co_16', 'perich_m_co_17', 'perich_m_co_18', 'perich_m_co_19', 'perich_m_co_2', 'perich_m_co_20', 'perich_m_co_21', 'perich_m_co_22', 'perich_m_co_3', 'perich_m_co_4', 'perich_m_co_5', 'perich_m_co_6', 'perich_m_co_7', 'perich_m_co_8', 'perich_m_co_9', 'perich_m_rt_1', 'perich_m_rt_2', 'perich_m_rt_3', 'perich_m_rt_4', 'perich_m_rt_5', 'perich_m_rt_6', 'perich_t_co_1', 'perich_t_co_2', 'perich_t_co_3', 'perich_t_co_4', 'perich_t_co_5', 'perich_t_co_6', 'perich_t_rt_1', 'perich_t_rt_2', 'perich_t_rt_3', 'perich_t_rt_4', 'perich_t_rt_5', 'perich_t_rt_6', 'pop', 'speech24', 'speech45']
+['offset36_cebra', 'offset36_ctc', 'offset36_gru', 'offset36_gru_advdec']
 ```
 
 Macaque XDS archives are Google Drive; Perich sessions are DANDI 000688 NWB
@@ -99,6 +103,7 @@ RAM): [Language-model rescoring](language_model.md).
 
 ## Next
 
+- [Examples catalog](../examples/README.md)
 - [Language-model rescoring](language_model.md)
 - [Adding a dataset](adding_a_dataset.md)
 - [Adding a B2T dataset](adding_a_b2t_dataset.md)

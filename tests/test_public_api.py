@@ -41,6 +41,7 @@ def test_public_exports():
     assert "offset36_gru" in list_recipes()
     assert "offset36_gru_advdec" in list_recipes()
     assert "offset36_ctc" in list_recipes()
+    assert "offset36_cebra" in list_recipes()
     assert "offset36_ctc" in list_recipes()
     assert isinstance(acorn.__version__, str)
     assert acorn.__version__

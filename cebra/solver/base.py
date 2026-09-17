@@ -36,6 +36,7 @@ import os
 from typing import Callable, Dict, List, Literal, Optional
 
 import literate_dataclasses as dataclasses
+
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
@@ -70,10 +71,20 @@ def _proj_l2_ball(adv: torch.Tensor, orig: torch.Tensor, epsilon: float):
     delta = delta / factor.view(-1, *([1] * (delta.dim() - 1)))
     return orig + delta
 
+
+def amp_ctx(device):
+    use_cuda = device.type == "cuda"
+    return torch.autocast(
+        "cuda" if use_cuda else "cpu",
+        dtype=torch.bfloat16,
+        enabled=use_cuda,
+    )
+
+
 def _vat_direction_embedding(
-        inference_fn,
-        batch: cebra.data.Batch,
-        xi: float = 1e-6,
+    inference_fn,
+    batch: cebra.data.Batch,
+    xi: float = 1e-6,
 ) -> torch.Tensor:
     """
     Compute VAT adversarial direction in INPUT space that maximally changes
@@ -115,6 +126,7 @@ def _vat_direction_embedding(
     # Unit direction in input space (per-sample)
     r_adv = grad_x / (grad_x.norm(dim=-1, keepdim=True) + 1e-8)
     return r_adv.detach()
+
 
 #
 
@@ -181,7 +193,7 @@ def clone_batch(batch):
 
     # 2) for each tensor attribute in the batch, clone & detach
     #    adjust this list to match the actual fields in your Batch
-    tensor_fields = ['reference', 'positive', 'negative', 'anchor', 'other_tensor']
+    tensor_fields = ["reference", "positive", "negative", "anchor", "other_tensor"]
     for field in tensor_fields:
         tensor = getattr(batch, field, None)
         if isinstance(tensor, torch.Tensor):
@@ -250,12 +262,9 @@ class Solver(abc.ABC, cebra.io.HasDevice):
     optimizer: torch.optim.Optimizer
     history: List = dataclasses.field(default_factory=list)
     decode_history: List = dataclasses.field(default_factory=list)
-    log: Dict = dataclasses.field(default_factory=lambda: ({
-        "pos": [],
-        "neg": [],
-        "total": [],
-        "temperature": []
-    }))
+    log: Dict = dataclasses.field(
+        default_factory=lambda: ({"pos": [], "neg": [], "total": [], "temperature": []})
+    )
     tqdm_on: bool = True
     training_mode: str = "clean"
     adv_epsilon: float = 0.05
@@ -264,6 +273,7 @@ class Solver(abc.ABC, cebra.io.HasDevice):
     adv_steps: int = 10
     attack_norm: str = "linf"
     adv_alternate: bool = True
+    scheduler: torch.nn.Module = None
 
     def __post_init__(self):
         cebra.io.HasDevice.__init__(self)
@@ -345,15 +355,15 @@ class Solver(abc.ABC, cebra.io.HasDevice):
         )
 
     def fit(
-            self,
-            loader: cebra.data.Loader,
-            valid_loader: cebra.data.Loader = None,
-            *,
-            save_frequency: int = None,
-            valid_frequency: int = None,
-            decode: bool = False,
-            logdir: str = None,
-            save_hook: Callable[[int, "Solver"], None] = None,
+        self,
+        loader: cebra.data.Loader,
+        valid_loader: cebra.data.Loader = None,
+        *,
+        save_frequency: int = None,
+        valid_frequency: int = None,
+        decode: bool = False,
+        logdir: str = None,
+        save_hook: Callable[[int, "Solver"], None] = None,
     ):
         """Train model for the specified number of steps.
 
@@ -379,23 +389,21 @@ class Solver(abc.ABC, cebra.io.HasDevice):
         print(f"ALTERNATE IS {self.adv_alternate}")
         for num_steps, batch in iterator:
             if not self.adv_alternate:
-                self.perturbed = 'ref'
+                self.perturbed = "ref"
             else:
                 if num_steps % 3 == 1:
-                    self.perturbed = 'pos'
+                    self.perturbed = "pos"
                 elif num_steps % 3 == 2:
-                    self.perturbed = 'neg'
+                    self.perturbed = "neg"
                 else:
-                    self.perturbed = 'ref'
+                    self.perturbed = "ref"
             stats = self.step(batch)
             iterator.set_description(stats)
 
             if save_frequency is None:
                 continue
             save_model = num_steps % save_frequency == 0
-            run_validation = (valid_loader
-                              is not None) and (num_steps % valid_frequency
-                                                == 0)
+            run_validation = (valid_loader is not None) and (num_steps % valid_frequency == 0)
             if run_validation:
                 validation_loss = self.validation(valid_loader)
                 if self.best_loss is None or validation_loss < self.best_loss:
@@ -403,26 +411,144 @@ class Solver(abc.ABC, cebra.io.HasDevice):
                     self.save(logdir, "checkpoint_best.pth")
             if save_model:
                 if decode:
-                    self.decode_history.append(
-                        self.decoding(loader, valid_loader))
+                    self.decode_history.append(self.decoding(loader, valid_loader))
                 if save_hook is not None:
                     save_hook(num_steps, self)
                 if logdir is not None:
                     self.save(logdir, f"checkpoint_{num_steps:#07d}.pth")
 
+    def _step_main_time(self, batch: cebra.data.Batch) -> dict:
+        self.optimizer.zero_grad()
+        device = batch.reference.device
+        with amp_ctx(device):
+            pred = self._inference(batch)
+
+            loss, align, uniform = self.criterion(pred.reference, pred.positive, pred.negative)
+        loss.backward()
+        self.optimizer.step()
+
+        self.history.append(loss.item())
+        stats = dict(
+            pos=align.item(),
+            neg=uniform.item(),
+            total=loss.item(),
+            temperature=self.criterion.temperature,
+        )
+
+        if self.training_mode == "adversarial":
+            if self.attack_norm == "linf":
+                self.optimizer.zero_grad()
+
+                adv_epsilon = self.adv_epsilon
+                adv_alpha = self.adv_alpha
+                adv_steps = self.adv_steps
+
+                self.optimizer.zero_grad()
+
+                x_adv = batch.reference.clone().detach() + torch.empty_like(
+                    batch.reference
+                ).uniform_(-adv_epsilon, adv_epsilon)
+                x_adv.requires_grad_(True)
+
+                for _ in range(adv_steps):
+                    adv_batch = cebra.data.Batch(
+                        reference=x_adv, positive=batch.positive, negative=batch.negative
+                    )
+                    adv_output = self._inference(adv_batch)
+                    adv_loss = self.criterion(
+                        adv_output.reference, adv_output.positive, adv_output.negative
+                    )[0]
+                    (grad_x,) = torch.autograd.grad(
+                        adv_loss, x_adv, retain_graph=False, create_graph=False
+                    )
+                    with torch.no_grad():
+                        x_adv = x_adv + adv_alpha * grad_x.sign()
+                        x_adv = torch.max(
+                            torch.min(x_adv, batch.reference + adv_epsilon),
+                            batch.reference - adv_epsilon,
+                        )
+                        x_adv.requires_grad = True
+
+                adv_batch = cebra.data.Batch(
+                    reference=x_adv, positive=batch.positive, negative=batch.negative
+                )
+                output = self._inference(adv_batch)
+                loss, _, _ = self.criterion(output.reference, output.positive, output.negative)
+                loss.backward()
+                self.optimizer.step()
+            elif self.attack_norm == "l2":
+                self.optimizer.zero_grad()
+
+                adv_eps, adv_alpha, adv_steps = self.adv_epsilon, self.adv_alpha, self.adv_steps
+
+                x_adv = batch.reference.clone().detach().permute(0, 2, 1)
+
+                noise = torch.randn_like(x_adv)
+                noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+                noise_normalized = noise / noise_norm
+                noise_normalized *= (
+                    torch.rand((noise.shape[0], noise.shape[1], 1), device=noise.device) * adv_eps
+                )
+                x_adv = x_adv + noise_normalized
+                x_adv = x_adv.permute(0, 2, 1)
+                x_adv.requires_grad_(True)
+
+                for _ in range(adv_steps):
+                    if x_adv.grad is not None:
+                        x_adv.grad.zero_()
+
+                    with amp_ctx(device):
+                        adv_b = cebra.data.Batch(
+                            reference=x_adv, positive=batch.positive, negative=batch.negative
+                        )
+                        adv_out = self._inference(adv_b)
+                        adv_loss, _, _ = self.criterion(
+                            adv_out.reference, adv_out.positive, adv_out.negative
+                        )
+
+                    (grad,) = torch.autograd.grad(
+                        adv_loss, x_adv, retain_graph=False, create_graph=False
+                    )
+                    with torch.no_grad():
+                        grad = grad.permute(0, 2, 1)
+                        x_adv = x_adv.permute(0, 2, 1)
+                        grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+                        grad_normalized = grad / grad_norm
+                        x_adv = (x_adv + adv_alpha * grad_normalized).detach()
+                        delta = x_adv - batch.reference.permute(0, 2, 1)
+                        delta_norm = delta.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+                        scale = torch.clamp(adv_eps / delta_norm, max=1.0)
+                        delta = delta * scale
+                        x_adv = (batch.reference + delta.permute(0, 2, 1)).detach()
+                        x_adv.requires_grad_(True)
+
+                adv_b = cebra.data.Batch(
+                    reference=x_adv, positive=batch.positive, negative=batch.negative
+                )
+                with amp_ctx(device):
+                    out = self._inference(adv_b)
+                    loss3, _, _ = self.criterion(out.reference, out.positive, out.negative)
+                loss3.backward()
+                self.optimizer.step()
+
+        if self.scheduler is not None:
+            self.scheduler.step()
+        for k, v in stats.items():
+            self.log[k].append(v)
+        return stats
+
     def step(self, batch: cebra.data.Batch) -> dict:
+        if not self.adv_alternate:
+            return self._step_main_time(batch)
         # ------------------------------------------------------------
         # 1) ordinary contrastive update
         # ------------------------------------------------------------
         self.optimizer.zero_grad()
 
         # ✅ bfloat16 forward pass
-        with torch.autocast(device_type=batch.reference.device.type,
-                            dtype=torch.bfloat16):
+        with torch.autocast(device_type=batch.reference.device.type, dtype=torch.bfloat16):
             pred = self._inference(batch)
-            loss, align, uniform = self.criterion(
-                pred.reference, pred.positive, pred.negative
-            )
+            loss, align, uniform = self.criterion(pred.reference, pred.positive, pred.negative)
 
         loss.backward()
         self.optimizer.step()
@@ -461,27 +587,27 @@ class Solver(abc.ABC, cebra.io.HasDevice):
                     if self.attack_norm == "l2" and x_adv.grad is not None:
                         x_adv.grad.zero_()
 
-                    adv_batch = cebra.data.Batch(reference=x_adv if self.perturbed == "ref" else batch.reference,
-                                                 positive=x_adv if self.perturbed == "pos" else batch.positive,
-                                                 negative=x_adv if self.perturbed == "neg" else batch.negative)
-                    with torch.autocast(device_type=x_adv.device.type,
-                                        dtype=torch.bfloat16):
+                    adv_batch = cebra.data.Batch(
+                        reference=x_adv if self.perturbed == "ref" else batch.reference,
+                        positive=x_adv if self.perturbed == "pos" else batch.positive,
+                        negative=x_adv if self.perturbed == "neg" else batch.negative,
+                    )
+                    with torch.autocast(device_type=x_adv.device.type, dtype=torch.bfloat16):
                         adv_output = self._inference(adv_batch)
-                        adv_loss = self.criterion(adv_output.reference,
-                                                  adv_output.positive,
-                                                  adv_output.negative)[0]
+                        adv_loss = self.criterion(
+                            adv_output.reference, adv_output.positive, adv_output.negative
+                        )[0]
 
-                    grad_x, = torch.autograd.grad(
-                        adv_loss, x_adv,
-                        retain_graph=False,
-                        create_graph=False
+                    (grad_x,) = torch.autograd.grad(
+                        adv_loss, x_adv, retain_graph=False, create_graph=False
                     )
 
                     with torch.no_grad():
                         if self.attack_norm == "linf":
                             x_adv = x_adv + adv_alpha * grad_x.sign()
-                            x_adv = torch.max(torch.min(x_adv, x_base + adv_epsilon),
-                                x_base - adv_epsilon)
+                            x_adv = torch.max(
+                                torch.min(x_adv, x_base + adv_epsilon), x_base - adv_epsilon
+                            )
                         else:
                             x_adv += adv_alpha * _l2_normalize(grad_x)
                             x_adv = _proj_l2_ball(x_adv, x_base, adv_epsilon)
@@ -507,13 +633,10 @@ class Solver(abc.ABC, cebra.io.HasDevice):
                     )
 
                     # ✅ bfloat16 final adversarial forward
-                    with torch.autocast(device_type=x_i.device.type,
-                                        dtype=torch.bfloat16):
+                    with torch.autocast(device_type=x_i.device.type, dtype=torch.bfloat16):
                         output = self._inference(adv_batch)
                         loss_i, _, _ = self.criterion(
-                            output.reference,
-                            output.positive,
-                            output.negative
+                            output.reference, output.positive, output.negative
                         )
 
                     adv_loss_total = adv_loss_total + weights[i] * loss_i
@@ -536,9 +659,7 @@ class Solver(abc.ABC, cebra.io.HasDevice):
     # 6) logging
     # ------------------------------------------------------------
 
-    def validation(self,
-                   loader: cebra.data.Loader,
-                   session_id: Optional[int] = None):
+    def validation(self, loader: cebra.data.Loader, session_id: Optional[int] = None):
         """Compute score of the model on data.
 
         Args:
@@ -556,20 +677,22 @@ class Solver(abc.ABC, cebra.io.HasDevice):
         self.model.eval()
         for _, batch in iterator:
             prediction = self._inference(batch)
-            loss, _, _ = self.criterion(prediction.reference,
-                                        prediction.positive,
-                                        prediction.negative)
+            loss, _, _ = self.criterion(
+                prediction.reference, prediction.positive, prediction.negative
+            )
             total_loss.add(loss.item())
         return total_loss.average
 
     @torch.no_grad()
     def decoding(self, train_loader, valid_loader):
         """Deprecated since 0.0.2."""
-        train_x = self.transform(train_loader.dataset[torch.arange(
-            len(train_loader.dataset.neural))])
+        train_x = self.transform(
+            train_loader.dataset[torch.arange(len(train_loader.dataset.neural))]
+        )
         train_y = train_loader.dataset.index
-        valid_x = self.transform(valid_loader.dataset[torch.arange(
-            len(valid_loader.dataset.neural))])
+        valid_x = self.transform(
+            valid_loader.dataset[torch.arange(len(valid_loader.dataset.neural))]
+        )
         valid_y = valid_loader.dataset.index
         decode_metric = train_loader.dataset.decode(
             train_x.cpu().numpy(),
@@ -761,7 +884,9 @@ class MultiobjectiveSolver(Solver):
                 adv_traj = [] if adv_aggregate else None
 
                 # Initialize adversarial examples
-                x_adv = batch.reference.detach() + torch.empty_like(batch.reference).uniform_(-adv_eps, adv_eps)
+                x_adv = batch.reference.detach() + torch.empty_like(batch.reference).uniform_(
+                    -adv_eps, adv_eps
+                )
                 x_adv = x_adv.clamp(0, 1).requires_grad_(True)
 
                 for _ in range(adv_steps):
@@ -785,7 +910,7 @@ class MultiobjectiveSolver(Solver):
                     )
                     adv_loss = adv_beh_loss + adv_time_loss
 
-                    grad_x, = torch.autograd.grad(
+                    (grad_x,) = torch.autograd.grad(
                         adv_loss,
                         x_adv,
                         retain_graph=False,
@@ -865,7 +990,7 @@ class MultiobjectiveSolver(Solver):
                     )
                     adv_loss = adv_beh_loss + adv_time_loss
 
-                    grad_x, = torch.autograd.grad(
+                    (grad_x,) = torch.autograd.grad(
                         adv_loss,
                         x_adv,
                         retain_graph=False,

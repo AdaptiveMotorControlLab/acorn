@@ -3,6 +3,9 @@
 This is the intended path for composing a full recipe in code: pick the
 registered name, set the matching hyperparameters, call ``train_model``.
 
+# HYPERS recipe=offset36_gru_advdec source=monkey_gru mgd14
+# n_batch 30000, window 256, batch 1024, Adam 0.02, LinearLR, style=bin eps=0.5
+
 Example::
 
     python examples/offset36_gru_advdec.py

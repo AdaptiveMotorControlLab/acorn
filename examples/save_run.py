@@ -6,6 +6,7 @@ returns RAM artifacts and never writes run files.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -92,3 +93,18 @@ def _save_sequence_export(out_dir: Path, export: dict[str, Any]) -> None:
     (out_dir / "ctc_export_manifest.json").write_text(
         json.dumps(manifest, indent=2, default=str), encoding="utf-8"
     )
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-dir",
+        default=None,
+        help="Unused on the CLI; call save_run(result, path) from a training example.",
+    )
+    parser.parse_args(argv)
+    parser.print_help()
+
+
+if __name__ == "__main__":
+    main()

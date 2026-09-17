@@ -23,6 +23,27 @@ def encode_full_trajectory(
     return out
 
 
+def resolve_probe_decoder(
+    decoder_cls,
+    decoder_adv: str = "off",
+    mlp_decoder: bool = False,
+):
+    """Pick the probe class. ``decoder_adv`` is unused for AdversarialMonkeyDecoder recipes."""
+    if mlp_decoder:
+        from acorn.models.decoder_mlp import TwoLayerMLP
+
+        return TwoLayerMLP, True
+    if decoder_adv == "oneshot":
+        from acorn.models.decoder_oneshot import OneshotMonkeyDecoder
+
+        return OneshotMonkeyDecoder, False
+    if decoder_adv == "pgd":
+        from acorn.models.decoder_cluster_pgd import ClusterPgdMonkeyDecoder
+
+        return ClusterPgdMonkeyDecoder, False
+    return decoder_cls, False
+
+
 def train_session_decoder(
     model,
     session_key: str,
@@ -33,28 +54,42 @@ def train_session_decoder(
     n_steps: int,
     seed: int = 42,
     use_val_checkpoint: bool = True,
-    decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
+    decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
     window_size: int = 256,
+    decoder_adv: str = "off",
+    mlp_decoder: bool = False,
 ):
     train_emb = encode_full_trajectory(model, session_key, train_x, device)
     extra = dict(decoder_kwargs or {})
-    decoder = decoder_cls(
-        ceb_out=ceb_out,
-        hidden=512,
-        n_labels=n_labels,
-        verbose=False,
-        n_train_steps=n_steps,
-        device=device,
-        window_size=window_size,
-        **extra,
-    ).to(device)
+    probe_cls, is_mlp = resolve_probe_decoder(decoder_cls, decoder_adv, mlp_decoder)
+    if is_mlp:
+        decoder = probe_cls(
+            ceb_out,
+            64,
+            n_labels,
+            device=device,
+            verbose=False,
+            **{k: v for k, v in extra.items() if k not in {"window_size", "hidden", "adv_eps"}},
+        )
+    else:
+        decoder = probe_cls(
+            ceb_out=ceb_out,
+            hidden=512,
+            n_labels=n_labels,
+            verbose=False,
+            n_train_steps=n_steps,
+            device=device,
+            window_size=window_size,
+            **extra,
+        ).to(device)
     decoder.fit(
         train_emb,
         train_y.to(device),
         seed=seed,
         use_val_checkpoint=use_val_checkpoint,
+        n_train_steps=n_steps,
     )
     return decoder
 
@@ -67,10 +102,12 @@ def evaluate_embedding_decoders(
     n_decoder_steps: int,
     seed: int = 42,
     decoder_val_checkpoint: bool = True,
-    decoder_cls: type[BaseGRUDecoder] = BaseGRUDecoder,
+    decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
     window_size: int = 256,
+    decoder_adv: str = "off",
+    mlp_decoder: bool = False,
 ) -> dict:
     metrics = {}
     for key, bundle in bundles.items():
@@ -88,6 +125,8 @@ def evaluate_embedding_decoders(
             decoder_kwargs=decoder_kwargs,
             ceb_out=ceb_out,
             window_size=window_size,
+            decoder_adv=decoder_adv,
+            mlp_decoder=mlp_decoder,
         )
         model.set_session_decoder(key, decoder)
 

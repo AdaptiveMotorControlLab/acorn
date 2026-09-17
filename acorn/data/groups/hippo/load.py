@@ -91,3 +91,18 @@ def load_hippo_session(
         "full_x": np.asarray(arrays["full_x"], dtype=np.float32),
         "full_y": np.asarray(arrays["full_y"], dtype=np.float32),
     }
+
+
+def hippo_all_from_full(full_x: np.ndarray, full_y: np.ndarray) -> dict[str, np.ndarray]:
+    """Train=valid from raw ``full_*``, then independent ``std+1e-3`` on each copy."""
+    full_x = np.asarray(full_x)
+    full_y = np.asarray(full_y)
+    train_x, test_x = zscore_spikes_independent(full_x, full_x)
+    return {
+        "train_x": np.asarray(train_x, dtype=np.float32),
+        "test_x": np.asarray(test_x, dtype=np.float32),
+        "train_y": np.asarray(full_y, dtype=np.float32),
+        "test_y": np.asarray(full_y, dtype=np.float32),
+        "full_x": np.asarray(full_x, dtype=np.float32),
+        "full_y": np.asarray(full_y, dtype=np.float32),
+    }

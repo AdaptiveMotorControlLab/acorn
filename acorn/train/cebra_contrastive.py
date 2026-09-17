@@ -44,6 +44,20 @@ def init_loader(
     if is_multi:
         raise NotImplementedError("Multi-session loaders are not supported here.")
 
+    if not is_cont and not is_disc:
+        kwargs = dict(
+            conditional="time",
+            time_offset=extra_kwargs["time_offsets"],
+            **shared_kwargs,
+        )
+        if is_full:
+            if is_hybrid:
+                raise NotImplementedError("Hybrid full-dataset loader not supported.")
+            return cebra.data.FullDataLoader(**kwargs), "single-session-full"
+        if is_hybrid:
+            raise NotImplementedError("Hybrid time-only loader not supported.")
+        return cebra.data.ContinuousDataLoader(**kwargs), "single-session"
+
     if is_cont and not is_disc:
         kwargs = dict(
             conditional=extra_kwargs.get("conditional", "time_delta"),
@@ -60,7 +74,7 @@ def init_loader(
         return cebra.data.ContinuousDataLoader(**kwargs), "single-session"
 
     raise RuntimeError(
-        "Unsupported loader configuration. Expected single-session continuous training."
+        "Unsupported loader configuration. Expected single-session continuous or time-only training."
     )
 
 
@@ -83,9 +97,20 @@ def build_cebra_loader(
     batch_size: int,
     num_steps: int,
     time_offset: int = 4,
+    conditional: str = "time_delta",
+    is_cont: bool | None = None,
 ):
+    """Build a single-session CEBRA loader.
+
+    When ``is_cont`` is None, it follows whether the dataset has a continuous
+    index. Perich Offset36_multi time-only passes ``is_cont=False`` while keeping
+    labels on the dataset. Hippo time-only keeps labels and only sets
+    ``conditional="time"``.
+    """
+    if is_cont is None:
+        is_cont = train_dataset.continuous_index is not None
     loader, _ = init_loader(
-        is_cont=train_dataset.continuous_index is not None,
+        is_cont=is_cont,
         is_disc=train_dataset.discrete_index is not None,
         is_hybrid=False,
         is_full=False,
@@ -97,7 +122,7 @@ def build_cebra_loader(
         ),
         extra_kwargs=dict(
             time_offsets=time_offset,
-            conditional="time_delta",
+            conditional=conditional if conditional is not None else "time",
             delta=None,
         ),
     )

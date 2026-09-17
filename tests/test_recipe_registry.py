@@ -37,6 +37,19 @@ def test_default_recipe_registered():
     assert isinstance(RecipeSpec.__dict__["trainer_cls"], property)
 
 
+def test_offset36_cebra_recipe_registered():
+    from acorn.models.cebra_fit_model import CebraFitModel
+    from acorn.models.interfaces import EncoderModel
+    from acorn.train.cebra_fit import CebraFitTrainer
+
+    spec = get_recipe("offset36_cebra")
+    assert spec.encoder_trainer_cls is CebraFitTrainer
+    assert spec.trainer_cls is CebraFitTrainer
+    multi = spec.build_multi(ceb_hidden=8, ceb_out=4)
+    assert isinstance(multi, CebraFitModel)
+    assert isinstance(multi, EncoderModel)
+
+
 def test_offset36_gru_advdec_recipe_registered():
     assert "offset36_gru_advdec" in list_recipes()
     spec = get_recipe("offset36_gru_advdec")
@@ -61,6 +74,8 @@ def test_every_recipe_builds_and_satisfies_encoder_surface():
         "unfreeze_encoder",
         "encoder_train",
         "decoder_train",
+        "to",
+        "eval",
     ]
     for name, spec in RECIPE_REGISTRY.items():
         multi = spec.build_multi(ceb_hidden=32, ceb_out=8)

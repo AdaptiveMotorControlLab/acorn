@@ -151,6 +151,7 @@ def list_recipes(*, label_format: LabelFormat | None = None) -> list[str]:
 def _register_builtin_recipes() -> None:
     _register_offset36_gru()
     _register_offset36_gru_advdec()
+    _register_offset36_cebra()
     _register_offset36_ctc()
 
 
@@ -191,6 +192,27 @@ def _register_offset36_gru_advdec() -> None:
             decoder_cls=AdversarialMonkeyDecoder,
             decoder_kwargs={"adv_eps": 0.1},
             encoder_trainer_cls=AdvDecEncoderTrainer,
+        )
+    )
+
+
+def _register_offset36_cebra() -> None:
+    if "offset36_cebra" in RECIPE_REGISTRY:
+        return
+    try:
+        from acorn.models.cebra_fit_model import CebraFitModel
+        from acorn.models.decoder import MonkeyDecoder
+        from acorn.train.cebra_fit import CebraFitTrainer
+    except ModuleNotFoundError as exc:
+        print(f"[recipe] skipped 'offset36_cebra': {exc}")
+        return
+    register_recipe(
+        RecipeSpec(
+            name="offset36_cebra",
+            display_name="sklearn CEBRA.fit + MonkeyDecoder",
+            multi_cls=CebraFitModel,
+            decoder_cls=MonkeyDecoder,
+            encoder_trainer_cls=CebraFitTrainer,
         )
     )
 

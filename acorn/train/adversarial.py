@@ -44,6 +44,22 @@ def min_l2_distance_data(x: torch.Tensor, max_samples: int = 10_000) -> float:
 
 
 def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, device: torch.device):
+    """Initialize an L2 perturbation. ``oneshot`` / ``cluster_pgd`` permute (B,C,T)→(B,T,C)."""
+    if adv_style == "oneshot":
+        x_adv = reference.clone().detach().permute(0, 2, 1)
+        noise = torch.randn_like(x_adv)
+        noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+        noise = noise / noise_norm
+        x_adv = x_adv + adv_eps * noise
+        return x_adv.permute(0, 2, 1).detach()
+    if adv_style == "cluster_pgd":
+        x_adv = reference.clone().detach().permute(0, 2, 1)
+        noise = torch.randn_like(x_adv)
+        noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+        noise_normalized = noise / noise_norm
+        noise_normalized *= torch.rand((noise.shape[0], noise.shape[1], 1), device=device) * adv_eps
+        x_adv = x_adv + noise_normalized
+        return x_adv.permute(0, 2, 1).detach()
     if adv_style == "bin":
         noise = torch.randn_like(reference)
         noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
@@ -56,6 +72,16 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
 
 def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
     with torch.no_grad():
+        if adv_style == "cluster_pgd":
+            grad = grad.permute(0, 2, 1)
+            x_adv = x_adv.permute(0, 2, 1)
+            grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+            x_adv = (x_adv + alpha * (grad / grad_norm)).detach()
+            delta = x_adv - reference.permute(0, 2, 1)
+            delta_norm = delta.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+            scale = torch.clamp(adv_eps / delta_norm, max=1.0)
+            delta = delta * scale
+            return (reference + delta.permute(0, 2, 1)).detach()
         if adv_style == "bin":
             grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
             x_adv = (x_adv + alpha * grad / grad_norm).detach()
@@ -84,23 +110,28 @@ def l2_adv_cebra(
     adv_alpha: float | None = None,
     clip_grad_fn: Callable[[], None] | None = None,
 ):
-    """L2 PGD on CEBRA windows (global or per-time-bin), then a second optimizer step."""
+    """L2 attack on CEBRA windows, then a second optimizer step.
+
+    ``oneshot`` is a fixed-radius perturbation with no inner PGD loop.
+    ``cluster_pgd`` is per-bin L2 over neurons after ``(B,C,T)→(B,T,C)``.
+    ``bin`` / ``global`` keep the macaque geometries.
+    """
     alpha = adv_alpha if adv_alpha is not None else default_adv_alpha(adv_eps, adv_steps, adv_style)
     device = batch.reference.device
     x_adv = init_adv_noise(batch.reference, adv_eps, adv_style, device)
-    x_adv.requires_grad_(True)
-
-    for _ in range(adv_steps):
-        with amp_ctx(device):
-            r_adv = model.encode_cebra_windows(x_adv, session_name)
-            p = model.encode_cebra_windows(batch.positive, session_name)
-            n = model.encode_cebra_windows(batch.negative, session_name)
-            adv_loss, _, _ = criterion(r_adv, p, n)
-        (grad_x,) = torch.autograd.grad(adv_loss, x_adv, retain_graph=False, create_graph=False)
-        x_adv = pgd_step(x_adv, grad_x, batch.reference, adv_eps, alpha, adv_style)
+    if adv_style != "oneshot":
         x_adv.requires_grad_(True)
+        for _ in range(adv_steps):
+            with amp_ctx(device):
+                r_adv = model.encode_cebra_windows(x_adv, session_name)
+                p = model.encode_cebra_windows(batch.positive, session_name)
+                n = model.encode_cebra_windows(batch.negative, session_name)
+                adv_loss, _, _ = criterion(r_adv, p, n)
+            (grad_x,) = torch.autograd.grad(adv_loss, x_adv, retain_graph=False, create_graph=False)
+            x_adv = pgd_step(x_adv, grad_x, batch.reference, adv_eps, alpha, adv_style)
+            x_adv.requires_grad_(True)
+        x_adv.requires_grad_(False)
 
-    x_adv.requires_grad_(False)
     optimizer.zero_grad(set_to_none=True)
     with amp_ctx(device):
         r_adv = model.encode_cebra_windows(x_adv, session_name)

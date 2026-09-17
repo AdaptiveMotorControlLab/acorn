@@ -48,6 +48,27 @@ def test_train_config_defaults():
     assert cfg.adv.steps == 10
     assert cfg.adv.alpha is None
     assert cfg.assume_yes is False
+    assert cfg.conditional == "time_delta"
+    assert cfg.decoder_adv == "off"
+    assert cfg.mlp_decoder is False
+    assert cfg.full_session is False
+
+
+def test_adv_config_styles_include_oneshot_and_cluster_pgd():
+    assert AdvConfig(style="oneshot").style == "oneshot"
+    assert AdvConfig(style="cluster_pgd").style == "cluster_pgd"
+    with pytest.raises(ValidationError):
+        AdvConfig(style="pgd")
+    cfg = TrainConfig(
+        dataset_keys=["jango"],
+        decoder_adv="oneshot",
+        conditional="time",
+    )
+    d = cfg.to_legacy_dict()
+    assert d["decoder_adv"] == "oneshot"
+    assert d["conditional"] == "time"
+    cfg2 = TrainConfig(dataset_keys=["jango"], conditional=None)
+    assert cfg2.to_legacy_dict()["conditional"] is None
 
 
 def test_module_level_batch_constants():
@@ -71,6 +92,10 @@ def test_legacy_dict_keys():
     assert d["recipe"] == "offset36_gru"
     assert d["device"] == "auto"
     assert d["assume_yes"] is False
+    assert d["conditional"] == "time_delta"
+    assert d["decoder_adv"] == "off"
+    assert d["mlp_decoder"] is False
+    assert d["full_session"] is False
     assert d["output_dir"] is None
 
 

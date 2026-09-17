@@ -146,3 +146,70 @@ def test_evaluate_embedding_decoders_keeps_decoder_in_memory(tmp_path):
     assert decoder.best_epoch_ >= 1
     assert not list(tmp_path.iterdir())
     assert not (tmp_path / "decoder_s_best.pt").exists()
+
+
+def test_probe_mlp_does_not_take_gru_kwargs():
+    from acorn.models.decoder_mlp import TwoLayerMLP
+
+    model = _FakeEncoderModel()
+    dec = train_session_decoder(
+        model,
+        "s",
+        torch.randn(32, 8),
+        torch.randn(32, 2),
+        n_labels=2,
+        device=torch.device("cpu"),
+        n_steps=2,
+        seed=0,
+        use_val_checkpoint=False,
+        decoder_cls=BaseGRUDecoder,
+        ceb_out=8,
+        window_size=64,
+        mlp_decoder=True,
+    )
+    assert isinstance(dec, TwoLayerMLP)
+    assert not hasattr(dec, "window_size")
+
+
+def test_probe_decoder_adv_oneshot_halves_steps():
+    from acorn.models.decoder_oneshot import OneshotMonkeyDecoder
+
+    model = _FakeEncoderModel()
+    dec = train_session_decoder(
+        model,
+        "s",
+        torch.randn(48, 8),
+        torch.randn(48, 2),
+        n_labels=2,
+        device=torch.device("cpu"),
+        n_steps=4,
+        seed=0,
+        use_val_checkpoint=False,
+        decoder_cls=BaseGRUDecoder,
+        ceb_out=8,
+        decoder_adv="oneshot",
+    )
+    assert isinstance(dec, OneshotMonkeyDecoder)
+    assert dec.best_epoch_ == 2
+
+
+def test_probe_decoder_adv_pgd_uses_cluster_pgd():
+    from acorn.models.decoder_cluster_pgd import ClusterPgdMonkeyDecoder
+
+    model = _FakeEncoderModel()
+    dec = train_session_decoder(
+        model,
+        "s",
+        torch.randn(48, 8),
+        torch.randn(48, 2),
+        n_labels=2,
+        device=torch.device("cpu"),
+        n_steps=4,
+        seed=0,
+        use_val_checkpoint=False,
+        decoder_cls=BaseGRUDecoder,
+        ceb_out=8,
+        decoder_adv="pgd",
+    )
+    assert isinstance(dec, ClusterPgdMonkeyDecoder)
+    assert dec.best_epoch_ == 4
