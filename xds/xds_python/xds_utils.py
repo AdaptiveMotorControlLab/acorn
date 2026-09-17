@@ -29,16 +29,16 @@ def parse_h5py(path, file_name):
     
     def parse_meta(raw_meta):
         meta = {}
-        meta['ranBy'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['ranBy'])])
-        meta['monkey'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['monkey'])])
-        meta['array'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['array'])])
-        meta['dateTime'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['dateTime'])])
-        meta['processedTime'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['processedTime'])])
+        meta['ranBy'] = arr_to_str(raw_meta['ranBy'])
+        meta['monkey'] = arr_to_str(raw_meta['monkey'])
+        meta['array'] = arr_to_str(raw_meta['array'])
+        meta['dateTime'] = arr_to_str(raw_meta['dateTime'])
+        meta['processedTime'] = arr_to_str(raw_meta['processedTime'])
         try:
-            meta['rawFileName'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['rawFileName'])])
+            meta['rawFileName'] = arr_to_str(raw_meta['rawFileName'])
         except Exception:
-            meta['rawFileName'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['cdsName'])])
-        meta['task'] = ''.join([chr(int(each)) for each in np.asarray(raw_meta['task'])])
+            meta['rawFileName'] = arr_to_str(raw_meta['cdsName'])
+        meta['task'] = arr_to_str(raw_meta['task'])
         meta['duration'] = np.asarray(raw_meta['duration'])[0][0]
         meta['lab'] = np.asarray(raw_meta['lab'])[0][0]
         meta['numTrials'] = np.asarray(raw_meta['numTrials'])[0][0]

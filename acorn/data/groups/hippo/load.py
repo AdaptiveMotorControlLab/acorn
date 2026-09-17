@@ -47,6 +47,10 @@ def ensure_hippo_jl(
     )
     response = requests.get(spec.http_url, timeout=120)
     response.raise_for_status()
+    if not response.content:
+        raise RuntimeError(
+            f"Figshare returned an empty body for {spec.key} from {spec.http_url}"
+        )
     dest.write_bytes(response.content)
     return dest
 
