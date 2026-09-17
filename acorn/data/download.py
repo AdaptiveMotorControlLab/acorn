@@ -1,13 +1,18 @@
 """Dryad download with size warning, y/n prompt, and selective extract.
 
 Must not be imported by or import from ``acorn.data.loader``.
+
+File listings are anonymous. Binary downloads use OAuth client credentials
+(``DRYAD_CLIENT_ID`` + ``DRYAD_CLIENT_SECRET``). See docs/data.md.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import tarfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from collections.abc import Callable
@@ -17,6 +22,9 @@ from typing import Literal
 from acorn.data.consent import ASSUME_YES_ENV, DownloadDeclined, confirm_download
 
 DRYAD_ROOT = "https://datadryad.org"
+DRYAD_CLIENT_ID_ENV = "DRYAD_CLIENT_ID"
+DRYAD_CLIENT_SECRET_ENV = "DRYAD_CLIENT_SECRET"
+_USER_AGENT = "acorn-dryad/1.0 (+https://github.com/alijabbari00/acorn)"
 
 __all__ = [
     "ASSUME_YES_ENV",
@@ -27,7 +35,7 @@ __all__ = [
 
 
 class DryadDownloadError(RuntimeError):
-    """Dryad API/download failed (including bot-protection 403)."""
+    """Dryad API/download failed (including missing client credentials)."""
 
 
 def _prompt_yes(size_hint_gb: float, doi: str, assume_yes: bool) -> None:
@@ -45,23 +53,86 @@ def _urlified_doi(doi: str) -> str:
     return doi.replace("/", "%2F")
 
 
-def _manual_hint(doi: str, dest_dir: Path, filename: str | None = None) -> str:
+def _cred_hint(doi: str, dest_dir: Path, filename: str | None = None) -> str:
     file_part = f"{filename} " if filename else "the archive "
     return (
-        f"Dryad blocked the programmatic download (403/captcha is common). "
-        f"Download {file_part}manually from https://datadryad.org/dataset/doi:{doi}, "
-        f"place it at {dest_dir}, and extract until the dataset is ready."
+        f"Dryad binary download needs {DRYAD_CLIENT_ID_ENV} and {DRYAD_CLIENT_SECRET_ENV}. "
+        f"How to create an API account, set those variables, or place files by hand: "
+        f"docs/data.md (Dryad section). "
+        f"Needed for {file_part}of https://datadryad.org/dataset/doi:{doi} into {dest_dir}."
     )
+
+
+def _manual_hint(doi: str, dest_dir: Path, filename: str | None = None) -> str:
+    return _cred_hint(doi, dest_dir, filename)
+
+
+def _request_json(url: str) -> dict:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return json.loads(response.read().decode())
+
+
+def _oauth_token() -> str:
+    client_id = os.environ.get(DRYAD_CLIENT_ID_ENV, "").strip()
+    client_secret = os.environ.get(DRYAD_CLIENT_SECRET_ENV, "").strip()
+    if not client_id or not client_secret:
+        raise DryadDownloadError(
+            f"Set {DRYAD_CLIENT_ID_ENV} and {DRYAD_CLIENT_SECRET_ENV}. See docs/data.md."
+        )
+    body = urllib.parse.urlencode(
+        {
+            "grant_type": "client_credentials",
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+    ).encode()
+    req = urllib.request.Request(
+        f"{DRYAD_ROOT}/oauth/token",
+        data=body,
+        headers={
+            "User-Agent": _USER_AGENT,
+            "Accept": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=60) as response:
+        payload = json.loads(response.read().decode())
+    token = payload.get("access_token")
+    if not token:
+        raise DryadDownloadError("Dryad OAuth response had no access_token.")
+    return str(token)
 
 
 def _get_json(url: str, doi: str, dest_dir: Path) -> dict:
     try:
-        with urllib.request.urlopen(url) as response:
-            return json.loads(response.read().decode())
+        return _request_json(url)
     except urllib.error.HTTPError as exc:
         if exc.code in {401, 403}:
-            raise DryadDownloadError(_manual_hint(doi, dest_dir)) from exc
+            raise DryadDownloadError(_cred_hint(doi, dest_dir)) from exc
         raise DryadDownloadError(f"Dryad request failed ({exc.code}): {url}") from exc
+
+
+def _download_to(url: str, dest: Path, *, token: str) -> None:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": _USER_AGENT,
+            "Accept": "*/*",
+            "Authorization": f"Bearer {token}",
+        },
+    )
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(req, timeout=600) as response, dest.open("wb") as fh:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            fh.write(chunk)
 
 
 def _matches_prefix(name: str, prefixes: tuple[str, ...]) -> bool:
@@ -99,7 +170,6 @@ def _extract(archive: Path, dest_dir: Path, extract_only: tuple[str, ...] | None
     if name.endswith((".tar.gz", ".tgz", ".tar")):
         _extract_tar(archive, dest_dir, extract_only)
         return
-    # Uncompressed sibling file: copy into dest.
     dest = dest_dir / archive.name
     if dest.resolve() != archive.resolve():
         dest.write_bytes(archive.read_bytes())
@@ -123,6 +193,7 @@ def confirm_and_download(
         return
     dest_dir.mkdir(parents=True, exist_ok=True)
     _prompt_yes(size_hint_gb, doi, assume_yes)
+    token = _oauth_token()
 
     versions_url = f"{DRYAD_ROOT}/api/v2/datasets/doi:{_urlified_doi(doi)}/versions"
     versions_info = _get_json(versions_url, doi, dest_dir)
@@ -143,10 +214,10 @@ def confirm_and_download(
         download_url = f"{DRYAD_ROOT}{download_path}"
         download_to = dest_dir / filename
         try:
-            urllib.request.urlretrieve(download_url, download_to)
+            _download_to(download_url, download_to, token=token)
         except urllib.error.HTTPError as exc:
             if exc.code in {401, 403}:
-                raise DryadDownloadError(_manual_hint(doi, dest_dir, filename)) from exc
+                raise DryadDownloadError(_cred_hint(doi, dest_dir, filename)) from exc
             raise DryadDownloadError(
                 f"Failed to download {filename} ({exc.code}) from {doi}"
             ) from exc

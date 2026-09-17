@@ -61,6 +61,7 @@ Notes scripts and overlays: [Examples catalog](examples/README.md).
 - Time-bin dataset: [Adding a dataset](docs/adding_a_dataset.md)
 - B2T / sequence dataset: [Adding a B2T dataset](docs/adding_a_b2t_dataset.md)
 - Recipe: [Adding a recipe](docs/adding_a_recipe.md)
+- Where data comes from: [Datasets](docs/data.md)
 
 ## Vendored dependencies
 

@@ -440,12 +440,14 @@ def test_dryad_filename_downloads_only_named_file(tmp_path, monkeypatch):
             }
         }
 
-    def fake_retrieve(url, to):
+    def fake_retrieve(url, dest, *, token=None):
         fetched.append(url)
-        Path(to).write_bytes(b"x")
+        assert token == "test-token"
+        Path(dest).write_bytes(b"x")
 
     monkeypatch.setattr("acorn.data.download._get_json", fake_json)
-    monkeypatch.setattr("acorn.data.download.urllib.request.urlretrieve", fake_retrieve)
+    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
+    monkeypatch.setattr("acorn.data.download._download_to", fake_retrieve)
     monkeypatch.setattr("acorn.data.download._extract", lambda *_a, **_k: None)
     confirm_and_download(
         tmp_path / "new",
@@ -501,11 +503,13 @@ def test_empty_label_trials_are_kept():
 
 
 def test_manual_hint_contains_filename_when_passed(tmp_path):
-    from acorn.data.download import _manual_hint
+    from acorn.data.download import DRYAD_CLIENT_ID_ENV, DRYAD_CLIENT_SECRET_ENV, _manual_hint
 
     hint = _manual_hint("10.5061/dryad.example", tmp_path, "needed.tar.gz")
     assert "needed.tar.gz" in hint
-    assert "extract until the dataset is ready" in hint
+    assert DRYAD_CLIENT_ID_ENV in hint
+    assert DRYAD_CLIENT_SECRET_ENV in hint
+    assert "docs/data.md" in hint
     without = _manual_hint("10.5061/dryad.example", tmp_path)
     assert "needed.tar.gz" not in without
 

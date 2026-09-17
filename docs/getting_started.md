@@ -56,8 +56,8 @@ print(list_recipes())
 Macaque XDS archives are Google Drive; Perich sessions are DANDI 000688 NWB
 files; hippocampus files are Figshare joblib dumps; sequence archives are Dryad.
 Downloads prompt unless `ACORN_DOWNLOAD_YES=1` or `assume_yes=True`. Data lands in
-`./data` (or `ACORN_DATA_DIR`). If a Dryad download is blocked (401/403), follow
-the manual-download URL in the error message.
+`./data` (or `ACORN_DATA_DIR`). Sources, layouts, and Dryad client credentials:
+[Datasets](data.md).
 
 ## Time-bin API (library defaults)
 
@@ -83,8 +83,7 @@ seq = SequenceTrainConfig(dataset_keys=["nlp21"])
 result = train_model(seq)
 ```
 
-Non-interactive Dryad: `assume_yes=True`. If the download is blocked, follow
-the error's manual-download URL.
+Non-interactive Dryad: `assume_yes=True` plus API env vars. See [Datasets](data.md).
 
 ## Language-model rescoring (optional)
 
@@ -108,6 +107,7 @@ RAM): [Language-model rescoring](language_model.md).
 - [Demo notebooks](../examples/notebooks/)
 - [Examples catalog](../examples/README.md)
 - [Language-model rescoring](language_model.md)
+- [Datasets](data.md)
 - [Adding a dataset](adding_a_dataset.md)
 - [Adding a B2T dataset](adding_a_b2t_dataset.md)
 - [Adding a recipe](adding_a_recipe.md)

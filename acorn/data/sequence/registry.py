@@ -34,7 +34,7 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
         num_classes=32,
         vocab=NLP_VOCAB,
         dryad_doi="10.5061/dryad.hqbzkh1p6",
-        dryad_filename=None,
+        dryad_filename="CORP_data_release.zip",
         extract_only=(
             "seed_model_training_data/mat/",
             "online_evaluation_data/no_recalibration/mat/",

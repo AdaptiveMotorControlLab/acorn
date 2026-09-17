@@ -6,13 +6,26 @@ import copy
 
 def parse_h5py(path, file_name):
     def arr_to_str(b):
-        if isinstance(b, list) == 0:
-           return ''.join([chr(int(each)) for each in b])
-        else:
-            b_ = []
-            for each in b:
-                b_.append(''.join([chr(c) for c in each]))
-            return b_
+        # HDF5 MATLAB chars may be 0-d, (N,), or nested (N,1) arrays; int() only
+        # accepts 0-d values (numpy 2 is stricter than the original xds path).
+        if isinstance(b, list):
+            return [arr_to_str(each) for each in b]
+        arr = np.asarray(b)
+        if arr.size == 0:
+            return ""
+        if arr.ndim == 0:
+            item = arr.item()
+            if isinstance(item, (bytes, str)):
+                return item.decode("ascii", "ignore") if isinstance(item, bytes) else item
+            return chr(int(item))
+        sample = np.asarray(arr.reshape(-1)[0])
+        if sample.ndim != 0:
+            return [arr_to_str(each) for each in arr]
+        chars = []
+        for each in arr.reshape(-1):
+            item = np.asarray(each).reshape(-1)[0]
+            chars.append(chr(int(item)))
+        return "".join(chars)
     
     def parse_meta(raw_meta):
         meta = {}
