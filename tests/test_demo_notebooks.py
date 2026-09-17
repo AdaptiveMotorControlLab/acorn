@@ -247,6 +247,8 @@ def test_frozen_hypers_sequence_multi():
     assert "without adversarial training" in md.lower()
     assert "CEBRA" not in md
     assert '["nlp21", "nlp10"]' not in src
+    assert "DRYAD_CLIENT_ID" in src
+    assert "docs/data.md" in src
 
 
 def test_frozen_hypers_macaque():
@@ -326,11 +328,12 @@ def test_notebooks_drop_private_loops_and_lab_tokens():
 def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
     path = _NB_DIR / "demo_nlp21_lm.ipynb"
     src = _src(path)
-    assert "RUN_NGRAM = False" in src
+    assert "ACORN_NB_RUN_NGRAM" in src
     assert "rescore_export" in src
     assert "demo_nlp21_lm.json" in src
     assert "demo_nlp21_lm.png" in src
     assert "png.is_file()" in src
+    assert "DRYAD_CLIENT_ID" in src
     nb = _load(path)
     code = "\n\n".join(
         _strip_magics("".join(cell.get("source", [])))
@@ -348,7 +351,6 @@ def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
         )
     ]
     assert calls
-    # Live call stays behind RUN_NGRAM; the assignment must be False by default.
     assert "if RUN_NGRAM:" in src
 
 
