@@ -8,7 +8,11 @@ from acorn.data.sequence.vocabs import NLP_VOCAB, SPEECH_VOCAB
 
 
 class SequenceDatasetSpec(BaseModel):
-    """Per-dataset knobs for the sequence label format."""
+    """Sequence-format (CTC) dataset record.
+
+    ``vocab`` index 0 must be the CTC blank. ``task_key`` groups sessions
+    that share a CTC head (``nlp`` vs ``speech``).
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -92,6 +96,23 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
 
 
 def get_sequence_dataset(key: str) -> SequenceDatasetSpec:
+    """Return the sequence :class:`SequenceDatasetSpec` for ``key``.
+
+    Parameters
+    ----------
+    key : str
+        Registry key such as ``nlp21`` or ``speech24``.
+
+    Returns
+    -------
+    SequenceDatasetSpec
+        Frozen spec for that key.
+
+    Raises
+    ------
+    KeyError
+        If ``key`` is unknown, or is registered only for time-bin training.
+    """
     if key in SEQUENCE_DATASET_REGISTRY:
         return SEQUENCE_DATASET_REGISTRY[key]
     from acorn.data.registry import DATASET_REGISTRY

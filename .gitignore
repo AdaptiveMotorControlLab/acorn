@@ -10,6 +10,9 @@ weights_cache/
 .ruff_cache/
 .venv/
 
+# Sphinx HTML (optional local [docs] extra)
+docs/_build/
+
 # Library: lockfile is machine-local and currently stale vs requires-python
 uv.lock
 

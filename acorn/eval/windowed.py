@@ -18,7 +18,29 @@ from acorn.utils.amp import amp_ctx
 def evaluate_r2(
     encoder, decoder, x: torch.Tensor, y: torch.Tensor, device, window_size: int = 256
 ) -> float:
-    """R^2 over non-overlapping windows spanning the full sequence."""
+    """R² over non-overlapping windows spanning the full sequence.
+
+    Parameters
+    ----------
+    encoder
+        Session encoder with a ``forward`` that returns embeddings.
+    decoder
+        Fitted per-session decoder.
+    x : torch.Tensor
+        Neural bins, shape ``(T, n_neurons)``.
+    y : torch.Tensor
+        Labels, shape ``(T, n_labels)``.
+    device
+        Torch device for the forward pass.
+    window_size : int, optional
+        Window length in bins. Default 256.
+
+    Returns
+    -------
+    float
+        Uniform-average coefficient of determination, or NaN if no window
+        fits or predictions are non-finite.
+    """
     encoder.eval()
     decoder.eval()
     all_preds, all_labels = [], []

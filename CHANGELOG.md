@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the single-dataset trainer.py 150) to match 4-session
   `multi_trainer_task_based.py`.
 - Getting-started guide (`docs/getting_started.md`) and NLP21 notebooks
-  (`examples/demo_nlp21.ipynb`, `examples/demo_nlp21_lm.ipynb`).
+  (`examples/notebooks/demo_nlp21.ipynb`, `examples/notebooks/demo_nlp21_lm.ipynb`).
 - `docs/adding_a_b2t_dataset.md`.
 - Durable `history.jsonl` training curves (one row per encoder step and decoder
   epoch) and per-dataset decoder checkpoints (`decoder_<dataset>_best.pt`);

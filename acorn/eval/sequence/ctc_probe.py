@@ -101,7 +101,27 @@ def evaluate_sequence_sessions(
     batch_size: int = 16,
     use_final: bool = True,
 ) -> dict:
-    """Per-session CER. ``use_final=True`` uses ``final_eval`` (ctc_probe / export)."""
+    """Per-session greedy CER.
+
+    Parameters
+    ----------
+    model
+        Sequence model with a CTC head.
+    sessions : dict
+        Mapping of dataset key to ``SequenceSession``.
+    device : torch.device
+        Torch device.
+    batch_size : int, optional
+        Eval minibatch size.
+    use_final : bool, optional
+        If True (default), use ``final_eval`` (ctc_probe / export). If
+        False, use ``periodic_eval``.
+
+    Returns
+    -------
+    dict
+        Per-key ``cer``, ``ctc_loss``, ``n_trials``, and split name.
+    """
     metrics = {}
     for key, session in sessions.items():
         split = session.final_eval if use_final else session.periodic_eval

@@ -29,3 +29,18 @@ jobs:
         run: uv run --no-sync mypy acorn
       - name: Pytest
         run: uv run --no-sync pytest -q
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.11"
+      - name: Install package (docs)
+        run: |
+          uv venv
+          uv pip install -e ".[docs]"
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Sphinx
+        run: uv run --no-sync sphinx-build -W -b html docs docs/_build/html

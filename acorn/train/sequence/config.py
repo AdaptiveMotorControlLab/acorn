@@ -10,6 +10,14 @@ from acorn.train.config import AdvConfig
 
 
 class SequenceTrainConfig(BaseModel):
+    """Hyperparameters for sequence (brain-to-text) training.
+
+    Transcripts are shorter than the neural timeline.
+    :func:`acorn.runners.dispatch.train_model` trains encoder and CTC
+    decoder together. Default recipe is ``offset36_ctc``. ``dataset_keys``
+    is required; field descriptions document the rest.
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     dataset_keys: list[str] = Field(description="Sequence dataset registry keys for this run.")

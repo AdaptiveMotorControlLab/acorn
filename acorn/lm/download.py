@@ -156,7 +156,7 @@ def _download_stream(url: str, dest: Path, artifact: DryadArtifact, cache_dir: P
         headers["Range"] = f"bytes={offset}-"
     token = None
     try:
-        from acorn.data.download import _DropAuthOnForeignRedirect, _USER_AGENT, _oauth_token
+        from acorn.data.download import _USER_AGENT, _DropAuthOnForeignRedirect, _oauth_token
 
         token = _oauth_token()
         headers["Authorization"] = f"Bearer {token}"

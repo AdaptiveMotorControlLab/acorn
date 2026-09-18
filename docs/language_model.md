@@ -87,3 +87,5 @@ match; the weight stack does not. Speech `paper_comparable` is only the 5-gram
 `LmPrerequisiteError` means the call stopped before rescoring: Docker missing
 or the daemon down, speech without an NVIDIA Docker runtime, or RAM below the
 preset after the 90% host cap.
+
+Next: [Demos](demos/index.md)

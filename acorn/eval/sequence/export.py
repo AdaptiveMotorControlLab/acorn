@@ -138,6 +138,31 @@ def export_all_sessions(
     use_lm: bool = False,
     assume_yes: bool = False,
 ) -> dict:
+    """Export logits for every session (``acorn.ctc_export.v1.1``).
+
+    Parameters
+    ----------
+    model
+        Sequence model with a CTC head.
+    sessions : dict
+        Mapping of dataset key to ``SequenceSession``.
+    device : torch.device
+        Torch device.
+    batch_size : int, optional
+        Export minibatch size.
+    data_dir : pathlib.Path, optional
+        Data root for collecting transcripts.
+    use_lm : bool, optional
+        If True, run optional language-model rescoring in this call.
+    assume_yes : bool, optional
+        Skip download confirmation when ``use_lm`` fetches graphs.
+
+    Returns
+    -------
+    dict
+        Schema, per-dataset entries, and session bundles. Includes ``lm``
+        when ``use_lm`` is True.
+    """
     if use_lm:
         from acorn.lm.runtime import require_lm_runtime
 

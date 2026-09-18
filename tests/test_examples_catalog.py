@@ -294,7 +294,8 @@ def _assign_map(path: Path) -> dict:
 
 @_skip_without_notes
 def test_readme_table_covers_notes_except_fair():
-    readme = _README.read_text(encoding="utf-8")
+    from tests.test_cluster_flow_matrix import NOTES_TO_EXAMPLE
+
     for line in _NOTES.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line.startswith("python "):
@@ -303,7 +304,9 @@ def test_readme_table_covers_notes_except_fair():
         if cmd.endswith("fair.py"):
             continue
         stem = Path(cmd).name
-        assert stem in readme or stem.replace(".py", "") in readme
+        assert stem in NOTES_TO_EXAMPLE, stem
+        example, _recipe = NOTES_TO_EXAMPLE[stem]
+        assert (_REPO / "examples" / example).is_file()
 
 
 def test_hypers_vs_frozen_rows():
@@ -363,23 +366,27 @@ def test_newcomer_path_points_at_examples_catalog():
     root_readme = (_REPO / "README.md").read_text(encoding="utf-8")
     getting = (_REPO / "docs" / "getting_started.md").read_text(encoding="utf-8")
     assert _README.is_file()
-    training = root_readme.split("## Training from Python", 1)[1].split("## Extending", 1)[0]
+    before_training, rest = root_readme.split("## Training from Python", 1)
+    training = rest.split("## Extending", 1)[0]
+    assert "demo_nlp21_lm" in before_training
+    assert "mgd14" not in root_readme
+    assert "runai" not in root_readme
+    assert "macorn" not in root_readme
     assert "examples/README.md" in training
     assert "[Examples catalog]" in training
     assert 'recipe="offset36_gru"' in training
     assert "offset36_gru_advdec.py" in training
     next_section = getting.split("## Next", 1)[1]
-    assert "Examples catalog" in next_section
+    assert "start/index.md" in next_section
+    assert "mgd14" not in getting
     assert "Library-default" in getting
-    assert "mgd14" in getting
-    assert "Perich/Hippo notes scripts" in getting
     assert "demo_time_bin.py`](../examples/demo_time_bin.py) and" not in getting
 
 
 def test_eval_readme_is_helper_not_cluster_cli():
     text = _README.read_text(encoding="utf-8")
     assert "does not" in text.lower()
-    assert "reproduce cluster eval" in text
+    assert "reproduce cluster eval" not in text
     assert "TrainResult" in text
     assert "--help" in text
     assert "python examples/eval_perich.py --help" in text
@@ -392,9 +399,9 @@ def test_eval_readme_is_helper_not_cluster_cli():
         if not line.startswith("|"):
             continue
         cols = [c.strip() for c in line.strip("|").split("|")]
-        if len(cols) < 3:
+        if len(cols) < 2:
             continue
-        file_col, recipe_col = cols[1], cols[2]
+        file_col, recipe_col = cols[0], cols[1]
         if "eval_" in file_col:
             assert recipe_col == "helper", line
             assert recipe_col != "eval"

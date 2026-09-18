@@ -19,6 +19,13 @@ N_DECODER_BATCHES = 30000
 
 
 def set_seed(seed: int) -> None:
+    """Seed Python, NumPy, and Torch (including CUDA when available).
+
+    Parameters
+    ----------
+    seed : int
+        RNG seed forwarded to ``random``, ``numpy.random``, and ``torch``.
+    """
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -27,6 +34,14 @@ def set_seed(seed: int) -> None:
 
 
 class AdvConfig(BaseModel):
+    """Adversarial PGD settings for encoder contrastive training.
+
+    Nested on :class:`TrainConfig` and :class:`SequenceTrainConfig` as
+    ``adv``. Field ``description`` values are the source of truth for each
+    hyperparameter (including ``style`` values ``bin``, ``global``,
+    ``oneshot``, and ``cluster_pgd``).
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = Field(
@@ -60,6 +75,14 @@ class AdvConfig(BaseModel):
 
 
 class TrainConfig(BaseModel):
+    """Hyperparameters for time-bin (movement / EMG / position) training.
+
+    One label vector per neural bin. :func:`acorn.runners.dispatch.train_model`
+    runs a shared encoder, then per-session decoders. Defaults are the
+    library values, not example-script overlays. ``dataset_keys`` is
+    required; field descriptions document the rest.
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     dataset_keys: list[str] = Field(description="Time-bin dataset registry keys for this run.")

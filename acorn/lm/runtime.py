@@ -150,9 +150,35 @@ def rescore_export(
     session_key: str | None = None,
     host_ram_bytes: int | None = None,
 ) -> dict[str, Any]:
-    """Rescore a v1.1 export directory. Raises ``LmPrerequisiteError`` before work.
+    """Rescore a v1.1 export directory.
 
-    Returns the metrics payload. Does not write a persistent metrics file.
+    Raises :class:`~acorn.lm.errors.LmPrerequisiteError` before work if
+    Docker or RAM is missing. Returns the metrics payload. Does not write
+    a persistent metrics file.
+
+    Parameters
+    ----------
+    export_dir : str or pathlib.Path
+        Directory written by ``examples/save_run.py`` / sequence export.
+    assume_yes : bool, optional
+        Skip confirmation prompts (graphs still download).
+    session_key : str, optional
+        Restrict to one session in the manifest.
+    host_ram_bytes : int, optional
+        Override detected host RAM for the 90% cap check.
+
+    Returns
+    -------
+    dict
+        Metrics including ``ngram_wer`` and ``lm_wer``.
+
+    Raises
+    ------
+    LmPrerequisiteError
+        Docker missing or daemon down, speech without an NVIDIA Docker
+        runtime, or RAM below the preset after the host cap.
+    KeyError
+        If ``session_key`` is not in the manifest.
     """
     require_docker()
     export_dir = Path(export_dir)

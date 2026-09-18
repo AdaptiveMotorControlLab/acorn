@@ -15,6 +15,30 @@ from acorn.train.result import TrainResult
 
 @singledispatch
 def train_model(config: Any) -> TrainResult:
+    """Train an Acorn model from a config object.
+
+    Dispatches on the config class: :class:`~acorn.train.config.TrainConfig`
+    (and ``dict``) run the time-bin encoder-then-decoder path;
+    :class:`~acorn.train.sequence.config.SequenceTrainConfig` runs joint
+    CTC + InfoNCE. Family runners never import each other.
+
+    Parameters
+    ----------
+    config : TrainConfig or SequenceTrainConfig or dict
+        Training hyperparameters. A plain ``dict`` is treated as time-bin
+        ``TrainConfig`` kwargs.
+
+    Returns
+    -------
+    TrainResult
+        In-memory model, metrics, history, and optional plot/export
+        payloads. Core training does not write a run directory.
+
+    Raises
+    ------
+    TypeError
+        If ``config`` is not a registered type.
+    """
     registered = [c.__name__ for c in train_model.registry if c is not object]
     raise TypeError(f"Unrecognized config type {type(config)!r}. Registered: {registered}")
 

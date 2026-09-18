@@ -6,6 +6,9 @@ prompt before a large fetch unless `assume_yes=True` or `ACORN_DOWNLOAD_YES=1`.
 **Do not start several jobs that write the same dataset directory.** Download
 once per group, then train. Different groups may download in parallel.
 
+The committed key catalog (matched to live `list_datasets()` /
+`list_recipes()`) is [Datasets](guides/datasets/index.md).
+
 ## Groups
 
 | Group | Keys (examples) | Source | On disk under `$ACORN_DATA_DIR` |
@@ -13,7 +16,7 @@ once per group, then train. Different groups may download in parallel.
 | Perich reaching | `perich_c_co_1`, `perich_m_rt_3`, … | [DANDI 000688](https://dandiarchive.org/dandiset/000688) | `perich/{C-CO,C-RT,…}/*.nwb` |
 | Hippocampus | `hippo_achilles`, `hippo_buddy`, `hippo_cicero`, `hippo_gatsby` | Figshare joblib dumps | `hippo/{rat}.jl` |
 | Macaque motor | `jango`, `mihili_co`, `mihili_rt`, `pop` | Google Drive XDS / pickle archives | `Jango_ISO_2015_raw/`, `Mihili_CO_2014_raw/`, `Mihili_RT_2013_2014_raw/`, `Pop_PG_2021/` |
-| Brain-to-text | `nlp21`, `nlp10`, `speech24`, `speech45` | Dryad (see below) | `nlp21/`, `nlp10/`, `speech24/`, `speech45/` |
+| Brain-to-text | `nlp21`, `nlp10`, `speech24`, `speech45` | Dryad | `nlp21/`, `nlp10/`, `speech24/`, `speech45/` |
 
 Automatic path (library): `train_model(...)` with `assume_yes=True`, or any
 example script after `ACORN_DOWNLOAD_YES=1`.
@@ -49,7 +52,7 @@ listing's `size` and `digest`/`digestType` (sha-256 on current sequence
 archives). A mismatch deletes the file and raises.
 
 If those variables are missing, Acorn **raises** `DryadDownloadError` with this
-section’s URL rather than hanging on a prompt (GPU cluster jobs have no TTY).
+section’s URL rather than hanging on a prompt (non-interactive jobs have no TTY).
 
 ### Manual placement (no API account)
 
@@ -69,9 +72,11 @@ API overview: [datadryad.org/api](https://datadryad.org/api#?route=overview).
 
 - **DANDI (Perich):** no extra token. `dandi.download` verifies each NWB against
   the dandiset digest. One process should write `perich/` until `C-CO` (and
-  siblings) contain NWB files.
+  siblings) contain NWB files. How-to: [DANDI](guides/datasets/dandi.md).
 - **Figshare (hippo):** CEBRA's Figshare helper (`download_file_with_progress_bar`)
   with the same URLs and MD5s as `cebra.datasets.hippocampus`. One job should
-  write `hippo/`.
+  write `hippo/`. How-to: [Figshare](guides/datasets/figshare.md).
 - **Google Drive (macaque):** `gdown` via `DatasetLoader.prepare_dataset`. Drive
-  does not publish checksums.
+  does not publish checksums. How-to: [Google Drive](guides/datasets/drive.md).
+
+Next: [Datasets](guides/datasets/index.md)

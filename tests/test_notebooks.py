@@ -38,7 +38,7 @@ def test_train_notebook_two_paper_length_fits():
     assert "CEBRA.load" not in src
     assert _NEURAL_DECODER not in src
     assert _NOTEBOOK_ARGS not in src
-    assert "%pip install -e ." in src
+    assert 'run_line_magic("pip", "install -e .")' in src
     assert "pyproject.toml" in src
     assert _ANON_CLONE not in src
     assert _COLAB_BADGE not in src
@@ -47,7 +47,8 @@ def test_train_notebook_two_paper_length_fits():
 
 def test_lm_notebook_ngram_stub_and_precomputed_plot():
     src = _src(_LM)
-    assert "RUN_NGRAM = False" in src
+    assert "ACORN_NB_RUN_NGRAM" in src
+    assert "if RUN_NGRAM:" in src
     assert "rescore_export" in src
     assert "TFGPT2LMHeadModel" in src
     assert "Hugging Face" in src
@@ -62,7 +63,7 @@ def test_lm_notebook_ngram_stub_and_precomputed_plot():
     assert "demo_nlp21_lm.json" in src
     assert "demo_nlp21_lm.png" in src
     assert "20000" not in src
-    assert "%pip install -e ." in src
+    assert 'run_line_magic("pip", "install -e .")' in src
     assert "pyproject.toml" in src
     assert _ANON_CLONE not in src
     assert _COLAB_BADGE not in src

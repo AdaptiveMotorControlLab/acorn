@@ -45,7 +45,11 @@ CURSOR_LABEL_NAMES = [
 
 
 class DatasetSpec(BaseModel):
-    """All per-dataset knobs used by loading, training, and plot export."""
+    """Time-bin dataset record used by loading, training, and plot export.
+
+    ``dataset_group`` is ``perich``, ``hippo``, or ``macaque``. Field values
+    are the source of truth for paths, smoothing, and plot metadata.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -119,6 +123,23 @@ _GDRIVE_BY_XDS: dict[str, DatasetSpec] = {
 
 
 def get_dataset(key: str) -> DatasetSpec:
+    """Return the time-bin :class:`DatasetSpec` for ``key``.
+
+    Parameters
+    ----------
+    key : str
+        Registry key such as ``jango`` or ``perich_m_rt_3``.
+
+    Returns
+    -------
+    DatasetSpec
+        Frozen spec for that key.
+
+    Raises
+    ------
+    KeyError
+        If ``key`` is unknown, or is registered only for sequence training.
+    """
     if key in DATASET_REGISTRY:
         return DATASET_REGISTRY[key]
     from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
@@ -140,7 +161,26 @@ def get_dataset_by_xds_name(xds_name: str) -> DatasetSpec:
 def list_datasets(
     *, train_enabled_only: bool = True, label_format: LabelFormat | None = None
 ) -> list[str]:
-    """Sorted union of registered dataset keys (training-enabled by default)."""
+    """Sorted union of registered dataset keys.
+
+    Parameters
+    ----------
+    train_enabled_only : bool, optional
+        If True (default), omit time-bin keys with ``train_enabled=False``
+        and omit the in-memory sequence ``demo`` session.
+    label_format : {None, 'time_bin_aligned', 'sequence'}, optional
+        Restrict to one family. ``None`` returns the union.
+
+    Returns
+    -------
+    list of str
+        Sorted registry keys.
+
+    Raises
+    ------
+    ValueError
+        If ``label_format`` is not a known family.
+    """
     from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
 
     tba = list(DATASETS) if train_enabled_only else list(DATASET_REGISTRY)

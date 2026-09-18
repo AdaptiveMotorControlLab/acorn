@@ -22,7 +22,10 @@ DEFAULT_SEQUENCE_RECIPE = "offset36_ctc"
 
 
 class RecipeSpec(BaseModel):
-    """A registered encoder-container + per-session decoder + encoder trainer."""
+    """Registered time-bin encoder container, decoder, and encoder trainer.
+
+    Select with :class:`~acorn.train.config.TrainConfig` ``recipe``.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid", arbitrary_types_allowed=True)
 
@@ -100,6 +103,23 @@ SEQUENCE_RECIPE_REGISTRY: dict[str, SequenceRecipeSpec] = {}
 
 
 def register_recipe(spec: RecipeSpec) -> RecipeSpec:
+    """Register a time-bin recipe. Names must be unique.
+
+    Parameters
+    ----------
+    spec : RecipeSpec
+        Bundle to add to :data:`RECIPE_REGISTRY`.
+
+    Returns
+    -------
+    RecipeSpec
+        The same ``spec``.
+
+    Raises
+    ------
+    ValueError
+        If ``spec.name`` is already registered.
+    """
     if spec.name in RECIPE_REGISTRY:
         raise ValueError(f"Recipe {spec.name!r} is already registered.")
     RECIPE_REGISTRY[spec.name] = spec
@@ -107,6 +127,23 @@ def register_recipe(spec: RecipeSpec) -> RecipeSpec:
 
 
 def register_sequence_recipe(spec: SequenceRecipeSpec) -> SequenceRecipeSpec:
+    """Register a sequence recipe. Names must be unique.
+
+    Parameters
+    ----------
+    spec : SequenceRecipeSpec
+        Bundle to add to :data:`SEQUENCE_RECIPE_REGISTRY`.
+
+    Returns
+    -------
+    SequenceRecipeSpec
+        The same ``spec``.
+
+    Raises
+    ------
+    ValueError
+        If ``spec.name`` is already registered.
+    """
     if spec.name in SEQUENCE_RECIPE_REGISTRY:
         raise ValueError(f"Sequence recipe {spec.name!r} is already registered.")
     SEQUENCE_RECIPE_REGISTRY[spec.name] = spec
@@ -114,6 +151,23 @@ def register_sequence_recipe(spec: SequenceRecipeSpec) -> SequenceRecipeSpec:
 
 
 def get_recipe(name: str = DEFAULT_RECIPE) -> RecipeSpec:
+    """Return a time-bin :class:`RecipeSpec`.
+
+    Parameters
+    ----------
+    name : str, optional
+        Recipe name. Default ``offset36_gru``.
+
+    Returns
+    -------
+    RecipeSpec
+        Registered bundle.
+
+    Raises
+    ------
+    KeyError
+        If ``name`` is unknown or is registered only for sequence training.
+    """
     _register_builtin_recipes()
     if name in RECIPE_REGISTRY:
         return RECIPE_REGISTRY[name]
@@ -126,6 +180,23 @@ def get_recipe(name: str = DEFAULT_RECIPE) -> RecipeSpec:
 
 
 def get_sequence_recipe(name: str = DEFAULT_SEQUENCE_RECIPE) -> SequenceRecipeSpec:
+    """Return a sequence :class:`SequenceRecipeSpec`.
+
+    Parameters
+    ----------
+    name : str, optional
+        Recipe name. Default ``offset36_ctc``.
+
+    Returns
+    -------
+    SequenceRecipeSpec
+        Registered bundle.
+
+    Raises
+    ------
+    KeyError
+        If ``name`` is unknown or is registered only for time-bin training.
+    """
     _register_builtin_recipes()
     if name in SEQUENCE_RECIPE_REGISTRY:
         return SEQUENCE_RECIPE_REGISTRY[name]
@@ -140,6 +211,18 @@ def get_sequence_recipe(name: str = DEFAULT_SEQUENCE_RECIPE) -> SequenceRecipeSp
 
 
 def list_recipes(*, label_format: LabelFormat | None = None) -> list[str]:
+    """Sorted recipe names.
+
+    Parameters
+    ----------
+    label_format : {None, 'time_bin_aligned', 'sequence'}, optional
+        Restrict to one family. ``None`` returns the union.
+
+    Returns
+    -------
+    list of str
+        Sorted recipe names.
+    """
     _register_builtin_recipes()
     if label_format == "sequence":
         return sorted(SEQUENCE_RECIPE_REGISTRY)

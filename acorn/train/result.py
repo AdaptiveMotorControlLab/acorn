@@ -8,11 +8,12 @@ from typing import Any
 
 @dataclass
 class TrainResult:
-    """Live model plus RAM eval artifacts.
+    """Live model plus RAM eval artifacts returned by ``train_model``.
 
-    ``decoders`` holds fitted per-session decoder modules (time-bin). Sequence
-    runs leave it empty; CTC heads live on ``model``. ``plots`` holds plot
-    payloads and/or sequence export tensors — never paths to files core wrote.
+    ``decoders`` holds fitted per-session decoder modules (time-bin).
+    Sequence runs leave it empty; CTC heads live on ``model``. ``plots``
+    holds plot payloads and/or sequence export tensors — never paths to
+    files core wrote.
     """
 
     model: Any

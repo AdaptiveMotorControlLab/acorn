@@ -109,6 +109,35 @@ def evaluate_embedding_decoders(
     decoder_adv: str = "off",
     mlp_decoder: bool = False,
 ) -> dict:
+    """Fit per-session decoders on frozen embeddings and score R².
+
+    Parameters
+    ----------
+    model
+        Multi-session encoder container.
+    loader
+        Dataset loader used for extra days when present.
+    bundles : dict
+        Per-key arrays with ``train_x`` / ``train_y`` / ``test_x`` /
+        ``test_y`` and metadata.
+    device : torch.device
+        Torch device.
+    n_decoder_steps : int
+        Decoder training steps.
+    seed : int, optional
+        RNG seed for decoder fitting.
+    decoder_val_checkpoint : bool, optional
+        Early-stop each decoder on validation R².
+    decoder_cls, decoder_kwargs, ceb_out, window_size, decoder_adv, mlp_decoder
+        Probe constructor and eval knobs. ``decoder_adv`` is ``off``,
+        ``oneshot``, or ``pgd``.
+
+    Returns
+    -------
+    dict
+        Per-key metrics including ``r2_train``, ``r2_holdout``, and
+        optional other-day scores.
+    """
     metrics = {}
     for key, bundle in bundles.items():
         decoder = train_session_decoder(

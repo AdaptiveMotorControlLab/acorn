@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "acorn"
 version = "0.1.0"
-description = "Multi-session CEBRA encoder for monkey reach/EMG and sequence/B2T recordings."
+description = "Session-invariant embeddings for brain-computer interfaces: adversarial contrastive training, zero-shot days, lower language error, and higher motor R²."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -58,6 +58,13 @@ dev = [
     "ruff>=0.4",
     "pre-commit>=3.0",
     "mypy>=1.8",
+]
+docs = [
+    "sphinx>=7.0",
+    "myst-parser>=2.0",
+    "pydata-sphinx-theme>=0.15",
+    "sphinx-copybutton>=0.5",
+    "sphinxcontrib-mermaid>=0.9",
 ]
 
 [project.urls]

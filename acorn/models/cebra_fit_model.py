@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from acorn.models.multi_session import SessionDecoderView, SessionEncoderView
 
@@ -63,9 +64,31 @@ class CebraFitModel(nn.Module):
             out = out.squeeze(-1)
         return out
 
+    def _transform_keep_grad(self, x: torch.Tensor) -> torch.Tensor:
+        """Pad like sklearn ``CEBRA.transform``, then call ``model_`` without ``no_grad``.
+
+        sklearn ``transform`` always numpy-copies under ``torch.no_grad``, which
+        breaks eval-time L2 attacks (``l2_attack_eval``).
+        """
+        model = getattr(self.estimator, "model_", None)
+        if model is None:
+            raise RuntimeError("sklearn CEBRA estimator is not fitted.")
+        offset = self.get_offset()
+        if offset is None:
+            raise RuntimeError("sklearn CEBRA estimator has no offset_.")
+        # x: (T, neurons) -> (1, neurons, T), edge-pad time like np.pad mode="edge".
+        x_in = x.transpose(0, 1).unsqueeze(0)
+        x_in = F.pad(x_in, (int(offset.left), int(offset.right) - 1), mode="replicate")
+        out = model(x_in)
+        if out.dim() == 3:
+            out = out.squeeze(0).transpose(0, 1)
+        return out
+
     def transform(self, x: torch.Tensor, session_key: str) -> torch.Tensor:
         if self.estimator is None:
             raise RuntimeError("sklearn CEBRA estimator is not fitted.")
+        if isinstance(x, torch.Tensor) and x.requires_grad:
+            return self._transform_keep_grad(x)
         device = x.device if isinstance(x, torch.Tensor) else torch.device("cpu")
         arr = self._as_numpy(x)
         out = self.estimator.transform(arr)

@@ -46,6 +46,31 @@ def test_sklearn_cebra_tiny_cpu_fit_constructor():
     assert emb.shape[1] == 4
 
 
+def test_cebra_fit_transform_keeps_input_grad():
+    """Eval L2 attack needs a graph through sklearn CEBRA ``model_``."""
+    ensure_vendored_on_path()
+    from acorn.models.cebra_fit_model import CebraFitModel
+    from cebra import CEBRA
+
+    data = np.random.randn(64, 8).astype(np.float32)
+    estimator = CEBRA(**_tiny_cebra_kwargs())
+    estimator.fit(data)
+    wrapper = CebraFitModel(ceb_hidden=8, ceb_out=4)
+    wrapper.add_session("s", 8, n_labels=2)
+    wrapper.attach_estimator(estimator)
+    wrapper.eval()
+
+    detached = wrapper.transform(torch.as_tensor(data), "s")
+    np.testing.assert_allclose(detached.numpy(), estimator.transform(data), atol=1e-5)
+
+    x = torch.tensor(data, dtype=torch.float32, requires_grad=True)
+    emb = wrapper.transform(x, "s")
+    assert emb.requires_grad
+    grad = torch.autograd.grad(emb.sum(), x)[0]
+    assert torch.isfinite(grad).all()
+    assert float(grad.abs().sum()) > 0
+
+
 def test_sklearn_cebra_tiny_unlabeled_fit_omits_conditional():
     """Perich time-clean: constructor omits conditional and calls fit(data,)."""
     ensure_vendored_on_path()
