@@ -175,7 +175,11 @@ def evaluate_embedding_decoders(
                 if day_idx == TRAIN_DAY:
                     continue
                 _, day_x, _, day_y = load_day_split(
-                    loader, bundle["dataset_name"], day_idx, xds_smooth=bundle["xds_smooth"]
+                    loader,
+                    bundle["dataset_name"],
+                    day_idx,
+                    xds_smooth=bundle["xds_smooth"],
+                    zscore=bool(bundle.get("zscore", True)),
                 )
                 day_emb = encode_full_trajectory(model, key, day_x, device)
                 r2 = decoder.score(day_emb, day_y, device)

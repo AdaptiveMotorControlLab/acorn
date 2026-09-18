@@ -323,6 +323,7 @@ def test_notebooks_drop_private_loops_and_lab_tokens():
             assert snippet not in src, f"{path.name} contains {snippet}"
         for pattern in _BANNED_ANYWHERE:
             assert re.search(pattern, src) is None, f"{path.name} matched {pattern}"
+        assert "colab.research.google.com" not in src
 
 
 def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
@@ -389,6 +390,9 @@ def test_nb_lib_importable_without_gpu_or_data():
     assert (root / "pyproject.toml").is_file()
     text = (_NB_DIR / "nb_lib.py").read_text(encoding="utf-8")
     assert '"""' in text
+    assert "display(" in text
+    assert "from IPython.display import display as ipython_display" in text
+    assert 'display = list(manifest.get("plot_channel_display")' in text
 
 
 def test_perich_hippo_resume_uses_eval_helper():
@@ -438,11 +442,13 @@ def test_eval_scores_from_loaded_with_demo_eval(tmp_path):
     assert scores["clean"]["k"] == 0.8
 
 
-def test_plot_condition_bars_tolerates_missing_and_plots_three(tmp_path):
+def test_plot_condition_bars_tolerates_missing_and_plots_three(tmp_path, monkeypatch):
     pytest.importorskip("matplotlib")
     import matplotlib
 
     matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
     from examples.notebooks.nb_lib import (
         eval_scores_from_loaded,
         plot_condition_bars,
@@ -451,6 +457,14 @@ def test_plot_condition_bars_tolerates_missing_and_plots_three(tmp_path):
         try_load_run,
     )
 
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+
     bare = {
         "per_dataset": {
             "perich_m_rt_3": {"r2_holdout": 0.5, "r2_mean_other_days": 0.4},
@@ -458,26 +472,32 @@ def test_plot_condition_bars_tolerates_missing_and_plots_three(tmp_path):
     }
     (tmp_path / "metrics.json").write_text(json.dumps(bare), encoding="utf-8")
     clean_scores = eval_scores_from_loaded(try_load_run(tmp_path))
-    fig_clean = plot_session_condition_bars(clean_scores, title="clean only")
-    assert len(fig_clean.axes[0].containers) == 1
-    fig_clean_method = plot_condition_bars(
-        {"ACORN": scores_for_key(clean_scores, "perich_m_rt_3")},
-        title="clean method",
+    assert plot_session_condition_bars(clean_scores, title="clean only") is None
+    assert len(shown[-1].axes[0].containers) == 1
+    assert (
+        plot_condition_bars(
+            {"ACORN": scores_for_key(clean_scores, "perich_m_rt_3")},
+            title="clean method",
+        )
+        is None
     )
-    assert len(fig_clean_method.axes[0].containers) == 1
+    assert len(shown[-1].axes[0].containers) == 1
 
     full = {
         "clean": {"k": 0.8},
         "noise": {"k": 0.5},
         "adv": {"k": 0.2},
     }
-    fig_three = plot_session_condition_bars(full, title="three")
-    assert len(fig_three.axes[0].containers) == 3
-    fig_three_method = plot_condition_bars(
-        {"ACORN": {"clean": 0.8, "noise": 0.5, "adv": 0.2}},
-        title="three methods",
+    assert plot_session_condition_bars(full, title="three") is None
+    assert len(shown[-1].axes[0].containers) == 3
+    assert (
+        plot_condition_bars(
+            {"ACORN": {"clean": 0.8, "noise": 0.5, "adv": 0.2}},
+            title="three methods",
+        )
+        is None
     )
-    assert len(fig_three_method.axes[0].containers) == 3
+    assert len(shown[-1].axes[0].containers) == 3
 
 
 def test_mean_eval_by_perich_task_groups_paper_tasks():
@@ -545,6 +565,7 @@ def test_nb_lib_comparison_bars_with_dummy_metrics():
     matplotlib.use("Agg")
     from examples.notebooks.nb_lib import (
         plot_acorn_vs_no_adv,
+        plot_behavior_traces,
         plot_grouped_bars,
         plot_macaque_day_bars,
     )
@@ -555,10 +576,82 @@ def test_nb_lib_comparison_bars_with_dummy_metrics():
             "pop": {"r2_holdout": 0.2, "r2_mean_other_days": 0.1},
         }
     }
-    fig = plot_grouped_bars({"IW-J": {"Day-0": 0.4, "Day-K": 0.3}}, title="dummy")
-    assert fig is not None
-    assert plot_macaque_day_bars(metrics, title="dummy days") is not None
-    assert plot_acorn_vs_no_adv(metrics, None, title="dummy compare") is not None
+    assert plot_grouped_bars({"IW-J": {"Day-0": 0.4, "Day-K": 0.3}}, title="dummy") is None
+    assert plot_macaque_day_bars(metrics, title="dummy days") is None
+    assert plot_acorn_vs_no_adv(metrics, None, title="dummy compare") is None
+    assert plot_behavior_traces(None) is None
+    src = (_NB_DIR / "nb_lib.py").read_text(encoding="utf-8")
+    assert "display(" in src
+    assert "from IPython.display import display as ipython_display" in src
+    assert 'display = list(manifest.get("plot_channel_display")' in src
+
+
+def test_plot_grouped_bars_publishes_image_png_mime():
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("IPython")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from IPython.core.interactiveshell import InteractiveShell
+    from IPython.core.pylabtools import select_figure_formats
+    from IPython.utils.capture import capture_output
+
+    from examples.notebooks.nb_lib import plot_grouped_bars
+
+    shell = InteractiveShell.instance()
+    select_figure_formats(shell, {"png"})
+    with capture_output(display=True) as captured:
+        result = plot_grouped_bars({"IW-J": {"Day-0": 0.4, "Day-K": 0.3}}, title="mime")
+    assert result is None
+    mime_types = [
+        key
+        for output in captured.outputs
+        for key in (getattr(output, "data", None) or {})
+    ]
+    assert "image/png" in mime_types
+    png = next(
+        (output.data["image/png"] for output in captured.outputs if "image/png" in output.data),
+        "",
+    )
+    assert png
+
+
+def test_show_figure_falls_back_to_plt_show_without_ipython(monkeypatch):
+    pytest.importorskip("matplotlib")
+    import sys
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    monkeypatch.setitem(sys.modules, "IPython", None)
+    monkeypatch.setitem(sys.modules, "IPython.display", None)
+    shown: list[str] = []
+    monkeypatch.setattr(plt, "show", lambda *args, **kwargs: shown.append("show"))
+
+    from examples.notebooks.nb_lib import plot_grouped_bars
+
+    assert plot_grouped_bars({"A": {"x": 1.0}}, title="no-ipython") is None
+    assert shown == ["show"]
+    assert plt.get_fignums() == []
+
+
+def test_notebooks_have_no_figure_repr_only_outputs():
+    plot_call = re.compile(r"plot_[A-Za-z0-9_]+\(")
+    for path in sorted(_NB_DIR.glob("demo_*.ipynb")):
+        nb = _load(path)
+        src = _src(path)
+        if "plot_" in src:
+            assert plot_call.search(src), path.name
+        for cell in nb.get("cells") or []:
+            for out in cell.get("outputs") or []:
+                data = out.get("data") or {}
+                has_image = "image/png" in data or "image/svg+xml" in data
+                text = data.get("text/plain", "")
+                if isinstance(text, list):
+                    text = "".join(text)
+                assert has_image or "Figure size" not in str(text), path.name
 
 
 def test_old_nlp_paths_are_not_the_only_location():

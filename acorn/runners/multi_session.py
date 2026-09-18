@@ -51,6 +51,7 @@ def build_session_bundles(
     dataset_keys: list[str],
     assume_yes: bool = False,
     full_session: bool = False,
+    zscore: bool = True,
 ) -> dict:
     bundles = {}
     for key in dataset_keys:
@@ -64,6 +65,7 @@ def build_session_bundles(
                 dataset_name,
                 TRAIN_DAY,
                 xds_smooth=xds_smooth,
+                zscore=zscore,
                 assume_yes=assume_yes,
             )
             num_days = loader.get_dataset_num_days(dataset_name)
@@ -101,6 +103,7 @@ def build_session_bundles(
             "test_x": test_x,
             "test_y": test_y,
             "n_labels": train_y.shape[1],
+            "zscore": zscore if spec.dataset_group == "macaque" else True,
             **extra,
         }
     return bundles
@@ -127,11 +130,13 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
     assume_yes = bool(args.get("assume_yes", False))
     loader.assume_yes = assume_yes
+    zscore = bool(args.get("zscore", True))
     bundles = build_session_bundles(
         loader,
         dataset_keys,
         assume_yes=assume_yes,
         full_session=bool(args.get("full_session", False)),
+        zscore=zscore,
     )
 
     recipe_name = args.get("recipe", DEFAULT_RECIPE)
@@ -227,6 +232,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
                 window_size=window_size,
+                zscore=bool(bundle.get("zscore", True)),
             )
             print(f"Prepared plot data for {key}")
     else:

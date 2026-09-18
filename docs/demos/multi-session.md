@@ -4,7 +4,7 @@ One shared encoder, several registry keys. Time-bin Multi notebooks live on
 [Reaching](reaching.md), [Hippocampus](hippocampus.md), and
 [Macaque](macaque.md). This page is the sequence Multi walkthrough.
 
-## demo_sequence_multi.ipynb
+## [demo_sequence_multi.ipynb](/examples/notebooks/demo_sequence_multi.ipynb)
 
 What you get: one sequence model on NLP10, NLP21, Speech24, and Speech45.
 Greedy CER. Optional comparison without adversarial training.

@@ -1,7 +1,7 @@
 # Add a time-bin dataset
 
 Movement and EMG datasets (one label vector per neural bin) register in
-[`acorn/data/registry.py`](../../acorn/data/registry.py) via the group
+[`acorn/data/registry.py`](/acorn/data/registry.py) via the group
 modules under `acorn/data/groups/`. Handwriting or speech transcripts use
 [Add a sequence dataset](add-a-sequence-dataset.md).
 

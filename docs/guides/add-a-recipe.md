@@ -1,7 +1,7 @@
 # Add a recipe
 
 To add a new encoder/decoder/trainer bundle, register it in
-[`acorn/models/registry.py`](../../acorn/models/registry.py).
+[`acorn/models/registry.py`](/acorn/models/registry.py).
 
 A recipe bundles:
 
@@ -31,7 +31,7 @@ See [Add a sequence dataset](add-a-sequence-dataset.md).
 ## What you must implement
 
 Structural contracts live in
-[`acorn/models/interfaces.py`](../../acorn/models/interfaces.py):
+[`acorn/models/interfaces.py`](/acorn/models/interfaces.py):
 
 - **`EncoderModel`** — multi-session container used by the runner:
   `add_session`, `encode`, `encode_cebra_windows`, `transform`, `get_offset`,
@@ -41,9 +41,9 @@ Structural contracts live in
   `fit`, `score`, `forward`, plus `best_epoch_` / `best_val_r2_`.
 
 Decoder training-loop changes override `_train_window_step` on
-[`BaseGRUDecoder`](../../acorn/models/decoder_base.py).
+[`BaseGRUDecoder`](/acorn/models/decoder_base.py).
 Encoder optimizer / scheduler / grad-clip changes override hooks on
-[`EncoderTrainer`](../../acorn/train/encoder_trainer.py).
+[`EncoderTrainer`](/acorn/train/encoder_trainer.py).
 
 ## Worked example: `offset36_gru_advdec`
 
@@ -90,7 +90,7 @@ register_recipe(
 ```
 
 4. **Use it** — compose `TrainConfig` in Python. See
-   [`examples/offset36_gru_advdec.py`](../../examples/offset36_gru_advdec.py)
+   [`examples/offset36_gru_advdec.py`](/examples/offset36_gru_advdec.py)
    (`n_batch` / `n_decoder_batches` omitted so paper defaults apply):
 
 ```python

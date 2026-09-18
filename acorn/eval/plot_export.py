@@ -129,16 +129,17 @@ def export_plot_data(
     xds_smooth: bool,
     train_day: int = 0,
     window_size: int = 256,
+    zscore: bool = True,
 ) -> dict[str, Any]:
     """Build day-0 / day-k trial prediction payloads and a manifest dict."""
     cfg = PLOT_DEFAULTS[dataset_key]
     plot_type = cfg["plot_type"]
 
     train_trials_d0, test_trials_d0, *_ = load_day_trials(
-        loader, dataset_name, train_day, xds_smooth=xds_smooth
+        loader, dataset_name, train_day, xds_smooth=xds_smooth, zscore=zscore
     )
     train_trials_dk, test_trials_dk, *_ = load_day_trials(
-        loader, dataset_name, dayk_idx, xds_smooth=xds_smooth
+        loader, dataset_name, dayk_idx, xds_smooth=xds_smooth, zscore=zscore
     )
 
     # Stream-windowed inference matches evaluate_r2 holdout scoring. Per-trial

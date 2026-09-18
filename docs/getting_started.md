@@ -29,11 +29,11 @@ Why the two families exist: [Why ACORN exists](learn/why-acorn.md).
 
 Worked Jupyter demos: [Demos](demos/index.md). Instant language-model plot
 (no GPU):
-[`examples/notebooks/demo_nlp21_lm.ipynb`](../examples/notebooks/demo_nlp21_lm.ipynb).
+[`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
 Library-default Jango script (recipe `offset36_gru`):
-[`examples/demo_time_bin.py`](../examples/demo_time_bin.py).
+[`examples/demo_time_bin.py`](/examples/demo_time_bin.py).
 Macaque motor with recipe `offset36_gru_advdec`:
-[`examples/offset36_gru_advdec.py`](../examples/offset36_gru_advdec.py).
+[`examples/offset36_gru_advdec.py`](/examples/offset36_gru_advdec.py).
 
 ## Time-bin API (library defaults)
 

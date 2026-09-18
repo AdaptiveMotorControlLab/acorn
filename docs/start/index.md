@@ -20,11 +20,11 @@ pytest -q
 
 | Notebook | Time | Data | GPU |
 | --- | --- | --- | --- |
-| [demo_nlp21_lm.ipynb](../../examples/notebooks/demo_nlp21_lm.ipynb) | Seconds (saved plot) | Dryad NLP21 scores in the notebook | No |
-| [demo_perich_single.ipynb](../../examples/notebooks/demo_perich_single.ipynb) | Hours | DANDI reaching | Yes |
-| [demo_hippo_single.ipynb](../../examples/notebooks/demo_hippo_single.ipynb) | Hours | Figshare hippocampus | Yes |
-| [demo_macaque_iwj.ipynb](../../examples/notebooks/demo_macaque_iwj.ipynb) | Hours | Google Drive motor EMG | Yes |
-| [demo_nlp21.ipynb](../../examples/notebooks/demo_nlp21.ipynb) | Hours | Dryad handwriting (~3.6 GB) | Yes |
+| [demo_nlp21_lm.ipynb](/examples/notebooks/demo_nlp21_lm.ipynb) | Seconds (saved plot) | Dryad NLP21 scores in the notebook | No |
+| [demo_perich_single.ipynb](/examples/notebooks/demo_perich_single.ipynb) | Hours | DANDI reaching | Yes |
+| [demo_hippo_single.ipynb](/examples/notebooks/demo_hippo_single.ipynb) | Hours | Figshare hippocampus | Yes |
+| [demo_macaque_iwj.ipynb](/examples/notebooks/demo_macaque_iwj.ipynb) | Hours | Google Drive motor EMG | Yes |
+| [demo_nlp21.ipynb](/examples/notebooks/demo_nlp21.ipynb) | Hours | Dryad handwriting (~3.6 GB) | Yes |
 
 Listed trainings download public data and run to completion. The saved
 language-model plot does not train.

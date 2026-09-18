@@ -149,6 +149,10 @@ class TrainConfig(BaseModel):
         default=False,
         description="Skip download confirmation prompts (Drive / Dryad).",
     )
+    zscore: bool = Field(
+        default=True,
+        description="Z-score neuron spike rates per time bin.",
+    )
 
     @field_validator("device", mode="before")
     @classmethod
@@ -211,6 +215,7 @@ class TrainConfig(BaseModel):
             "mlp_decoder": self.mlp_decoder,
             "full_session": self.full_session,
             "assume_yes": self.assume_yes,
+            "zscore": self.zscore,
         }
 
 

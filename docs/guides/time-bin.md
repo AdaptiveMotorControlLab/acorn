@@ -25,7 +25,7 @@ cfg = TrainConfig(dataset_keys=["perich_m_rt_3"], recipe="offset36_cebra")
 
 Hippocampus uses `hippo_achilles` (and siblings). Macaque motor EMG in the
 paper IW-J sense uses `jango` with recipe `offset36_gru_advdec` in
-[`examples/offset36_gru_advdec.py`](../../examples/offset36_gru_advdec.py).
+[`examples/offset36_gru_advdec.py`](/examples/offset36_gru_advdec.py).
 
 ## Read the result
 

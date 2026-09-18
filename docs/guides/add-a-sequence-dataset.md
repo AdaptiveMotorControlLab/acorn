@@ -1,7 +1,7 @@
 # Add a sequence dataset
 
 To add a brain-to-text dataset (handwriting or speech transcripts), register
-it in [`acorn/data/sequence/registry.py`](../../acorn/data/sequence/registry.py).
+it in [`acorn/data/sequence/registry.py`](/acorn/data/sequence/registry.py).
 Movement and EMG datasets (one label per time bin) are registered separately —
 see [Add a time-bin dataset](add-a-time-bin-dataset.md).
 

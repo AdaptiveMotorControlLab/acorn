@@ -8,7 +8,7 @@ decoder can run zero-shot on unseen sessions: language error down, motor R² up.
 This repository is private until it is made public. Clone it with GitHub
 access.
 
-1. [See a result now](examples/notebooks/demo_nlp21_lm.ipynb) — saved NLP21
+1. [See a result now](/examples/notebooks/demo_nlp21_lm.ipynb) — saved NLP21
    language-model scores; seconds; no GPU.
 2. [Understand why ACORN exists](docs/learn/why-acorn.md) — BCI basics, session
    drift, and what the model does.

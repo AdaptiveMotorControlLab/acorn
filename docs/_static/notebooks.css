@@ -1,0 +1,22 @@
+div.cell {
+  margin: 1.25rem 0;
+}
+div.cell_input,
+div.cell_output {
+  overflow-x: auto;
+}
+div.cell_input {
+  border-left: 4px solid var(--pst-color-primary, #0a7d54);
+}
+.acorn-nb-hero img,
+p.acorn-nb-hero img {
+  max-width: 100%;
+  height: auto;
+}
+div.output.stderr {
+  max-height: 12rem;
+  overflow: auto;
+}
+.acorn-colab {
+  margin: 0 0 1rem;
+}

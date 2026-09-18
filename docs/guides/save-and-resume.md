@@ -2,7 +2,7 @@
 
 `train_model` returns a `TrainResult` in memory. The installed package does
 not write run directories. File output is
-[`examples/save_run.py`](../../examples/save_run.py).
+[`examples/save_run.py`](/examples/save_run.py).
 
 ## Write a run directory
 

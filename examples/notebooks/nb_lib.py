@@ -238,6 +238,28 @@ def _pyplot():
     return plt
 
 
+def _show_figure(fig) -> None:
+    """Embed ``fig`` as notebook image data, then close it.
+
+    ``plt.show()`` does not store PNG for a ``list[Figure]`` cell result.
+    IPython ``display(fig)`` writes ``image/png``; returning ``None`` avoids a
+    Figure-repr ``execute_result``. When IPython is missing, ``plt.show()``
+    still lets a PNG land on backends that capture it. Do not call both.
+    Import as ``ipython_display`` so EMG channel names can keep the local
+    name ``display``.
+    """
+    plt = _pyplot()
+    try:
+        from IPython.display import display as ipython_display
+    except ImportError:
+        ipython_display = None
+    if ipython_display is not None:
+        ipython_display(fig)
+    else:
+        plt.show()
+    plt.close(fig)
+
+
 def _finite(value: Any) -> bool:
     try:
         number = float(value)
@@ -279,8 +301,7 @@ def plot_grouped_bars(
     ax.legend()
     ax.axhline(0.0, color="black", linewidth=0.6)
     fig.tight_layout()
-    plt.show()
-    return fig
+    _show_figure(fig)
 
 
 def plot_condition_bars(
@@ -381,17 +402,18 @@ def plot_behavior_traces(plots: dict[str, Any] | None, *, title_prefix: str = ""
 
     if not plots:
         print("No behavior traces on this run (nothing to plot).")
-        return []
-    figs = []
+        return None
+    n = 0
     for key, payload in plots.items():
         if key == "export" or not isinstance(payload, dict):
             continue
         if "day0" not in payload and "manifest" not in payload:
             continue
-        figs.append(_plot_one_behavior(payload, paper_label(key), title_prefix, plt))
-    if not figs:
+        _plot_one_behavior(payload, paper_label(key), title_prefix, plt)
+        n += 1
+    if not n:
         print("No behavior traces on this run (nothing to plot).")
-    return figs
+    return None
 
 
 def _union_series(groups: dict[str, dict[str, float]]) -> list[str]:
@@ -489,8 +511,7 @@ def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: s
         ax.legend(fontsize=8, ncol=2)
     axes[-1].set_xlabel("time (s)")
     fig.tight_layout()
-    plt.show()
-    return fig
+    _show_figure(fig)
 
 
 def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading: str, plt):
@@ -528,5 +549,4 @@ def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading:
         ax.set_aspect("equal", adjustable="box")
     axes[0].set_ylabel("y")
     fig.tight_layout()
-    plt.show()
-    return fig
+    _show_figure(fig)

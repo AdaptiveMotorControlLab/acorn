@@ -17,7 +17,7 @@ Eval modules (`eval_*.py`) are helpers: import and call them with a
 Running `python examples/eval_*.py` does not train.
 
 Training scripts accept optional `--output-dir`, which writes via
-[`save_run.py`](../../examples/save_run.py).
+[`save_run.py`](/examples/save_run.py).
 
 ## Reaching (Perich)
 
