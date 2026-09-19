@@ -40,6 +40,8 @@ Training scripts accept optional `--output-dir`, which writes via
 | --- | --- |
 | `hippo_multi.py` | `offset36_gru` |
 | `hippo_multi_time.py` | `offset36_gru` |
+| `hippo_multi_nozscore.py` | `offset36_gru` |
+| `hippo_multi_time_nozscore.py` | `offset36_gru` |
 | `hippo_all.py` | `offset36_gru` |
 | `hippo_all_time.py` | `offset36_gru` |
 | `hippo_cebra.py` | `offset36_cebra` |

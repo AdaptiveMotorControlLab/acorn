@@ -193,7 +193,7 @@ def test_probe_decoder_adv_oneshot_halves_steps():
     assert dec.best_epoch_ == 2
 
 
-def test_probe_decoder_adv_pgd_uses_cluster_pgd():
+def test_probe_decoder_adv_pgd_halves_steps():
     from acorn.models.decoder_cluster_pgd import ClusterPgdMonkeyDecoder
 
     model = _FakeEncoderModel()
@@ -212,4 +212,4 @@ def test_probe_decoder_adv_pgd_uses_cluster_pgd():
         decoder_adv="pgd",
     )
     assert isinstance(dec, ClusterPgdMonkeyDecoder)
-    assert dec.best_epoch_ == 4
+    assert dec.best_epoch_ == 2

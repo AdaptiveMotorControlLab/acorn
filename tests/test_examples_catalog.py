@@ -63,6 +63,12 @@ FROZEN_HYPERS = {
     },
     "hippo_multi.py": {"recipe": "offset36_gru", "n_batch": 20000},
     "hippo_multi_time.py": {"recipe": "offset36_gru", "conditional": "time"},
+    "hippo_multi_nozscore.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
+    "hippo_multi_time_nozscore.py": {
+        "recipe": "offset36_gru",
+        "conditional": "time",
+        "zscore": False,
+    },
     "hippo_all.py": {"full_session": True},
     "hippo_all_time.py": {"full_session": True, "conditional": "time"},
     "hippo_cebra.py": {"mlp_decoder": True, "zscore": False, "enabled": False},

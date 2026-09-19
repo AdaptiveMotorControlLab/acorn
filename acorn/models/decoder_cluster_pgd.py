@@ -20,7 +20,7 @@ class ClusterPgdMonkeyDecoder(BaseGRUDecoder):
         self.adv_alpha = self.adv_eps * 2 / self.adv_steps
 
     def fit(self, train_x: torch.Tensor, train_y: torch.Tensor, seed: int = 42, **kwargs):
-        n_train_steps = kwargs.get("n_train_steps", self.n_train_steps)
+        n_train_steps = kwargs.get("n_train_steps", self.n_train_steps) // 2
         device = self.device or train_x.device
         self.to(device)
         _setup_seed(seed)
