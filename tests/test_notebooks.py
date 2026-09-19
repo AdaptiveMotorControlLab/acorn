@@ -32,7 +32,10 @@ def test_train_notebook_two_paper_length_fits():
     assert "output_dir" not in src
     assert "metrics.json" not in src
     assert "result_acorn" in src
-    assert "result_cebra" in src
+    assert "result_base" in src
+    assert "result_cebra" not in src
+    assert "nlp21_baseline" in src
+    assert "nlp21_cebra" not in src
     assert "save_run" in src
     assert "SAVE_DIR" in src
     assert "CEBRA.load" not in src

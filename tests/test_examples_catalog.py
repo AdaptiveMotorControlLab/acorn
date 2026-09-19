@@ -35,8 +35,21 @@ FROZEN_HYPERS = {
         "ceb_hidden": 64,
         "conditional": None,
     },
-    "perich_cebra.py": {"recipe": "offset36_cebra", "n_batch": 5000, "ceb_hidden": 512},
-    "perich_cebra_time.py": {"recipe": "offset36_cebra", "conditional": None},
+    "perich_cebra.py": {
+        "recipe": "offset36_cebra",
+        "n_batch": 5000,
+        "ceb_hidden": 512,
+        "mlp_decoder": True,
+        "zscore": False,
+        "enabled": False,
+    },
+    "perich_cebra_time.py": {
+        "recipe": "offset36_cebra",
+        "conditional": None,
+        "mlp_decoder": True,
+        "zscore": False,
+        "enabled": False,
+    },
     "perich_multi_oneshot.py": {
         "recipe": "offset36_gru",
         "style": "oneshot",
@@ -52,7 +65,7 @@ FROZEN_HYPERS = {
     "hippo_multi_time.py": {"recipe": "offset36_gru", "conditional": "time"},
     "hippo_all.py": {"full_session": True},
     "hippo_all_time.py": {"full_session": True, "conditional": "time"},
-    "hippo_cebra.py": {"mlp_decoder": True},
+    "hippo_cebra.py": {"mlp_decoder": True, "zscore": False, "enabled": False},
     "hippo_cebra_adv.py": {
         "recipe": "offset36_cebra",
         "decoder_adv": "pgd",
@@ -63,8 +76,19 @@ FROZEN_HYPERS = {
         "conditional": "time",
         "decoder_adv": "pgd",
     },
-    "hippo_cebra_time_mlp.py": {"ceb_hidden": 32, "conditional": "time"},
-    "hippo_embedding.py": {"recipe": "offset36_cebra", "mlp_decoder": True},
+    "hippo_cebra_time_mlp.py": {
+        "ceb_hidden": 32,
+        "conditional": "time",
+        "mlp_decoder": True,
+        "zscore": False,
+        "enabled": False,
+    },
+    "hippo_embedding.py": {
+        "recipe": "offset36_cebra",
+        "mlp_decoder": True,
+        "zscore": False,
+        "enabled": False,
+    },
     "macaque_n1_jango.py": {
         "recipe": "offset36_gru_advdec",
         "enc_lr": 0.02,
@@ -309,6 +333,22 @@ def test_readme_table_covers_notes_except_fair():
         assert (_REPO / "examples" / example).is_file()
 
 
+_CEBRA_NO_ADV = (
+    "perich_cebra.py",
+    "perich_cebra_time.py",
+    "hippo_cebra.py",
+    "hippo_cebra_time_mlp.py",
+    "hippo_embedding.py",
+)
+
+_ACORN_CEBRA_FAMILY = (
+    "perich_cebra_adv.py",
+    "perich_cebra_time_adv.py",
+    "hippo_cebra_adv.py",
+    "hippo_cebra_adv_time.py",
+)
+
+
 def test_hypers_vs_frozen_rows():
     for filename, expect in FROZEN_HYPERS.items():
         assigns = _assign_map(_REPO / "examples" / filename)
@@ -326,6 +366,22 @@ def test_hypers_vs_frozen_rows():
                 assert value in text
             else:
                 assert assigns.get(key, value) == value or key in text
+
+
+def test_cebra_no_adv_examples_mlp_zscore_off():
+    for filename in _CEBRA_NO_ADV:
+        assigns = _assign_map(_REPO / "examples" / filename)
+        assert assigns["mlp_decoder"] is True, filename
+        assert assigns["zscore"] is False, filename
+        assert assigns["enabled"] is False, filename
+
+
+def test_acorn_cebra_family_keeps_gru_and_adv():
+    for filename in _ACORN_CEBRA_FAMILY:
+        assigns = _assign_map(_REPO / "examples" / filename)
+        assert assigns.get("mlp_decoder") is not True, filename
+        assert assigns["enabled"] is True, filename
+        assert assigns.get("zscore") is not False, filename
 
 
 def test_frozen_hypers_covers_train_examples():

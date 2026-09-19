@@ -10,10 +10,13 @@ import numpy as np
 from acorn.data.splits import TRAIN_FRAC, load_day_trials
 from acorn.eval.plot_config import (
     BIN_SIZE,
+    EMG_SHOWCASE,
     PLOT_DEFAULTS,
+    RTM_TRIAL_INDICES,
     SHOWCASE_LEN,
     label_names_for_dataset,
     plot_channel_indices,
+    showcase_len_for,
 )
 from acorn.eval.windowed import collect_stream_trial_predictions
 
@@ -79,19 +82,7 @@ def _align_target_dirs_all_trials(
     return np.asarray(all_dirs[:n_trials], dtype=np.float64)
 
 
-def _pick_emg_showcase_trial(
-    actuals: list[np.ndarray], channel_indices: list[int]
-) -> tuple[int, int]:
-    best_score, best_trial, best_start = -1.0, 0, 0
-    for ti, actual in enumerate(actuals):
-        if actual.shape[0] < SHOWCASE_LEN:
-            continue
-        activity = np.sum(np.abs(actual[:, channel_indices]), axis=1)
-        for start in range(0, actual.shape[0] - SHOWCASE_LEN + 1, max(1, SHOWCASE_LEN // 4)):
-            score = float(np.sum(activity[start : start + SHOWCASE_LEN]))
-            if score > best_score:
-                best_score, best_trial, best_start = score, ti, start
-    return best_trial, best_start
+_RTM_DATASET_KEY = "mihili_rt"
 
 
 def _day_npz_payload(
@@ -102,6 +93,7 @@ def _day_npz_payload(
     target_dirs,
     showcase_trial_idx,
     showcase_start,
+    showcase_len: int = SHOWCASE_LEN,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "actual_trials": np.array(actuals, dtype=object),
@@ -114,7 +106,7 @@ def _day_npz_payload(
     if showcase_trial_idx is not None:
         payload["showcase_trial_idx"] = np.int32(showcase_trial_idx)
         payload["showcase_start"] = np.int32(showcase_start)
-        payload["showcase_len"] = np.int32(SHOWCASE_LEN)
+        payload["showcase_len"] = np.int32(showcase_len)
     return payload
 
 
@@ -185,20 +177,53 @@ def export_plot_data(
     )
 
     showcase_trial_idx = showcase_start = None
+    used_showcase_len = SHOWCASE_LEN
+    emg_sc = EMG_SHOWCASE.get(dataset_key) or {}
     if plot_type == "emg" and actuals_d0:
-        showcase_trial_idx, showcase_start = _pick_emg_showcase_trial(actuals_d0, ch_indices)
+        used_showcase_len = showcase_len_for(dataset_key)
+        if not any(np.asarray(trial).shape[0] >= used_showcase_len for trial in actuals_d0):
+            used_showcase_len = SHOWCASE_LEN
+        showcase_trial_idx, showcase_start = emg_sc.get("day0", (0, 0))
 
-    def _day_payload(actuals, preds, r2, r2_dim, dirs, all_a=None, all_p=None, all_d=None):
+    plot_idx_d0 = plot_idx_dk = None
+    if dataset_key == _RTM_DATASET_KEY:
+        plot_idx_d0 = list(RTM_TRIAL_INDICES["day0"])
+        plot_idx_dk = list(RTM_TRIAL_INDICES["dayk"])
+
+    def _day_payload(
+        actuals,
+        preds,
+        r2,
+        r2_dim,
+        dirs,
+        all_a=None,
+        all_p=None,
+        all_d=None,
+        plot_idx=None,
+        sc_trial=None,
+        sc_start=None,
+    ):
         payload = _day_npz_payload(
-            actuals, preds, r2, r2_dim, dirs, showcase_trial_idx, showcase_start
+            actuals,
+            preds,
+            r2,
+            r2_dim,
+            dirs,
+            sc_trial if sc_trial is not None else showcase_trial_idx,
+            sc_start if sc_start is not None else showcase_start,
+            showcase_len=used_showcase_len,
         )
         if all_a is not None:
             payload["all_actual_trials"] = np.array(all_a, dtype=object)
             payload["all_pred_trials"] = np.array(all_p, dtype=object)
             if all_d is not None:
                 payload["all_target_dirs"] = all_d.astype(np.float64)
+        if plot_idx is not None:
+            payload["plot_trial_indices"] = np.asarray(plot_idx, dtype=np.int32)
         return payload
 
+    day0_sc = emg_sc.get("day0") if plot_type == "emg" else None
+    dayk_sc = emg_sc.get("dayk") if plot_type == "emg" else None
     day0 = _day_payload(
         actuals_d0,
         preds_d0,
@@ -208,6 +233,9 @@ def export_plot_data(
         all_actuals_d0,
         all_preds_d0,
         all_dirs_d0,
+        plot_idx_d0,
+        None if day0_sc is None else day0_sc[0],
+        None if day0_sc is None else day0_sc[1],
     )
     dayk = _day_payload(
         actuals_dk,
@@ -218,6 +246,9 @@ def export_plot_data(
         all_actuals_dk,
         all_preds_dk,
         all_dirs_dk,
+        plot_idx_dk,
+        None if dayk_sc is None else dayk_sc[0],
+        None if dayk_sc is None else dayk_sc[1],
     )
 
     manifest = {
@@ -245,6 +276,6 @@ def export_plot_data(
         "r2_dayk_per_dim": r2_dim_dk.tolist() if r2_dim_dk.size else [],
         "example_trial_idx": showcase_trial_idx,
         "example_start_bin": showcase_start,
-        "showcase_len": SHOWCASE_LEN,
+        "showcase_len": used_showcase_len,
     }
     return {"manifest": manifest, "day0": day0, "dayk": dayk}

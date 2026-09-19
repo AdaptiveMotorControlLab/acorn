@@ -1,7 +1,7 @@
 """Perich sklearn CEBRA.fit time-only, clean encoder.
 
 # HYPERS recipe=offset36_cebra source=acorn_single_one_run_time_no_noise_time.py
-# (runai_perich_cebra_time.py) 512/64/4, fit(data,), omits conditional, batch 2048
+# (runai_perich_cebra_time.py) 512/64/4, mlp, fit(data,), omits conditional, batch 2048
 # training_mode=clean adv_alternate=False
 """
 
@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional=None,
         decoder_adv="off",
+        mlp_decoder=True,
+        zscore=False,
         adv=AdvConfig(enabled=False, eps=0.5, style="cluster_pgd"),
         device="auto",
         seed=args.seed,

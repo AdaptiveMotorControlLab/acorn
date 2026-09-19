@@ -20,7 +20,6 @@ _TRAINING = (
     "demo_macaque_multi.ipynb",
     "demo_macaque_multi_baseline.ipynb",
     "demo_macaque_iwj.ipynb",
-    "demo_macaque_iwj_baseline.ipynb",
     "demo_nlp21.ipynb",
     "demo_sequence_multi.ipynb",
 )
@@ -29,7 +28,6 @@ _MACAQUE = (
     "demo_macaque_multi.ipynb",
     "demo_macaque_multi_baseline.ipynb",
     "demo_macaque_iwj.ipynb",
-    "demo_macaque_iwj_baseline.ipynb",
 )
 
 _PRIVATE_SNIPPETS = (
@@ -96,6 +94,13 @@ def _src(path: Path) -> str:
     return "\n".join("".join(cell.get("source", [])) for cell in nb["cells"])
 
 
+def _code_src(path: Path) -> str:
+    nb = _load(path)
+    return "\n".join(
+        "".join(cell.get("source", [])) for cell in nb["cells"] if cell.get("cell_type") == "code"
+    )
+
+
 def _markdown(path: Path) -> str:
     nb = _load(path)
     parts = []
@@ -121,6 +126,31 @@ def _strip_magics(source: str) -> str:
     return "\n".join(lines)
 
 
+def _kw_constants(call: ast.Call) -> dict:
+    out = {}
+    for kw in call.keywords:
+        if kw.arg is None:
+            continue
+        if isinstance(kw.value, ast.Constant):
+            out[kw.arg] = kw.value.value
+        elif (
+            kw.arg == "adv"
+            and isinstance(kw.value, ast.Call)
+            and getattr(kw.value.func, "id", None) == "AdvConfig"
+        ):
+            out.update(_kw_constants(kw.value))
+    return out
+
+
+def _train_configs(src: str) -> list[dict]:
+    tree = ast.parse(_strip_magics(src))
+    return [
+        _kw_constants(node)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "TrainConfig"
+    ]
+
+
 def test_notebook_dir_index_lists_every_demo():
     readme = (_NB_DIR / "README.md").read_text(encoding="utf-8")
     names = [path.name for path in _notebooks()]
@@ -131,6 +161,8 @@ def test_notebook_dir_index_lists_every_demo():
         assert name in readme
     assert "demo_nlp21_lm.ipynb" in readme
     assert (_NB_DIR / "__init__.py").is_file()
+    assert "demo_macaque_iwj_baseline" not in readme
+    assert not (_NB_DIR / "demo_macaque_iwj_baseline.ipynb").exists()
 
 
 def test_notebooks_are_nbformat4_and_start_with_markdown():
@@ -161,7 +193,8 @@ def test_training_notebooks_use_public_train_api():
     for name in _TRAINING:
         src = _src(_NB_DIR / name)
         assert "from acorn import" in src, name
-        assert "train_model(" in src, name
+        assert "train_model" in src, name
+        assert "train_model(" in src or "train_quietly(" in src, name
         assert "TrainConfig" in src or "SequenceTrainConfig" in src, name
         assert "assume_yes=True" in src, name
 
@@ -187,6 +220,9 @@ def test_frozen_hypers_perich_single():
     assert "ceb_hidden=512" in src
     assert 'decoder_adv="pgd"' in src
     assert 'decoder_adv="off"' in src
+    assert "mlp_decoder=True" in src
+    assert "zscore=False" in src
+    assert "enabled=False" in src
     assert 'style="cluster_pgd"' in src
     assert "noise_std = 0.75" in src
     assert "attack_eps = 0.5" in src
@@ -207,6 +243,8 @@ def test_frozen_hypers_hippo_single():
     src = _src(_NB_DIR / "demo_hippo_single.ipynb")
     assert "hippo_achilles" in src
     assert "mlp_decoder=True" in src
+    assert "zscore=False" in src
+    assert "enabled=False" in src
     assert "n_batch=2500" in src
     assert "n_batch=5000" in src
     assert "offset=1" in src
@@ -269,26 +307,63 @@ def test_frozen_hypers_macaque():
                 assert paper in md, name
         if "baseline" in name:
             assert "CEBRA" not in md
+            assert "mlp_decoder=True" in src
+            assert "zscore=False" in src
+            assert "enabled=False" in src
 
 
 def test_macaque_adv_flags_and_baseline_is_not_cebra():
     adv_multi = _src(_NB_DIR / "demo_macaque_multi.ipynb")
     adv_iwj = _src(_NB_DIR / "demo_macaque_iwj.ipynb")
     base_multi = _src(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
-    base_iwj = _src(_NB_DIR / "demo_macaque_iwj_baseline.ipynb")
     assert "enabled=True" in adv_multi
     assert "enabled=True" in adv_iwj
     assert "COMPARE_BASELINE" in adv_multi
     assert "COMPARE_BASELINE" in adv_iwj
+    assert "mlp_decoder=True" in adv_multi
+    assert "mlp_decoder=True" in adv_iwj
+    assert "zscore=False" in adv_multi
+    assert "zscore=False" in adv_iwj
     assert "enabled=False" in base_multi
-    assert "enabled=False" in base_iwj
+    assert "AdvConfig(enabled=False" in adv_iwj
     assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
-    assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_iwj_baseline.ipynb")
+    assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_iwj.ipynb")
     assert '"mihili_co"' in adv_multi
     assert '"mihili_rt"' in adv_multi
     assert '"pop"' in adv_multi
     assert 'dataset_keys=["jango"]' in adv_iwj
-    assert 'dataset_keys=["jango"]' in base_iwj
+
+
+def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
+    dual = {
+        "demo_perich_single.ipynb",
+        "demo_hippo_single.ipynb",
+        "demo_macaque_iwj.ipynb",
+        "demo_macaque_multi.ipynb",
+    }
+    names = (
+        "demo_perich_single.ipynb",
+        "demo_hippo_single.ipynb",
+        "demo_macaque_iwj.ipynb",
+        "demo_macaque_multi.ipynb",
+        "demo_macaque_multi_baseline.ipynb",
+    )
+    for name in names:
+        configs = _train_configs(_code_src(_NB_DIR / name))
+        acorn = [cfg for cfg in configs if cfg.get("enabled") is True]
+        baseline = [cfg for cfg in configs if cfg.get("enabled") is False]
+        if name in dual:
+            assert acorn, name
+            assert baseline, name
+        else:
+            assert not acorn, name
+            assert baseline, name
+        for cfg in baseline:
+            assert cfg.get("mlp_decoder") is True, name
+            assert cfg.get("zscore") is False, name
+        for cfg in acorn:
+            assert cfg.get("mlp_decoder") is not True, name
+            assert cfg.get("zscore") is not False, name
 
 
 def test_comparison_helper_uses_two_metric_dicts():
@@ -364,6 +439,7 @@ def test_nb_lib_importable_without_gpu_or_data():
         macaque_day_scores,
         maybe_save_run,
         paper_label,
+        train_quietly,
         try_load_run,
     )
 
@@ -373,6 +449,7 @@ def test_nb_lib_importable_without_gpu_or_data():
     assert paper_label("pop") == "PG-P"
     assert try_load_run(None) is None
     maybe_save_run(None, None)
+    assert callable(train_quietly)
     metrics = {
         "per_dataset": {
             "jango": {"r2_holdout": 0.4, "r2_mean_other_days": 0.3},
@@ -405,6 +482,48 @@ def test_perich_hippo_resume_uses_eval_helper():
         src = _src(_NB_DIR / name)
         assert "eval_scores_from_loaded" in src, name
         assert '["metrics"]["demo_eval"]' not in src, name
+
+
+def test_train_quietly_hides_banner_and_prints_r2(capsys):
+    from examples.notebooks.nb_lib import train_quietly
+
+    class _Result:
+        metrics = {"r2_mean_holdout": 0.719, "r2_mean_overall_all_days": 0.473}
+
+    def _fake_train(config):
+        print("Multi-dataset: jango, mihili_co, mihili_rt, pop")
+        print(f"Total params : {config}")
+        return _Result()
+
+    result = train_quietly(_fake_train, "cfg")
+    assert result.metrics["r2_mean_holdout"] == 0.719
+    out = capsys.readouterr().out
+    assert "Multi-dataset:" not in out
+    assert "Total params" not in out
+    assert "Mean holdout R^2 across datasets: 0.719" in out
+    assert "Mean overall R^2 (all days)      : 0.473" in out
+
+
+def test_macaque_multi_notebooks_use_train_quietly():
+    for name in ("demo_macaque_multi.ipynb", "demo_macaque_multi_baseline.ipynb"):
+        src = _src(_NB_DIR / name)
+        assert "train_quietly(" in src, name
+        assert "train_model," in src, name
+        nb = _load(_NB_DIR / name)
+        for cell in nb["cells"]:
+            cell_src = "".join(cell.get("source") or [])
+            if "train_quietly(" not in cell_src:
+                continue
+            for out in cell.get("outputs") or []:
+                if out.get("output_type") != "stream":
+                    continue
+                text = out.get("text", "")
+                if isinstance(text, list):
+                    text = "".join(text)
+                assert "Multi-dataset:" not in text, name
+                assert "Total params" not in text, name
+                assert "/data/" not in text, name
+                assert "Mean holdout R^2" in text, name
 
 
 def test_eval_scores_from_loaded_without_demo_eval(tmp_path, capsys):
@@ -532,7 +651,7 @@ def test_newcomer_voice_defines_terms_and_script_examples():
     assert "R²" in hippo_md
     assert "encoder" in hippo_md.lower()
     assert "session" in hippo_md.lower()
-    iwj_md = _markdown(_NB_DIR / "demo_macaque_iwj_baseline.ipynb")
+    iwj_md = _markdown(_NB_DIR / "demo_macaque_iwj.ipynb")
     assert "overlay" not in iwj_md.lower()
     assert "Day-0" in iwj_md
     assert "Day-K" in iwj_md
@@ -586,6 +705,85 @@ def test_nb_lib_comparison_bars_with_dummy_metrics():
     assert 'display = list(manifest.get("plot_channel_display")' in src
 
 
+def test_rtm_reach_plot_uses_capped_holdout_trials(monkeypatch):
+    pytest.importorskip("matplotlib")
+    import matplotlib
+    import numpy as np
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from acorn.eval.plot_config import COM_N_SHOW
+    from examples.notebooks.nb_lib import plot_behavior_traces
+
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+
+    rng = np.random.default_rng(0)
+    holdout = [rng.normal(size=(12, 2)) for _ in range(10)]
+    holdout_pred = [a + 4.0 for a in holdout]
+    holdout_pred[3] = holdout[3].copy()
+    holdout_pred[7] = holdout[7].copy()
+    all_actual = holdout + holdout
+    all_pred = holdout_pred + holdout_pred
+
+    def _day(*, indices=None, include_all=True):
+        day = {
+            "actual_trials": np.array(holdout, dtype=object),
+            "pred_trials": np.array(holdout_pred, dtype=object),
+        }
+        if include_all:
+            day["all_actual_trials"] = np.array(all_actual, dtype=object)
+            day["all_pred_trials"] = np.array(all_pred, dtype=object)
+        if indices is not None:
+            day["plot_trial_indices"] = np.asarray(indices, dtype=np.int32)
+        return day
+
+    rtm = {
+        "manifest": {
+            "dataset_key": "mihili_rt",
+            "plot_type": "rt_reach",
+            "pos_dims": [0, 1],
+        },
+        "day0": _day(indices=[3, 7, 0, 1, 2]),
+        "dayk": _day(indices=[3, 7, 0, 1, 2]),
+    }
+    assert plot_behavior_traces({"mihili_rt": rtm}) is None
+    assert len(shown[-1].axes[0].lines) == 10
+
+    rtm_fallback = {
+        "manifest": {
+            "dataset_key": "mihili_rt",
+            "plot_type": "rt_reach",
+            "pos_dims": [0, 1],
+        },
+        "day0": _day(),
+        "dayk": _day(),
+    }
+    assert plot_behavior_traces({"mihili_rt": rtm_fallback}) is None
+    from acorn.eval.plot_config import RTM_TRIAL_INDICES
+
+    n_ok = sum(1 for i in RTM_TRIAL_INDICES["day0"] if 0 <= i < len(holdout))
+    assert len(shown[-1].axes[0].lines) == 2 * n_ok
+
+    com = {
+        "manifest": {
+            "dataset_key": "mihili_co",
+            "plot_type": "co_reach",
+            "pos_dims": [0, 1],
+        },
+        "day0": _day(),
+        "dayk": _day(),
+    }
+    assert plot_behavior_traces({"mihili_co": com}) is None
+    assert len(shown[-1].axes[0].lines) == 2 * min(COM_N_SHOW, len(all_actual))
+
+
 def test_plot_grouped_bars_publishes_image_png_mime():
     pytest.importorskip("matplotlib")
     pytest.importorskip("IPython")
@@ -604,9 +802,7 @@ def test_plot_grouped_bars_publishes_image_png_mime():
         result = plot_grouped_bars({"IW-J": {"Day-0": 0.4, "Day-K": 0.3}}, title="mime")
     assert result is None
     mime_types = [
-        key
-        for output in captured.outputs
-        for key in (getattr(output, "data", None) or {})
+        key for output in captured.outputs for key in (getattr(output, "data", None) or {})
     ]
     assert "image/png" in mime_types
     png = next(

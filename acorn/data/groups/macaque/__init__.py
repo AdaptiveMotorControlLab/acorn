@@ -69,8 +69,8 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         panel="B",
         title="Power grasp",
         label_names=tuple(POP_LABEL_NAMES),
-        plot_channels=("4DI", "EPM"),
-        plot_channel_display=("4DI", "EPM"),
+        plot_channels=("EPM",),
+        plot_channel_display=("EPM",),
         dayk_override=8,
     ),
     # Downloadable but not in the default training suite (kept for DatasetLoader parity).

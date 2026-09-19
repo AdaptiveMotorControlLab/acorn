@@ -7,10 +7,14 @@ names, and matplotlib bar/trajectory plots.
 
 from __future__ import annotations
 
+import io
 import json
 import os
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 PAPER_NAMES = {
     "jango": "IW-J",
@@ -22,6 +26,7 @@ PAPER_NAMES = {
 DAY0_LABEL = "Day-0"
 DAYK_LABEL = "Day-K"
 NO_ADV_LABEL = "without adversarial training"
+REACH_N_SHOW = 8
 
 
 def paper_label(key: str) -> str:
@@ -74,6 +79,25 @@ def maybe_save_run(result: Any, save_dir: str | Path | None) -> None:
     save_run(result, save_dir)
 
 
+# TODO refactor the code not to have any prints in the first place.
+def train_quietly(train_fn, config):
+    """Call ``train_fn(config)`` with stdout hidden, then print mean R².
+
+    Notebooks use this so Sphinx HTML does not store the ``train_model``
+    banner and step logs. Metrics, plots, and training math are unchanged.
+    """
+    with redirect_stdout(io.StringIO()):
+        result = train_fn(config)
+    metrics = getattr(result, "metrics", None) or {}
+    holdout = metrics.get("r2_mean_holdout")
+    overall = metrics.get("r2_mean_overall_all_days")
+    if holdout is not None:
+        print(f"Mean holdout R^2 across datasets: {float(holdout):.3f}")
+    if overall is not None:
+        print(f"Mean overall R^2 (all days)      : {float(overall):.3f}")
+    return result
+
+
 def per_dataset_rows(metrics: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Per-session metric dicts from a ``TrainResult.metrics`` payload."""
     nested = metrics.get("per_dataset")
@@ -96,7 +120,7 @@ def macaque_day_scores(metrics: dict[str, Any]) -> dict[str, dict[str, float]]:
 
 
 def load_eval_xy(
-    dataset_keys: list[str], *, assume_yes: bool = True
+        dataset_keys: list[str], *, assume_yes: bool = True
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Holdout neural bins and labels for the public noise/attack helpers."""
     import torch
@@ -123,12 +147,12 @@ def load_eval_xy(
 
 
 def score_clean_noise_adv(
-    result: Any,
-    x_by_key: dict[str, Any],
-    y_by_key: dict[str, Any],
-    *,
-    noise_std: float,
-    attack_eps: float,
+        result: Any,
+        x_by_key: dict[str, Any],
+        y_by_key: dict[str, Any],
+        *,
+        noise_std: float,
+        attack_eps: float,
 ) -> dict[str, dict[str, float]]:
     """Clean holdout R² plus Gaussian-noise and 10-step L2-attack R²."""
     from examples.eval_adv import score_result_adv
@@ -200,7 +224,7 @@ def mean_condition_scores(eval_scores: dict[str, dict[str, float]]) -> dict[str,
 
 
 def mean_eval_by_perich_task(
-    eval_scores: dict[str, dict[str, float]],
+        eval_scores: dict[str, dict[str, float]],
 ) -> dict[str, dict[str, float]]:
     """Average session scores into paper tasks (C-CO, C-RT, …)."""
     from collections import defaultdict
@@ -269,16 +293,14 @@ def _finite(value: Any) -> bool:
 
 
 def plot_grouped_bars(
-    groups: dict[str, dict[str, float]],
-    *,
-    title: str,
-    ylabel: str = "R²",
-    group_order: list[str] | None = None,
-    series_order: list[str] | None = None,
+        groups: dict[str, dict[str, float]],
+        *,
+        title: str,
+        ylabel: str = "R²",
+        group_order: list[str] | None = None,
+        series_order: list[str] | None = None,
 ):
     """Grouped matplotlib bars. ``groups`` maps an x-tick to series → height."""
-    import numpy as np
-
     plt = _pyplot()
 
     ticks = group_order or list(groups)
@@ -305,10 +327,10 @@ def plot_grouped_bars(
 
 
 def plot_condition_bars(
-    methods: dict[str, dict[str, float]],
-    *,
-    title: str,
-    conditions: tuple[str, ...] = _CONDITION_ORDER,
+        methods: dict[str, dict[str, float]],
+        *,
+        title: str,
+        conditions: tuple[str, ...] = _CONDITION_ORDER,
 ):
     """One group per method; skip missing noise/attack (plot clean only)."""
     present = [
@@ -332,10 +354,10 @@ def plot_condition_bars(
 
 
 def plot_session_condition_bars(
-    eval_scores: dict[str, dict[str, float]],
-    *,
-    title: str,
-    label_fn=None,
+        eval_scores: dict[str, dict[str, float]],
+        *,
+        title: str,
+        label_fn=None,
 ):
     """One group per session; skip missing noise/attack (plot clean only)."""
     rename = label_fn or (lambda key: str(key))
@@ -372,10 +394,10 @@ def plot_macaque_day_bars(metrics: dict[str, Any], *, title: str):
 
 
 def plot_acorn_vs_no_adv(
-    metrics_acorn: dict[str, Any],
-    metrics_other: dict[str, Any] | None,
-    *,
-    title: str,
+        metrics_acorn: dict[str, Any],
+        metrics_other: dict[str, Any] | None,
+        *,
+        title: str,
 ):
     """Grouped ACORN vs without-adversarial bars for Day-0 and Day-K.
 
@@ -438,15 +460,11 @@ def _load_plot_payload(plot_dir: Path) -> dict[str, Any]:
 
 
 def _npz_mapping(path: Path) -> dict[str, Any]:
-    import numpy as np
-
     loaded = np.load(path, allow_pickle=True)
     return {name: loaded[name] for name in loaded.files}
 
 
 def _trial_list(day: dict[str, Any], field: str) -> list[Any]:
-    import numpy as np
-
     raw = day.get(field)
     if raw is None:
         return []
@@ -469,15 +487,13 @@ def _plot_one_behavior(payload: dict[str, Any], name: str, title_prefix: str, pl
 
 
 def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: str, plt):
-    import numpy as np
-
     channels = list(manifest.get("plot_channel_indices") or [0])
     display = list(manifest.get("plot_channel_display") or [str(i) for i in channels])
     showcase_len = int(manifest.get("showcase_len") or 40)
     fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
     for ax, tag, subtitle in (
-        (axes[0], "day0", DAY0_LABEL),
-        (axes[1], "dayk", DAYK_LABEL),
+            (axes[0], "day0", DAY0_LABEL),
+            (axes[1], "dayk", DAYK_LABEL),
     ):
         day = payload.get(tag) or {}
         actuals = _trial_list(day, "actual_trials")
@@ -507,32 +523,77 @@ def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: s
                     linestyle="--",
                 )
         ax.set_ylabel("EMG")
-        ax.set_title(f"{heading} — {subtitle} (2 s showcase)")
+        bin_size = float(manifest.get("bin_size") or 0.05)
+        sec = int(manifest.get("showcase_len") or 40) * bin_size
+        ax.set_title(f"{heading} — {subtitle} ({sec:g} s showcase)")
         ax.legend(fontsize=8, ncol=2)
     axes[-1].set_xlabel("time (s)")
     fig.tight_layout()
     _show_figure(fig)
 
 
+def _target_dir_array(day: dict[str, Any], using_all: bool):
+    raw = day.get("all_target_dirs") if using_all else day.get("target_dirs")
+    if raw is None:
+        return None
+    arr = np.asarray(raw, dtype=float).reshape(-1)
+    return arr if arr.size else None
+
+
+def _rtm_plot_indices(day: dict[str, Any], actuals: list[Any], tag: str):
+    from acorn.eval.plot_config import RTM_TRIAL_INDICES
+
+    raw = day.get("plot_trial_indices")
+    if raw is None:
+        raw = RTM_TRIAL_INDICES.get(tag, ())
+    indices = [int(i) for i in np.asarray(raw).reshape(-1).tolist()]
+    return [i for i in indices if 0 <= i < len(actuals)]
+
+
 def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading: str, plt):
-    import numpy as np
+    from acorn.eval.plot_config import COM_N_SHOW
 
     dims = list(manifest.get("pos_dims") or [0, 1])
+    dataset_key = str(manifest.get("dataset_key") or "")
+    is_com = dataset_key == "mihili_co"
+    is_rtm = dataset_key == "mihili_rt"
+    cmap = plt.get_cmap("hsv")
     fig, axes = plt.subplots(1, 2, figsize=(8, 4), sharex=True, sharey=True)
     for ax, tag, subtitle in (
-        (axes[0], "day0", DAY0_LABEL),
-        (axes[1], "dayk", DAYK_LABEL),
+            (axes[0], "day0", DAY0_LABEL),
+            (axes[1], "dayk", DAYK_LABEL),
     ):
         day = payload.get(tag) or {}
-        actuals = _trial_list(day, "all_actual_trials") or _trial_list(day, "actual_trials")
-        preds = _trial_list(day, "all_pred_trials") or _trial_list(day, "pred_trials")
-        n_show = min(8, len(actuals))
-        for i in range(n_show):
+        using_all = day.get("all_actual_trials") is not None
+        if is_rtm:
+            actuals = _trial_list(day, "actual_trials") or _trial_list(day, "all_actual_trials")
+            preds = _trial_list(day, "pred_trials") or _trial_list(day, "all_pred_trials")
+            show_idx = _rtm_plot_indices(day, actuals, tag)
+        else:
+            actuals = _trial_list(day, "all_actual_trials") or _trial_list(day, "actual_trials")
+            preds = _trial_list(day, "all_pred_trials") or _trial_list(day, "pred_trials")
+            cap = COM_N_SHOW if is_com else REACH_N_SHOW
+            show_idx = list(range(min(cap, len(actuals))))
+        dirs = _target_dir_array(day, using_all) if is_com else None
+        n_show = len(show_idx)
+        for i in show_idx:
             actual = np.asarray(actuals[i])
             if actual.ndim != 2 or actual.shape[1] <= max(dims):
                 continue
+            if is_com:
+                if dirs is not None and i < dirs.size and np.isfinite(dirs[i]):
+                    color = cmap((float(dirs[i]) % 360.0) / 360.0)
+                else:
+                    color = cmap(i / max(n_show, 1))
+                actual_color, pred_color = color, color
+            else:
+                actual_color, pred_color = "black", "tab:blue"
             ax.plot(
-                actual[:, dims[0]], actual[:, dims[1]], color="black", alpha=0.35, linewidth=0.8
+                actual[:, dims[0]],
+                actual[:, dims[1]],
+                color=actual_color,
+                alpha=0.35,
+                linewidth=0.8,
             )
             if i < len(preds):
                 pred = np.asarray(preds[i])
@@ -540,7 +601,7 @@ def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading:
                     ax.plot(
                         pred[:, dims[0]],
                         pred[:, dims[1]],
-                        color="tab:blue",
+                        color=pred_color,
                         alpha=0.6,
                         linewidth=0.8,
                     )

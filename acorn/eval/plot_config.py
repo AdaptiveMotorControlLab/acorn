@@ -21,6 +21,11 @@ __all__ = [
     "label_names_for_dataset",
     "plot_channel_indices",
     "resolve_channel_indices",
+    "showcase_len_for",
+    "showcase_step_for",
+    "RTM_TRIAL_INDICES",
+    "COM_N_SHOW",
+    "EMG_SHOWCASE",
 ]
 
 PLOT_DEFAULTS = {}
@@ -49,6 +54,28 @@ FIGURE2_DAY_K = {
 BIN_SIZE = 0.05
 SHOWCASE_SEC = 2.0
 SHOWCASE_LEN = int(SHOWCASE_SEC / BIN_SIZE)
+SHOWCASE_SEC_BY_DATASET = {"pop": 2.5}
+
+RTM_TRIAL_INDICES = {
+    "day0": (21, 10, 12, 26, 22),
+    "dayk": (3, 20, 5, 26, 25),
+}
+COM_N_SHOW = 48
+EMG_SHOWCASE = {
+    "pop": {"day0": (2, 12), "dayk": (5, 7)},
+    "jango": {"day0": (3, 0), "dayk": (3, 0)},
+}
+
+
+def showcase_len_for(dataset_key: str) -> int:
+    seconds = SHOWCASE_SEC_BY_DATASET.get(dataset_key, SHOWCASE_SEC)
+    return int(round(seconds / BIN_SIZE))
+
+
+def showcase_step_for(dataset_key: str) -> int | None:
+    if dataset_key in SHOWCASE_SEC_BY_DATASET:
+        return 1
+    return None
 
 
 def figure2_dayk_index(dataset_key: str, num_days: int) -> int:

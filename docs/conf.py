@@ -116,7 +116,6 @@ _DEMO_NOTEBOOKS = (
     "demo_hippo_single",
     "demo_hippo_multi",
     "demo_macaque_iwj",
-    "demo_macaque_iwj_baseline",
     "demo_macaque_multi",
     "demo_macaque_multi_baseline",
     "demo_nlp21",

@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> None:
         conditional="time",
         decoder_adv="off",
         mlp_decoder=True,
+        zscore=False,
         adv=AdvConfig(enabled=False, eps=0.5, style="cluster_pgd"),
         device="auto",
         seed=args.seed,

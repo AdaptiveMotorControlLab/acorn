@@ -35,8 +35,7 @@ Notebooks in this folder: `demo_perich_single.ipynb`,
 `demo_perich_multi.ipynb`, `demo_hippo_single.ipynb`,
 `demo_hippo_multi.ipynb`, `demo_macaque_multi.ipynb`,
 `demo_macaque_multi_baseline.ipynb`, `demo_macaque_iwj.ipynb`,
-`demo_macaque_iwj_baseline.ipynb`, `demo_nlp21.ipynb`,
-`demo_sequence_multi.ipynb`, `demo_nlp21_lm.ipynb`.
+`demo_nlp21.ipynb`, `demo_sequence_multi.ipynb`, `demo_nlp21_lm.ipynb`.
 
 Script examples (same hyperparameters, no Jupyter) stay in the
 [examples catalog](../README.md).

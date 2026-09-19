@@ -1,7 +1,7 @@
 """Perich sklearn CEBRA.fit, behavior-guided, clean encoder.
 
 # HYPERS recipe=offset36_cebra source=acorn_single_one_run_time.py (runai_perich_cebra.py)
-# Adam 3e-4 wd 0, 512/64/4, 5000, GRU, batch 2048, fit(data, labels)
+# Adam 3e-4 wd 0, 512/64/4, 5000, mlp, batch 2048, fit(data, labels)
 # training_mode=clean adv_alternate=False
 """
 
@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional="time_delta",
         decoder_adv="off",
+        mlp_decoder=True,
+        zscore=False,
         adv=AdvConfig(enabled=False, eps=0.5, style="cluster_pgd"),
         device="auto",
         seed=args.seed,

@@ -12,7 +12,6 @@ train.
 | [demo_hippo_single.ipynb](/examples/notebooks/demo_hippo_single.ipynb) | Hours (2,500 and 5,000 steps) | Figshare | Yes |
 | [demo_hippo_multi.ipynb](/examples/notebooks/demo_hippo_multi.ipynb) | Hours (20,000 steps) | Figshare | Yes |
 | [demo_macaque_iwj.ipynb](/examples/notebooks/demo_macaque_iwj.ipynb) | Hours (30,000 steps) | Google Drive | Yes |
-| [demo_macaque_iwj_baseline.ipynb](/examples/notebooks/demo_macaque_iwj_baseline.ipynb) | Hours (30,000 steps) | Google Drive | Yes |
 | [demo_macaque_multi.ipynb](/examples/notebooks/demo_macaque_multi.ipynb) | Hours (30,000 steps) | Google Drive | Yes |
 | [demo_macaque_multi_baseline.ipynb](/examples/notebooks/demo_macaque_multi_baseline.ipynb) | Hours (30,000 steps) | Google Drive | Yes |
 | [demo_nlp21.ipynb](/examples/notebooks/demo_nlp21.ipynb) | Many hours (two 20,000-step trainings) | Dryad (~3.6 GB) | Yes |

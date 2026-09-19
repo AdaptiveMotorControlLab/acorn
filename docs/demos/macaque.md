@@ -10,12 +10,6 @@ traces. Optional comparison without adversarial training.
 
 Time, data, GPU: hours; 30,000 steps; Google Drive; GPU required.
 
-## [demo_macaque_iwj_baseline.ipynb](/examples/notebooks/demo_macaque_iwj_baseline.ipynb)
-
-What you get: IW-J without adversarial training.
-
-Time, data, GPU: hours; 30,000 steps; Google Drive; GPU required.
-
 ## [demo_macaque_multi.ipynb](/examples/notebooks/demo_macaque_multi.ipynb)
 
 What you get: one encoder on IW-J, CO-M, RT-M, and PG-P. Day-0 vs Day-K R²

@@ -98,6 +98,26 @@ def test_every_train_dataset_round_trips_plot_and_flags():
             assert spec.plot_type not in {"emg", "co_reach", "rt_reach"}
 
 
+def test_pop_plot_channels_single_emg():
+    spec = DATASET_REGISTRY["pop"]
+    assert spec.plot_channels == ("EPM",)
+    assert spec.plot_channel_display == ("EPM",)
+    indices, display = plot_channel_indices("pop", len(spec.label_names))
+    assert indices == [spec.label_names.index("EPM")]
+    assert display == ["EPM"]
+    jango = DATASET_REGISTRY["jango"]
+    assert jango.plot_channels == ("EMG_EDCr", "EMG_FCR")
+    assert len(jango.plot_channels) == 2
+    from acorn.eval.plot_config import SHOWCASE_LEN, showcase_len_for, showcase_step_for
+
+    assert showcase_len_for("jango") == SHOWCASE_LEN
+    assert showcase_len_for("pop") == 50
+    assert showcase_len_for("mihili_co") == SHOWCASE_LEN
+    assert showcase_len_for("mihili_rt") == SHOWCASE_LEN
+    assert showcase_step_for("pop") == 1
+    assert showcase_step_for("jango") is None
+
+
 def test_loader_views_cover_all_registry_xds_names():
     urls = loader_dataset_urls()
     types = loader_file_types()

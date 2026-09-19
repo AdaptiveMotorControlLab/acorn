@@ -34,15 +34,15 @@ def _as_float_tensor(value) -> torch.Tensor:
     return torch.from_numpy(np.asarray(value)).float()
 
 
-def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False) -> dict:
+def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False, zscore: bool = True) -> dict:
     if spec.dataset_group == "perich":
         from acorn.data.groups.perich.load import load_perich_session
 
-        return load_perich_session(spec, assume_yes=assume_yes)
+        return load_perich_session(spec, assume_yes=assume_yes, zscore=zscore)
     if spec.dataset_group == "hippo":
         from acorn.data.groups.hippo.load import load_hippo_session
 
-        return load_hippo_session(spec, assume_yes=assume_yes)
+        return load_hippo_session(spec, assume_yes=assume_yes, zscore=zscore)
     raise ValueError(f"No group loader for dataset_group={spec.dataset_group!r}")
 
 
@@ -70,7 +70,7 @@ def build_session_bundles(
             )
             num_days = loader.get_dataset_num_days(dataset_name)
         else:
-            loaded = _load_group_arrays(spec, assume_yes=assume_yes)
+            loaded = _load_group_arrays(spec, assume_yes=assume_yes, zscore=zscore)
             if spec.dataset_group == "hippo" and full_session:
                 from acorn.data.groups.hippo.load import hippo_all_from_full
 
@@ -103,7 +103,7 @@ def build_session_bundles(
             "test_x": test_x,
             "test_y": test_y,
             "n_labels": train_y.shape[1],
-            "zscore": zscore if spec.dataset_group == "macaque" else True,
+            "zscore": zscore,
             **extra,
         }
     return bundles

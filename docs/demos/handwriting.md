@@ -14,8 +14,7 @@ LM (Docker, ~64 GiB RAM).
 
 ## [demo_nlp21.ipynb](/examples/notebooks/demo_nlp21.ipynb)
 
-What you get: brain-to-text handwriting (CTC). ACORN vs a no-adversarial
-comparison labeled CEBRA in that demo.
+What you get: brain-to-text handwriting (CTC). ACORN, then the CEBRA model.
 
 Time, data, GPU: many hours; two 20,000-step trainings; Dryad (~3.6 GB);
 GPU required.

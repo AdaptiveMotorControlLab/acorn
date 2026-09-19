@@ -71,7 +71,6 @@ _DEMO_NOTEBOOKS = (
     "demo_hippo_single",
     "demo_hippo_multi",
     "demo_macaque_iwj",
-    "demo_macaque_iwj_baseline",
     "demo_macaque_multi",
     "demo_macaque_multi_baseline",
     "demo_nlp21",
@@ -96,6 +95,7 @@ def test_demo_markdown_keeps_github_notebook_paths():
     catalog = (_REPO / "docs" / "demos" / "index.md").read_text(encoding="utf-8")
     for name in _DEMO_NOTEBOOKS:
         assert f"](/examples/notebooks/{name}.ipynb)" in catalog, name
+    assert "demo_macaque_iwj_baseline" not in catalog
     for path in pages:
         text = path.read_text(encoding="utf-8")
         if "demo_" not in text:
@@ -104,6 +104,7 @@ def test_demo_markdown_keeps_github_notebook_paths():
         assert "](notebooks/demo_" not in text
         assert "../examples/notebooks/" not in text
         assert "](/demo_" not in text
+        assert "demo_macaque_iwj_baseline" not in text
 
 
 def test_docs_conf_renders_notebooks_offline_colab_opt_in():
@@ -119,6 +120,7 @@ def test_docs_conf_renders_notebooks_offline_colab_opt_in():
     assert '"image/png"' in text
     assert '("html", "text/plain", 0)' not in text
     assert "('html', 'text/plain', 0)" not in text
+    assert "demo_macaque_iwj_baseline" not in text
 
 
 def _conf_sanitize():
