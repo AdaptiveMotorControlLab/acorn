@@ -7,12 +7,15 @@ import numpy as np
 from acorn.data.sequence.loaders import load_sequence_session
 from acorn.eval.sequence.ctc_probe import evaluate_sequence_sessions
 from acorn.eval.sequence.export import export_all_sessions
+from acorn.log import get_logger
 from acorn.models.registry import get_sequence_recipe
 from acorn.train.config import set_seed
 from acorn.train.result import TrainResult
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.constants import DATA_DIR
 from acorn.utils.device import activate_torch_device, resolve_device
+
+logger = get_logger(__name__)
 
 
 def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
@@ -46,13 +49,13 @@ def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
         model.add_task_head(session.task_key, session.num_classes)
 
     model.to(device)
-    print(f"Sequence datasets: {', '.join(config.dataset_keys)}")
-    print(f"Device           : {device}")
-    print(f"Data dir         : {DATA_DIR}")
-    print(f"Recipe           : {spec.display_name} ({config.recipe})")
-    print(f"nBatch           : {config.n_batch}  batchSize={config.batch_size}")
-    print(f"enc_lr           : {config.enc_lr}")
-    print(f"Total params     : {sum(p.numel() for p in model.parameters()):,}")
+    logger.info("Sequence datasets: %s", ", ".join(config.dataset_keys))
+    logger.info("Device           : %s", device)
+    logger.info("Data dir         : %s", DATA_DIR)
+    logger.info("Recipe           : %s (%s)", spec.display_name, config.recipe)
+    logger.info("nBatch           : %s  batchSize=%s", config.n_batch, config.batch_size)
+    logger.info("enc_lr           : %s", config.enc_lr)
+    logger.info("Total params     : %s", f"{sum(p.numel() for p in model.parameters()):,}")
 
     trainer = spec.trainer_cls(model, sessions, device, config)
     train_metrics = trainer.run()

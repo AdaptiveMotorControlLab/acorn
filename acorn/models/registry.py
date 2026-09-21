@@ -14,10 +14,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from acorn.log import get_logger
 from acorn.models.label_format import LabelFormat
 from acorn.models.multi_session import MultiSessionModel
 
 DEFAULT_RECIPE = "offset36_gru"
+logger = get_logger(__name__)
 DEFAULT_SEQUENCE_RECIPE = "offset36_ctc"
 
 
@@ -245,7 +247,7 @@ def _register_offset36_gru() -> None:
         from acorn.models.decoder import MonkeyDecoder
         from acorn.train.encoder_trainer import EncoderTrainer
     except ModuleNotFoundError as exc:
-        print(f"[recipe] skipped {DEFAULT_RECIPE!r}: {exc}")
+        logger.debug("[recipe] skipped %r: %s", DEFAULT_RECIPE, exc)
         return
     register_recipe(
         RecipeSpec(
@@ -265,7 +267,7 @@ def _register_offset36_gru_advdec() -> None:
         from acorn.models.decoder_adversarial import AdversarialMonkeyDecoder
         from acorn.train.encoder_trainer_advdec import AdvDecEncoderTrainer
     except ModuleNotFoundError as exc:
-        print(f"[recipe] skipped 'offset36_gru_advdec': {exc}")
+        logger.debug("[recipe] skipped 'offset36_gru_advdec': %s", exc)
         return
     register_recipe(
         RecipeSpec(
@@ -287,7 +289,7 @@ def _register_offset36_cebra() -> None:
         from acorn.models.decoder import MonkeyDecoder
         from acorn.train.cebra_fit import CebraFitTrainer
     except ModuleNotFoundError as exc:
-        print(f"[recipe] skipped 'offset36_cebra': {exc}")
+        logger.debug("[recipe] skipped 'offset36_cebra': %s", exc)
         return
     register_recipe(
         RecipeSpec(
@@ -307,7 +309,7 @@ def _register_offset36_ctc() -> None:
         from acorn.models.sequence.multi_task_model import SequenceMultiTaskModel
         from acorn.train.sequence.ctc_trainer import CtcTrainer
     except ModuleNotFoundError as exc:
-        print(f"[recipe] skipped {DEFAULT_SEQUENCE_RECIPE!r}: {exc}")
+        logger.debug("[recipe] skipped %r: %s", DEFAULT_SEQUENCE_RECIPE, exc)
         return
     register_sequence_recipe(
         SequenceRecipeSpec(

@@ -11,6 +11,7 @@ from tqdm import trange
 
 from acorn.data.sequence.collate import TrialDataset, collate_fn
 from acorn.eval.sequence.ctc_probe import evaluate_split
+from acorn.log import get_logger
 from acorn.train.sequence.adversarial_ctc import l2_adv_ctc
 from acorn.train.sequence.get_batch import get_batch
 from acorn.utils.amp import amp_ctx
@@ -22,6 +23,7 @@ LR_END = 0.002
 WEIGHT_DECAY = 1e-5
 ADAM_EPS = 0.1
 GRAD_CLIP_NORM = 5.0
+logger = get_logger(__name__)
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
@@ -198,7 +200,13 @@ class CtcTrainer:
                         blank=session.blank_index,
                     )
                     last_cers[key] = result["cer"]
-                    print(f"[ctc {step:5d}/{n_batches}] {key} cer={result['cer']:.4f}")
+                    logger.info(
+                        "[ctc %5d/%s] %s cer=%.4f",
+                        step,
+                        n_batches,
+                        key,
+                        result["cer"],
+                    )
                 mean_cer = sum(last_cers.values()) / max(len(last_cers), 1)
                 if mean_cer < best_cer:
                     best_cer = mean_cer

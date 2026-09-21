@@ -35,6 +35,10 @@ def test_public_exports():
     assert "register_sequence_recipe" in acorn.__all__
     assert "set_seed" in acorn.__all__
     assert hasattr(acorn, "set_seed")
+    assert "get_logger" in acorn.__all__
+    assert "set_verbosity" in acorn.__all__
+    assert hasattr(acorn, "get_logger")
+    assert hasattr(acorn, "set_verbosity")
     assert "get_sequence_dataset" in acorn.__all__
     assert "SequenceDatasetSpec" in acorn.__all__
     assert "SEQUENCE_DATASET_REGISTRY" in acorn.__all__

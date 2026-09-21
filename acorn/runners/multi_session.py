@@ -13,6 +13,7 @@ from acorn.data.splits import load_day_split
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
 from acorn.eval.plot_config import figure2_dayk_index
 from acorn.eval.plot_export import export_plot_data
+from acorn.log import get_logger
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
 from acorn.train.result import TrainResult
@@ -21,6 +22,7 @@ from acorn.utils.device import activate_torch_device, resolve_device
 
 TRAIN_DAY = 0
 _SKIP_PLOT_GROUPS = frozenset({"perich", "hippo"})
+logger = get_logger(__name__)
 
 
 def skip_plot_export(spec: DatasetSpec) -> bool:
@@ -156,20 +158,24 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
 
     adv_on = args.get("adv", True)
     amp_s = "bfloat16" if device.type == "cuda" else "off"
-    print(f"Multi-dataset: {', '.join(dataset_keys)}")
-    print(f"Device       : {device}")
-    print(f"Data dir     : {DATA_DIR}")
-    print(f"Recipe       : {recipe_spec.display_name} ({recipe_name})")
-    print("Encoder      : CEBRA time_delta contrastive")
-    print("Decoder      : per-session decoder on frozen embeddings")
-    print(
-        f"nBatch       : {args['nBatch']} enc  /  {args.get('n_decoder_batches', args['nBatch'])} dec"
+    logger.info("Multi-dataset: %s", ", ".join(dataset_keys))
+    logger.info("Device       : %s", device)
+    logger.info("Data dir     : %s", DATA_DIR)
+    logger.info("Recipe       : %s (%s)", recipe_spec.display_name, recipe_name)
+    logger.info("Encoder      : CEBRA time_delta contrastive")
+    logger.info("Decoder      : per-session decoder on frozen embeddings")
+    logger.info(
+        "nBatch       : %s enc  /  %s dec",
+        args["nBatch"],
+        args.get("n_decoder_batches", args["nBatch"]),
     )
-    print(f"GRU mode     : windowed ({window_size} bins)")
-    print(
-        f"batchSize    : {args.get('batchSize', 256)}  |  time_offset: {args.get('time_offset', 4)}"
+    logger.info("GRU mode     : windowed (%s bins)", window_size)
+    logger.info(
+        "batchSize    : %s  |  time_offset: %s",
+        args.get("batchSize", 256),
+        args.get("time_offset", 4),
     )
-    print(f"enc_lr       : {args.get('enc_lr', 3e-5)}")
+    logger.info("enc_lr       : %s", args.get("enc_lr", 3e-5))
     if adv_on:
         style = args.get("adv_style", "bin")
         alpha = args.get("adv_alpha")
@@ -180,23 +186,26 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
             if eps_mode == "min_dist_half"
             else f"{args.get('adv_eps', AdvConfig().eps)}"
         )
-        print(f"Adv          : l2 {style} eps={eps_s} alpha={alpha_s}  |  AMP: {amp_s}\n")
+        logger.info(
+            "Adv          : l2 %s eps=%s alpha=%s  |  AMP: %s", style, eps_s, alpha_s, amp_s
+        )
     else:
-        print(f"Adv          : off  |  AMP: {amp_s}\n")
-    print(f"Total params : {sum(p.numel() for p in model.parameters()):,}\n")
+        logger.info("Adv          : off  |  AMP: %s", amp_s)
+    logger.info("Total params : %s", f"{sum(p.numel() for p in model.parameters()):,}")
 
     trainer = recipe_spec.trainer_cls(model, bundles, device, args)
     enc_val_metrics = trainer.run()
-    print(
-        f"Encoder val checkpoint: step={enc_val_metrics['encoder_best_step']}, "
-        f"val_loss={enc_val_metrics['encoder_best_val_loss']:.4f}"
-        if enc_val_metrics.get("encoder_val_checkpoint")
-        else "Encoder val checkpoint: off"
-    )
-    print()
+    if enc_val_metrics.get("encoder_val_checkpoint"):
+        logger.info(
+            "Encoder val checkpoint: step=%s, val_loss=%.4f",
+            enc_val_metrics["encoder_best_step"],
+            enc_val_metrics["encoder_best_val_loss"],
+        )
+    else:
+        logger.info("Encoder val checkpoint: off")
     model.eval()
 
-    print(f"\n{'=' * 3} Evaluation {'=' * 3}")
+    logger.info("%s Evaluation %s", "=" * 3, "=" * 3)
     per_dataset = evaluate_embedding_decoders(
         model,
         loader,
@@ -234,9 +243,9 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 window_size=window_size,
                 zscore=bool(bundle.get("zscore", True)),
             )
-            print(f"Prepared plot data for {key}")
+            logger.info("Prepared plot data for %s", key)
     else:
-        print("Skipping plot export (SKIP_PLOTS=1)")
+        logger.info("Skipping plot export (SKIP_PLOTS=1)")
 
     holdout_scores = [m["r2_holdout"] for m in per_dataset.values()]
     metrics = {
@@ -273,8 +282,8 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
             np.mean([m.get("r2_overall_all_days", float("nan")) for m in per_dataset.values()])
         ),
     }
-    print(f"Mean holdout R^2 across datasets: {metrics['r2_mean_holdout']:.3f}")
-    print(f"Mean overall R^2 (all days)      : {metrics['r2_mean_overall_all_days']:.3f}")
+    logger.info("Mean holdout R^2 across datasets: %.3f", metrics["r2_mean_holdout"])
+    logger.info("Mean overall R^2 (all days)      : %.3f", metrics["r2_mean_overall_all_days"])
     history = list(enc_val_metrics.get("history") or [])
     return TrainResult(
         model=model,

@@ -194,7 +194,8 @@ def test_training_notebooks_use_public_train_api():
         src = _src(_NB_DIR / name)
         assert "from acorn import" in src, name
         assert "train_model" in src, name
-        assert "train_model(" in src or "train_quietly(" in src, name
+        assert "train_model(" in src, name
+        assert "train_quietly" not in src, name
         assert "TrainConfig" in src or "SequenceTrainConfig" in src, name
         assert "assume_yes=True" in src, name
 
@@ -439,7 +440,6 @@ def test_nb_lib_importable_without_gpu_or_data():
         macaque_day_scores,
         maybe_save_run,
         paper_label,
-        train_quietly,
         try_load_run,
     )
 
@@ -449,7 +449,6 @@ def test_nb_lib_importable_without_gpu_or_data():
     assert paper_label("pop") == "PG-P"
     assert try_load_run(None) is None
     maybe_save_run(None, None)
-    assert callable(train_quietly)
     metrics = {
         "per_dataset": {
             "jango": {"r2_holdout": 0.4, "r2_mean_other_days": 0.3},
@@ -482,48 +481,6 @@ def test_perich_hippo_resume_uses_eval_helper():
         src = _src(_NB_DIR / name)
         assert "eval_scores_from_loaded" in src, name
         assert '["metrics"]["demo_eval"]' not in src, name
-
-
-def test_train_quietly_hides_banner_and_prints_r2(capsys):
-    from examples.notebooks.nb_lib import train_quietly
-
-    class _Result:
-        metrics = {"r2_mean_holdout": 0.719, "r2_mean_overall_all_days": 0.473}
-
-    def _fake_train(config):
-        print("Multi-dataset: jango, mihili_co, mihili_rt, pop")
-        print(f"Total params : {config}")
-        return _Result()
-
-    result = train_quietly(_fake_train, "cfg")
-    assert result.metrics["r2_mean_holdout"] == 0.719
-    out = capsys.readouterr().out
-    assert "Multi-dataset:" not in out
-    assert "Total params" not in out
-    assert "Mean holdout R^2 across datasets: 0.719" in out
-    assert "Mean overall R^2 (all days)      : 0.473" in out
-
-
-def test_macaque_multi_notebooks_use_train_quietly():
-    for name in ("demo_macaque_multi.ipynb", "demo_macaque_multi_baseline.ipynb"):
-        src = _src(_NB_DIR / name)
-        assert "train_quietly(" in src, name
-        assert "train_model," in src, name
-        nb = _load(_NB_DIR / name)
-        for cell in nb["cells"]:
-            cell_src = "".join(cell.get("source") or [])
-            if "train_quietly(" not in cell_src:
-                continue
-            for out in cell.get("outputs") or []:
-                if out.get("output_type") != "stream":
-                    continue
-                text = out.get("text", "")
-                if isinstance(text, list):
-                    text = "".join(text)
-                assert "Multi-dataset:" not in text, name
-                assert "Total params" not in text, name
-                assert "/data/" not in text, name
-                assert "Mean holdout R^2" in text, name
 
 
 def test_eval_scores_from_loaded_without_demo_eval(tmp_path, capsys):

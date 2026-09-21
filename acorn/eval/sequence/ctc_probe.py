@@ -6,7 +6,10 @@ import torch
 from torch.utils.data import DataLoader
 
 from acorn.data.sequence.collate import SequenceSplit, TrialDataset, collate_fn
+from acorn.log import get_logger
 from acorn.utils.amp import amp_ctx
+
+logger = get_logger(__name__)
 
 
 def greedy_decode(
@@ -141,6 +144,6 @@ def evaluate_sequence_sessions(
             "n_trials": int(result["n_trials"]),
             "split": "final" if use_final else "periodic",
         }
-        print(f"--- {key} ({session.task_key}) ---")
-        print(f"  CER = {result['cer']:.4f}  CTC = {result['ctc_loss']:.4f}")
+        logger.info("--- %s (%s) ---", key, session.task_key)
+        logger.info("  CER = %.4f  CTC = %.4f", result["cer"], result["ctc_loss"])
     return metrics

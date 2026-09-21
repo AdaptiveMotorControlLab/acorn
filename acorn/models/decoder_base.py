@@ -15,9 +15,11 @@ import torch.nn as nn
 from sklearn.metrics import r2_score
 from torch import optim
 
+from acorn.log import get_logger
 from acorn.utils.validation import MIN_EPOCHS, PATIENCE, VAL_FRAC, split_time_aware
 
 DEC_WINDOW_SIZE = 256
+logger = get_logger(__name__)
 DEC_BATCH_SIZE = 32
 DEC_LR = 1e-3
 DEC_L2_DECAY = 1e-5
@@ -138,9 +140,10 @@ class BaseGRUDecoder(nn.Module):
         device = self.device or train_x.device
         self.to(device)
         if self.verbose:
-            print(
-                f"Fitting MonkeyDecoder on embeddings {tuple(train_x.shape)} "
-                f"-> labels {tuple(train_y.shape)}"
+            logger.info(
+                "Fitting MonkeyDecoder on embeddings %s -> labels %s",
+                tuple(train_x.shape),
+                tuple(train_y.shape),
             )
         _setup_seed(seed)
         train_x = train_x.to(device).float()
@@ -173,9 +176,11 @@ class BaseGRUDecoder(nn.Module):
                     bad += 1
                 if bad >= self.patience:
                     if self.verbose:
-                        print(
-                            f"[EarlyStop] epoch={epoch + 1}, best_epoch={best_epoch}, "
-                            f"best_r2={best_r2:.3f}"
+                        logger.info(
+                            "[EarlyStop] epoch=%s, best_epoch=%s, best_r2=%.3f",
+                            epoch + 1,
+                            best_epoch,
+                            best_r2,
                         )
                     break
 
@@ -183,8 +188,10 @@ class BaseGRUDecoder(nn.Module):
             best_epoch = 1
 
         if self.verbose:
-            print(
-                f"[Retrain] best_epoch={best_epoch}, val_r2={best_r2:.3f} → retraining on full data"
+            logger.info(
+                "[Retrain] best_epoch=%s, val_r2=%.3f → retraining on full data",
+                best_epoch,
+                best_r2,
             )
 
         # Phase 2: reset to initial weights, train on full data for best_epoch steps.

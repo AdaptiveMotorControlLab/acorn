@@ -8,7 +8,10 @@ import numpy as np
 import torch
 from scipy.spatial import cKDTree
 
+from acorn.log import get_logger
 from acorn.utils.amp import amp_ctx
+
+logger = get_logger(__name__)
 
 
 def l2_normalize(t: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
@@ -153,7 +156,12 @@ def resolve_session_adv_eps(bundles, adv_eps, adv_eps_mode):
         if adv_eps_mode == "min_dist_half":
             d = min_l2_distance_data(bundle["train_x"])
             session_eps[key] = 0.5 * d
-            print(f"[AdvEps] {key}: min_l2={d:.4f} → eps={session_eps[key]:.4f} (min_dist_half)")
+            logger.info(
+                "[AdvEps] %s: min_l2=%.4f → eps=%.4f (min_dist_half)",
+                key,
+                d,
+                session_eps[key],
+            )
         else:
             session_eps[key] = float(adv_eps)
     return session_eps

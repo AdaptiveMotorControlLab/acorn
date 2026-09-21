@@ -30,6 +30,7 @@ from acorn.data.sequence.registry import (
     SequenceDatasetSpec,
     get_sequence_dataset,
 )
+from acorn.log import get_logger, set_verbosity
 from acorn.models.registry import (
     DEFAULT_RECIPE,
     DEFAULT_SEQUENCE_RECIPE,
@@ -66,6 +67,7 @@ __all__ = [
     "TrainResult",
     "__version__",
     "get_dataset",
+    "get_logger",
     "get_recipe",
     "get_sequence_dataset",
     "get_sequence_recipe",
@@ -74,5 +76,6 @@ __all__ = [
     "register_recipe",
     "register_sequence_recipe",
     "set_seed",
+    "set_verbosity",
     "train_model",
 ]

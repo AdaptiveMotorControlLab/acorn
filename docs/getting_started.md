@@ -47,6 +47,17 @@ cfg = TrainConfig(dataset_keys=["jango"])
 result = train_model(cfg)
 ```
 
+Training metrics live on `result.metrics` and `result.history`. The library
+logger is silent by default. To see step lines on stderr:
+
+```python
+import logging
+from acorn import set_verbosity
+
+logging.basicConfig(level=logging.INFO)
+set_verbosity("INFO")
+```
+
 ## Sequence API (library defaults)
 
 `SequenceTrainConfig` defaults include `n_batch=20000`, `batch_size=16`,

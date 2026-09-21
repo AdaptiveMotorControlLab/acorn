@@ -7,10 +7,8 @@ names, and matplotlib bar/trajectory plots.
 
 from __future__ import annotations
 
-import io
 import json
 import os
-from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -79,25 +77,6 @@ def maybe_save_run(result: Any, save_dir: str | Path | None) -> None:
     save_run(result, save_dir)
 
 
-# TODO refactor the code not to have any prints in the first place.
-def train_quietly(train_fn, config):
-    """Call ``train_fn(config)`` with stdout hidden, then print mean R².
-
-    Notebooks use this so Sphinx HTML does not store the ``train_model``
-    banner and step logs. Metrics, plots, and training math are unchanged.
-    """
-    with redirect_stdout(io.StringIO()):
-        result = train_fn(config)
-    metrics = getattr(result, "metrics", None) or {}
-    holdout = metrics.get("r2_mean_holdout")
-    overall = metrics.get("r2_mean_overall_all_days")
-    if holdout is not None:
-        print(f"Mean holdout R^2 across datasets: {float(holdout):.3f}")
-    if overall is not None:
-        print(f"Mean overall R^2 (all days)      : {float(overall):.3f}")
-    return result
-
-
 def per_dataset_rows(metrics: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Per-session metric dicts from a ``TrainResult.metrics`` payload."""
     nested = metrics.get("per_dataset")
@@ -120,7 +99,7 @@ def macaque_day_scores(metrics: dict[str, Any]) -> dict[str, dict[str, float]]:
 
 
 def load_eval_xy(
-        dataset_keys: list[str], *, assume_yes: bool = True
+    dataset_keys: list[str], *, assume_yes: bool = True
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Holdout neural bins and labels for the public noise/attack helpers."""
     import torch
@@ -147,12 +126,12 @@ def load_eval_xy(
 
 
 def score_clean_noise_adv(
-        result: Any,
-        x_by_key: dict[str, Any],
-        y_by_key: dict[str, Any],
-        *,
-        noise_std: float,
-        attack_eps: float,
+    result: Any,
+    x_by_key: dict[str, Any],
+    y_by_key: dict[str, Any],
+    *,
+    noise_std: float,
+    attack_eps: float,
 ) -> dict[str, dict[str, float]]:
     """Clean holdout R² plus Gaussian-noise and 10-step L2-attack R²."""
     from examples.eval_adv import score_result_adv
@@ -224,7 +203,7 @@ def mean_condition_scores(eval_scores: dict[str, dict[str, float]]) -> dict[str,
 
 
 def mean_eval_by_perich_task(
-        eval_scores: dict[str, dict[str, float]],
+    eval_scores: dict[str, dict[str, float]],
 ) -> dict[str, dict[str, float]]:
     """Average session scores into paper tasks (C-CO, C-RT, …)."""
     from collections import defaultdict
@@ -293,12 +272,12 @@ def _finite(value: Any) -> bool:
 
 
 def plot_grouped_bars(
-        groups: dict[str, dict[str, float]],
-        *,
-        title: str,
-        ylabel: str = "R²",
-        group_order: list[str] | None = None,
-        series_order: list[str] | None = None,
+    groups: dict[str, dict[str, float]],
+    *,
+    title: str,
+    ylabel: str = "R²",
+    group_order: list[str] | None = None,
+    series_order: list[str] | None = None,
 ):
     """Grouped matplotlib bars. ``groups`` maps an x-tick to series → height."""
     plt = _pyplot()
@@ -327,10 +306,10 @@ def plot_grouped_bars(
 
 
 def plot_condition_bars(
-        methods: dict[str, dict[str, float]],
-        *,
-        title: str,
-        conditions: tuple[str, ...] = _CONDITION_ORDER,
+    methods: dict[str, dict[str, float]],
+    *,
+    title: str,
+    conditions: tuple[str, ...] = _CONDITION_ORDER,
 ):
     """One group per method; skip missing noise/attack (plot clean only)."""
     present = [
@@ -354,10 +333,10 @@ def plot_condition_bars(
 
 
 def plot_session_condition_bars(
-        eval_scores: dict[str, dict[str, float]],
-        *,
-        title: str,
-        label_fn=None,
+    eval_scores: dict[str, dict[str, float]],
+    *,
+    title: str,
+    label_fn=None,
 ):
     """One group per session; skip missing noise/attack (plot clean only)."""
     rename = label_fn or (lambda key: str(key))
@@ -394,10 +373,10 @@ def plot_macaque_day_bars(metrics: dict[str, Any], *, title: str):
 
 
 def plot_acorn_vs_no_adv(
-        metrics_acorn: dict[str, Any],
-        metrics_other: dict[str, Any] | None,
-        *,
-        title: str,
+    metrics_acorn: dict[str, Any],
+    metrics_other: dict[str, Any] | None,
+    *,
+    title: str,
 ):
     """Grouped ACORN vs without-adversarial bars for Day-0 and Day-K.
 
@@ -492,8 +471,8 @@ def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: s
     showcase_len = int(manifest.get("showcase_len") or 40)
     fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
     for ax, tag, subtitle in (
-            (axes[0], "day0", DAY0_LABEL),
-            (axes[1], "dayk", DAYK_LABEL),
+        (axes[0], "day0", DAY0_LABEL),
+        (axes[1], "dayk", DAYK_LABEL),
     ):
         day = payload.get(tag) or {}
         actuals = _trial_list(day, "actual_trials")
@@ -560,8 +539,8 @@ def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading:
     cmap = plt.get_cmap("hsv")
     fig, axes = plt.subplots(1, 2, figsize=(8, 4), sharex=True, sharey=True)
     for ax, tag, subtitle in (
-            (axes[0], "day0", DAY0_LABEL),
-            (axes[1], "dayk", DAYK_LABEL),
+        (axes[0], "day0", DAY0_LABEL),
+        (axes[1], "dayk", DAYK_LABEL),
     ):
         day = payload.get(tag) or {}
         using_all = day.get("all_actual_trials") is not None

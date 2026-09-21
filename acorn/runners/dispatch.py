@@ -10,7 +10,10 @@ from __future__ import annotations
 from functools import singledispatch
 from typing import Any
 
+from acorn.log import get_logger
 from acorn.train.result import TrainResult
+
+logger = get_logger(__name__)
 
 
 @singledispatch
@@ -51,7 +54,7 @@ def _register_builtin_runners() -> None:
         train_model.register(TrainConfig, _run_time_bin_aligned)
         train_model.register(dict, _run_time_bin_aligned)
     except ModuleNotFoundError as exc:
-        print(f"[runners] skipped time_bin_aligned: {exc}")
+        logger.debug("[runners] skipped time_bin_aligned: %s", exc)
 
     try:
         from acorn.runners.sequence import train_sequence_model
@@ -59,7 +62,7 @@ def _register_builtin_runners() -> None:
 
         train_model.register(SequenceTrainConfig, train_sequence_model)
     except ModuleNotFoundError as exc:
-        print(f"[runners] skipped sequence: {exc}")
+        logger.debug("[runners] skipped sequence: %s", exc)
 
 
 _register_builtin_runners()

@@ -6,9 +6,11 @@ import numpy as np
 import torch
 
 from acorn.data.splits import load_day_split
+from acorn.log import get_logger
 from acorn.models.decoder_base import BaseGRUDecoder
 
 TRAIN_DAY = 0
+logger = get_logger(__name__)
 
 
 def encode_full_trajectory(
@@ -163,12 +165,14 @@ def evaluate_embedding_decoders(
         test_emb = encode_full_trajectory(model, key, bundle["test_x"], device)
         r2_train = decoder.score(train_emb, bundle["train_y"], device)
         r2_holdout = decoder.score(test_emb, bundle["test_y"], device)
-        print(f"\n--- {key} ({bundle['dataset_name']}) ---")
-        print(
-            f"  decoder fit  : best_epoch={decoder.best_epoch_}  val_R^2={decoder.best_val_r2_:.3f}"
+        logger.info("--- %s (%s) ---", key, bundle["dataset_name"])
+        logger.info(
+            "  decoder fit  : best_epoch=%s  val_R^2=%.3f",
+            decoder.best_epoch_,
+            decoder.best_val_r2_,
         )
-        print(f"  day {TRAIN_DAY:2d} (train)   : R^2 = {r2_train:.3f}")
-        print(f"  day {TRAIN_DAY:2d} (holdout) : R^2 = {r2_holdout:.3f}")
+        logger.info("  day %2d (train)   : R^2 = %.3f", TRAIN_DAY, r2_train)
+        logger.info("  day %2d (holdout) : R^2 = %.3f", TRAIN_DAY, r2_holdout)
         day_scores = {}
         if bundle["num_days"] > 1:
             for day_idx in range(bundle["num_days"]):
@@ -184,13 +188,13 @@ def evaluate_embedding_decoders(
                 day_emb = encode_full_trajectory(model, key, day_x, device)
                 r2 = decoder.score(day_emb, day_y, device)
                 day_scores[day_idx] = r2
-                print(f"  day {day_idx:2d}           : R^2 = {r2:.3f}")
+                logger.info("  day %2d           : R^2 = %.3f", day_idx, r2)
         mean_other = float(np.mean(list(day_scores.values()))) if day_scores else float("nan")
         all_days = [r2_holdout, *day_scores.values()]
         overall_all_days = float(np.mean(all_days)) if all_days else float("nan")
         if day_scores:
-            print(f"  mean over other days : R^2 = {mean_other:.3f}")
-        print(f"  overall mean (all days): R^2 = {overall_all_days:.3f}")
+            logger.info("  mean over other days : R^2 = %.3f", mean_other)
+        logger.info("  overall mean (all days): R^2 = %.3f", overall_all_days)
         metrics[key] = {
             "dataset": key,
             "dataset_name": bundle["dataset_name"],

@@ -17,10 +17,12 @@ from acorn.data.registry import (
     loader_num_days,
     loader_original_names,
 )
+from acorn.log import get_logger
 from acorn.utils.constants import DATA_DIR as _DATA_DIR_PATH
 
 DATA_DIR = str(_DATA_DIR_PATH)
 CACHE_DIR = "./weights_cache/"
+logger = get_logger(__name__)
 
 EMG_CLIP_STD_MULT = 6
 EMG_PCTL_LOW = 2
@@ -119,7 +121,7 @@ class DatasetLoader:
         self.assume_yes = False
 
         if not os.path.exists(self.data_root_dir):
-            print(f"Creating {self.data_root_dir} directory...")
+            logger.info("Creating %s directory...", self.data_root_dir)
             os.makedirs(self.data_root_dir)
 
         if not os.path.exists(self.cache_dir):
@@ -241,7 +243,7 @@ class DatasetLoader:
         download_url = f"https://drive.google.com/uc?id={file_id}"
         compressed_file_path = os.path.join(tempfile.gettempdir(), f"{dataset_name}.{file_type}")
 
-        print(f"Downloading {dataset_name} from {download_url} ...")
+        logger.info("Downloading %s from %s ...", dataset_name, download_url)
         gdown.download(download_url, compressed_file_path, quiet=False)
 
         return compressed_file_path
@@ -251,7 +253,7 @@ class DatasetLoader:
         dataset_dir = self.get_dataset_folder(dataset_name)
 
         # Step 3: Unzip into dataset_dir
-        print(f"Extracting {compressed_file_path} into {dataset_dir} ...")
+        logger.info("Extracting %s into %s ...", compressed_file_path, dataset_dir)
         if file_type == "zip":
             import zipfile
 
@@ -292,7 +294,7 @@ class DatasetLoader:
 
         # Remove the zip file to save space (optional)
         os.remove(compressed_file_path)
-        print(f"Finished! Files are in: {dataset_dir}")
+        logger.info("Finished! Files are in: %s", dataset_dir)
         return dataset_dir
 
     def get_dataset_folder(self, dataset_name: str) -> str:

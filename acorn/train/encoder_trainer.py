@@ -12,12 +12,14 @@ import copy
 import torch
 from tqdm import trange
 
+from acorn.log import get_logger
 from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx
 from acorn.utils.validation import MIN_EPOCHS, PATIENCE
 
 LOG_EVERY = 200
+logger = get_logger(__name__)
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
@@ -233,9 +235,11 @@ class EncoderTrainer:
                     if step >= min_epochs - patience:
                         bad += 1
                     if bad >= patience:
-                        print(
-                            f"[EncEarlyStop] step={step + 1}, best_step={best_step}, "
-                            f"best_val_loss={best_val_loss:.4f}"
+                        logger.info(
+                            "[EncEarlyStop] step=%s, best_step=%s, best_val_loss=%.4f",
+                            step + 1,
+                            best_step,
+                            best_val_loss,
                         )
                         break
 
@@ -253,15 +257,16 @@ class EncoderTrainer:
                 parts = "  ".join(f"{k}={last_losses[k].item():.4f}" for k in session_names)
                 adv_tag = f"  adv={last_adv.item():.4f}" if adv else ""
                 val_tag = f"  val_loss={best_val_loss:.4f}" if use_val_checkpoint else ""
-                print(f"[enc {step:5d}/{n_batches}]  {parts}{adv_tag}{val_tag}")
+                logger.info("[enc %5d/%s]  %s%s%s", step, n_batches, parts, adv_tag, val_tag)
 
         if use_val_checkpoint and best_state is not None:
             model.load_state_dict(best_state)
-            print(f"[EncBestCheckpoint] step={best_step}, val_loss={best_val_loss:.4f}")
+            logger.info("[EncBestCheckpoint] step=%s, val_loss=%.4f", best_step, best_val_loss)
         elif use_val_checkpoint and best_step == 0:
             best_step = 1
-            print(
-                f"[EncBestCheckpoint] step=1 (no improvement tracked), val_loss={best_val_loss:.4f}"
+            logger.info(
+                "[EncBestCheckpoint] step=1 (no improvement tracked), val_loss=%.4f",
+                best_val_loss,
             )
 
         return {
