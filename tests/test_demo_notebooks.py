@@ -364,7 +364,10 @@ def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
             assert cfg.get("zscore") is False, name
         for cfg in acorn:
             assert cfg.get("mlp_decoder") is not True, name
-            assert cfg.get("zscore") is not False, name
+            if name in {"demo_perich_single.ipynb", "demo_hippo_single.ipynb"}:
+                assert cfg.get("zscore") is False, name
+            else:
+                assert cfg.get("zscore") is not False, name
 
 
 def test_comparison_helper_uses_two_metric_dicts():

@@ -1,7 +1,7 @@
 """Perich sklearn CEBRA.fit, behavior-guided, adversarial encoder + PGD decoder.
 
 # HYPERS recipe=offset36_cebra source=acorn_single_one_run_time.py (single_runai_time.py)
-# Adam 3e-4 wd 0, 512/64/4, 2500, normalize, decoder_adv=pgd, batch 2048
+# Adam 3e-4 wd 0, 512/64/4, 2500, decoder_adv=pgd, batch 2048
 # training_mode=adversarial adv_alternate=False attack_norm=l2 fit(data, labels)
 """
 
@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> None:
         adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
         device="auto",
         seed=args.seed,
+        zscore=False,
     )
     result = train_model(cfg)
     maybe_save(result, args.output_dir)

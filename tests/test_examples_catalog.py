@@ -28,6 +28,7 @@ FROZEN_HYPERS = {
         "n_batch": 2500,
         "ceb_hidden": 512,
         "decoder_adv": "pgd",
+        "zscore": False,
     },
     "perich_cebra_adv_nozscore.py": {
         "recipe": "offset36_cebra",
@@ -89,6 +90,7 @@ FROZEN_HYPERS = {
         "recipe": "offset36_cebra",
         "decoder_adv": "pgd",
         "ceb_hidden": 64,
+        "zscore": False,
     },
     "hippo_cebra_adv_nozscore.py": {
         "recipe": "offset36_cebra",
@@ -366,12 +368,15 @@ _CEBRA_NO_ADV = (
     "hippo_embedding.py",
 )
 
-_ACORN_CEBRA_FAMILY = (
+_ACORN_CEBRA_N1_NOZSCORE = (
     "perich_cebra_adv.py",
-    "perich_cebra_time_adv.py",
     "hippo_cebra_adv.py",
+)
+_ACORN_CEBRA_TIME_ADV = (
+    "perich_cebra_time_adv.py",
     "hippo_cebra_adv_time.py",
 )
+_ACORN_CEBRA_FAMILY = _ACORN_CEBRA_N1_NOZSCORE + _ACORN_CEBRA_TIME_ADV
 
 
 def test_hypers_vs_frozen_rows():
@@ -406,6 +411,11 @@ def test_acorn_cebra_family_keeps_gru_and_adv():
         assigns = _assign_map(_REPO / "examples" / filename)
         assert assigns.get("mlp_decoder") is not True, filename
         assert assigns["enabled"] is True, filename
+    for filename in _ACORN_CEBRA_N1_NOZSCORE:
+        assigns = _assign_map(_REPO / "examples" / filename)
+        assert assigns.get("zscore") is False, filename
+    for filename in _ACORN_CEBRA_TIME_ADV:
+        assigns = _assign_map(_REPO / "examples" / filename)
         assert assigns.get("zscore") is not False, filename
 
 
