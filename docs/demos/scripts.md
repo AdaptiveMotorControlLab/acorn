@@ -24,11 +24,13 @@ Training scripts accept optional `--output-dir`, which writes via
 | Script | Recipe |
 | --- | --- |
 | `perich_cebra_adv.py` | `offset36_cebra` |
+| `perich_cebra_adv_nozscore.py` | `offset36_cebra` |
 | `perich_cebra_time_adv.py` | `offset36_cebra` |
 | `perich_cebra.py` | `offset36_cebra` |
 | `perich_cebra_time.py` | `offset36_cebra` |
 | `perich_multi_oneshot.py` | `offset36_gru` |
 | `perich_multi.py` | `offset36_gru` |
+| `perich_multi_nozscore.py` | `offset36_gru` |
 | `perich_multi_time.py` | `offset36_gru` |
 | `perich_supervised.py` | `offset36_gru` |
 
@@ -46,6 +48,7 @@ Training scripts accept optional `--output-dir`, which writes via
 | `hippo_all_time.py` | `offset36_gru` |
 | `hippo_cebra.py` | `offset36_cebra` |
 | `hippo_cebra_adv.py` | `offset36_cebra` |
+| `hippo_cebra_adv_nozscore.py` | `offset36_cebra` |
 | `hippo_cebra_adv_time.py` | `offset36_cebra` |
 | `hippo_cebra_time_mlp.py` | `offset36_cebra` |
 | `hippo_embedding.py` | `offset36_cebra` |

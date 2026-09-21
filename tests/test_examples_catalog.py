@@ -29,6 +29,13 @@ FROZEN_HYPERS = {
         "ceb_hidden": 512,
         "decoder_adv": "pgd",
     },
+    "perich_cebra_adv_nozscore.py": {
+        "recipe": "offset36_cebra",
+        "n_batch": 2500,
+        "ceb_hidden": 512,
+        "decoder_adv": "pgd",
+        "zscore": False,
+    },
     "perich_cebra_time_adv.py": {
         "recipe": "offset36_cebra",
         "n_batch": 2500,
@@ -56,6 +63,12 @@ FROZEN_HYPERS = {
         "decoder_adv": "oneshot",
     },
     "perich_multi.py": {"recipe": "offset36_gru", "style": "cluster_pgd", "decoder_adv": "pgd"},
+    "perich_multi_nozscore.py": {
+        "recipe": "offset36_gru",
+        "style": "cluster_pgd",
+        "decoder_adv": "pgd",
+        "zscore": False,
+    },
     "perich_multi_time.py": {
         "recipe": "offset36_gru",
         "conditional": "time",
@@ -76,6 +89,12 @@ FROZEN_HYPERS = {
         "recipe": "offset36_cebra",
         "decoder_adv": "pgd",
         "ceb_hidden": 64,
+    },
+    "hippo_cebra_adv_nozscore.py": {
+        "recipe": "offset36_cebra",
+        "decoder_adv": "pgd",
+        "ceb_hidden": 64,
+        "zscore": False,
     },
     "hippo_cebra_adv_time.py": {
         "recipe": "offset36_cebra",
