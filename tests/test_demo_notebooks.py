@@ -262,6 +262,7 @@ def test_frozen_hypers_hippo_multi():
     assert 'recipe="offset36_gru"' in src
     assert "ceb_hidden=64" in src
     assert "offset=1" in src
+    assert "zscore=False" in src
 
 
 def test_frozen_hypers_sequence_multi():

@@ -75,7 +75,7 @@ FROZEN_HYPERS = {
         "conditional": "time",
         "ceb_hidden": 64,
     },
-    "hippo_multi.py": {"recipe": "offset36_gru", "n_batch": 20000},
+    "hippo_multi.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
     "hippo_multi_time.py": {"recipe": "offset36_gru", "conditional": "time"},
     "hippo_multi_nozscore.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
     "hippo_multi_time_nozscore.py": {
