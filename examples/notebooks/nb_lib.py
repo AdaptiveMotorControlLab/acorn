@@ -271,6 +271,15 @@ def _finite(value: Any) -> bool:
     return number == number
 
 
+def _bar_height(value: float, *, bar_bottom: float, clamp_min: float | None) -> float:
+    """Return matplotlib bar height so the patch runs from ``bar_bottom`` to value."""
+    if value != value:
+        return value
+    if clamp_min is not None:
+        value = max(value, clamp_min)
+    return value - bar_bottom
+
+
 def plot_grouped_bars(
     groups: dict[str, dict[str, float]],
     *,
@@ -278,6 +287,8 @@ def plot_grouped_bars(
     ylabel: str = "R²",
     group_order: list[str] | None = None,
     series_order: list[str] | None = None,
+    bar_bottom: float = 0.0,
+    clamp_min: float | None = None,
 ):
     """Grouped matplotlib bars. ``groups`` maps an x-tick to series → height."""
     plt = _pyplot()
@@ -291,8 +302,21 @@ def plot_grouped_bars(
     width = min(0.8 / n_series, 0.35)
     fig, ax = plt.subplots(figsize=(max(6.0, 1.4 * n_groups), 4.0))
     for i, name in enumerate(series):
-        heights = [float(groups.get(tick, {}).get(name, float("nan"))) for tick in ticks]
-        ax.bar(x + (i - (n_series - 1) / 2) * width, heights, width, label=name)
+        heights = [
+            _bar_height(
+                float(groups.get(tick, {}).get(name, float("nan"))),
+                bar_bottom=bar_bottom,
+                clamp_min=clamp_min,
+            )
+            for tick in ticks
+        ]
+        ax.bar(
+            x + (i - (n_series - 1) / 2) * width,
+            heights,
+            width,
+            bottom=bar_bottom,
+            label=name,
+        )
     ax.set_xticks(x)
     ax.set_xticklabels(
         ticks, rotation=30 if n_groups > 4 else 0, ha="right" if n_groups > 4 else "center"
@@ -301,6 +325,9 @@ def plot_grouped_bars(
     ax.set_title(title)
     ax.legend()
     ax.axhline(0.0, color="black", linewidth=0.6)
+    if bar_bottom != 0.0:
+        _ymin, ymax = ax.get_ylim()
+        ax.set_ylim(bar_bottom, ymax)
     fig.tight_layout()
     _show_figure(fig)
 
@@ -310,6 +337,8 @@ def plot_condition_bars(
     *,
     title: str,
     conditions: tuple[str, ...] = _CONDITION_ORDER,
+    bar_bottom: float = 0.0,
+    clamp_min: float | None = None,
 ):
     """One group per method; skip missing noise/attack (plot clean only)."""
     present = [
@@ -329,6 +358,8 @@ def plot_condition_bars(
         groups,
         title=title,
         series_order=[_CONDITION_LABELS[cond] for cond in present],
+        bar_bottom=bar_bottom,
+        clamp_min=clamp_min,
     )
 
 

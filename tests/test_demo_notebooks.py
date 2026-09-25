@@ -227,6 +227,7 @@ def test_frozen_hypers_perich_single():
     assert 'style="cluster_pgd"' in src
     assert "noise_std = 0.75" in src
     assert "attack_eps = 0.5" in src
+    assert "clamp_min=-1.0" in src
 
 
 def test_frozen_hypers_perich_multi():
@@ -252,6 +253,7 @@ def test_frozen_hypers_hippo_single():
     assert 'decoder_adv="pgd"' in src
     assert "noise_std = 0.5" in src
     assert "attack_eps = 0.2" in src
+    assert "bar_bottom=-0.7" in src
     assert "cebra.datasets.init" not in src
 
 
@@ -578,6 +580,39 @@ def test_plot_condition_bars_tolerates_missing_and_plots_three(tmp_path, monkeyp
         is None
     )
     assert len(shown[-1].axes[0].containers) == 3
+
+
+def test_plot_grouped_bars_bar_bottom_and_clamp(monkeypatch):
+    pytest.importorskip("matplotlib")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from examples.notebooks.nb_lib import plot_condition_bars, plot_grouped_bars
+
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+
+    plot_grouped_bars({"ACORN": {"clean": 0.01}}, title="bottom", bar_bottom=-0.7)
+    patch = shown[-1].axes[0].patches[0]
+    assert patch.get_y() == pytest.approx(-0.7)
+    assert patch.get_height() == pytest.approx(0.71)
+    assert shown[-1].axes[0].get_ylim()[0] == pytest.approx(-0.7)
+
+    plot_condition_bars(
+        {"CEBRA": {"clean": 0.5, "noise": 0.02, "adv": -4.0}},
+        title="clamp",
+        clamp_min=-1.0,
+    )
+    attack = shown[-1].axes[0].patches[2]
+    assert attack.get_y() == pytest.approx(0.0)
+    assert attack.get_height() == pytest.approx(-1.0)
 
 
 def test_mean_eval_by_perich_task_groups_paper_tasks():

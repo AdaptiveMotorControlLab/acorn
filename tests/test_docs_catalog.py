@@ -190,3 +190,38 @@ def test_sanitize_notebook_keeps_png_strips_figure_repr():
     assert len(collapsed) == 1
     text = "".join(collapsed[0]["text"])
     assert "training progress: 2 updates" in text
+
+
+def test_sanitize_notebook_fills_missing_stream_name():
+    sanitize = _conf_sanitize()
+    nb = {
+        "cells": [
+            {
+                "cell_type": "code",
+                "outputs": [
+                    {
+                        "output_type": "stream",
+                        "text": ["hello\n"],
+                    }
+                ],
+            }
+        ]
+    }
+    kept = sanitize(nb)["cells"][0]["outputs"]
+    assert kept[0]["name"] == "stdout"
+    assert kept[0]["text"] == ["hello\n"]
+
+
+def test_demo_notebook_stream_outputs_have_name():
+    from json import loads
+
+    src_dir = _REPO / "examples" / "notebooks"
+    missing: list[str] = []
+    for path in sorted(src_dir.glob("demo_*.ipynb")):
+        nb = loads(path.read_text(encoding="utf-8"))
+        for cell in nb.get("cells", []):
+            for out in cell.get("outputs") or []:
+                if out.get("output_type") == "stream" and "name" not in out:
+                    missing.append(path.name)
+                    break
+    assert missing == []

@@ -179,6 +179,7 @@ def _sanitize_notebook(nb: dict) -> dict:
         n_tqdm = 0
         for out in cell.get("outputs") or []:
             if out.get("output_type") == "stream":
+                out.setdefault("name", "stdout")
                 text = _stream_text(out)
                 if out.get("name") == "stderr" and _is_tqdm_progress(text):
                     last_tqdm = text.strip().splitlines()[-1] if text.strip() else text.strip()
