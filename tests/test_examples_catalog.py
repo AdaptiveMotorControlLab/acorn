@@ -76,6 +76,7 @@ FROZEN_HYPERS = {
         "ceb_hidden": 64,
     },
     "hippo_multi.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
+    "hippo_multi_zscore.py": {"recipe": "offset36_gru", "n_batch": 20000},
     "hippo_multi_time.py": {"recipe": "offset36_gru", "conditional": "time"},
     "hippo_multi_nozscore.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
     "hippo_multi_time_nozscore.py": {
@@ -318,9 +319,63 @@ FROZEN_HYPERS = {
         "batch_size": 1024,
         "style": "bin",
     },
+    "n1_multi/perich_n1.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 40000,
+        "decoder_adv": "pgd",
+        "style": "cluster_pgd",
+        "dataset_keys": ["perich_c_co_1"],
+    },
+    "n1_multi/perich_n1_nozscore.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 40000,
+        "decoder_adv": "pgd",
+        "zscore": False,
+        "style": "cluster_pgd",
+        "dataset_keys": ["perich_c_co_1"],
+    },
+    "n1_multi/demo_perich_single.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 40000,
+        "zscore": False,
+        "dataset_keys": ["perich_m_rt_3"],
+    },
+    "n1_multi/demo_perich_single_zscore.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 40000,
+        "dataset_keys": ["perich_m_rt_3"],
+    },
+    "n1_multi/hippo_n1.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 20000,
+        "zscore": False,
+        "dataset_keys": ["hippo_achilles"],
+    },
+    "n1_multi/hippo_n1_zscore.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 20000,
+        "dataset_keys": ["hippo_achilles"],
+    },
 }
 
-_SKIP_TRAIN_HYPERS = {"demo_time_bin.py", "save_run.py", "_common.py"}
+_SKIP_TRAIN_HYPERS = {
+    "demo_time_bin.py",
+    "save_run.py",
+    "_common.py",
+    "n1_multi/compare.py",
+}
+
+
+def _example_py_paths() -> list[Path]:
+    root = _REPO / "examples"
+    return sorted([*root.glob("*.py"), *(root / "n1_multi").glob("*.py")])
+
+
+def _example_key(path: Path) -> str:
+    rel = path.relative_to(_REPO / "examples").as_posix()
+    if "/" in rel:
+        return rel
+    return path.name
 
 
 def _assign_map(path: Path) -> dict:
@@ -384,7 +439,7 @@ def test_hypers_vs_frozen_rows():
         assigns = _assign_map(_REPO / "examples" / filename)
         text = (_REPO / "examples" / filename).read_text(encoding="utf-8")
         assert "# HYPERS" in text
-        sequence = filename.startswith("sequence_")
+        sequence = Path(filename).name.startswith("sequence_")
         for key, value in expect.items():
             if sequence:
                 assert key in assigns, (filename, key)
@@ -394,6 +449,8 @@ def test_hypers_vs_frozen_rows():
                 assert f'style="{value}"' in text or f"style='{value}'" in text
             elif key == "recipe":
                 assert value in text
+            elif key == "dataset_keys":
+                assert assigns.get(key) == value, (filename, key, assigns.get(key))
             else:
                 assert assigns.get(key, value) == value or key in text
 
@@ -420,13 +477,14 @@ def test_acorn_cebra_family_keeps_gru_and_adv():
 
 
 def test_frozen_hypers_covers_train_examples():
-    for path in sorted((_REPO / "examples").glob("*.py")):
-        if path.name in _SKIP_TRAIN_HYPERS or path.name.startswith("eval_"):
+    for path in _example_py_paths():
+        key = _example_key(path)
+        if key in _SKIP_TRAIN_HYPERS or path.name.startswith("eval_"):
             continue
         text = path.read_text(encoding="utf-8")
         if "train_model(" not in text:
             continue
-        assert path.name in FROZEN_HYPERS, path.name
+        assert key in FROZEN_HYPERS, key
 
 
 def test_example_overlays_do_not_change_library_defaults():
@@ -523,8 +581,8 @@ def test_eval_mains_print_help():
 
 @pytest.mark.parametrize(
     "script",
-    sorted((_REPO / "examples").glob("*.py")),
-    ids=lambda path: path.name,
+    _example_py_paths(),
+    ids=_example_key,
 )
 def test_example_script_help_exits_0_without_train_model(script: Path):
     env = os.environ.copy()
@@ -546,7 +604,7 @@ def test_example_script_help_exits_0_without_train_model(script: Path):
         assert "--seed" not in combined, script.name
         assert "recipe=" not in combined, script.name
         assert "# HYPERS" not in combined, script.name
-    elif script.name not in {"save_run.py"}:
+    elif _example_key(script) not in {"save_run.py", "n1_multi/compare.py"}:
         assert "--seed" in combined, script.name
 
 
@@ -556,14 +614,15 @@ def test_output_dir_parser_seed_default_is_42():
 
 
 def test_train_examples_pass_cli_seed():
-    skip = {"save_run.py", "_common.py"}
-    for path in sorted((_REPO / "examples").glob("*.py")):
-        if path.name in skip or path.name.startswith("eval_"):
+    skip = {"save_run.py", "_common.py", "n1_multi/compare.py"}
+    for path in _example_py_paths():
+        key = _example_key(path)
+        if key in skip or path.name.startswith("eval_"):
             continue
         text = path.read_text(encoding="utf-8")
         if "train_model(" not in text:
             continue
-        assert "seed=args.seed" in text, path.name
+        assert "seed=args.seed" in text, key
 
 
 def test_default_multi_lists_full_and_ci_does_not_train_them():
