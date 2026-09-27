@@ -321,14 +321,14 @@ FROZEN_HYPERS = {
     },
     "n1_multi/perich_n1.py": {
         "recipe": "offset36_gru",
-        "n_batch": 40000,
+        "n_batch": 10000,
         "decoder_adv": "pgd",
         "style": "cluster_pgd",
         "dataset_keys": ["perich_c_co_1"],
     },
     "n1_multi/perich_n1_nozscore.py": {
         "recipe": "offset36_gru",
-        "n_batch": 40000,
+        "n_batch": 10000,
         "decoder_adv": "pgd",
         "zscore": False,
         "style": "cluster_pgd",
@@ -336,13 +336,13 @@ FROZEN_HYPERS = {
     },
     "n1_multi/demo_perich_single.py": {
         "recipe": "offset36_gru",
-        "n_batch": 40000,
+        "n_batch": 10000,
         "zscore": False,
         "dataset_keys": ["perich_m_rt_3"],
     },
     "n1_multi/demo_perich_single_zscore.py": {
         "recipe": "offset36_gru",
-        "n_batch": 40000,
+        "n_batch": 10000,
         "dataset_keys": ["perich_m_rt_3"],
     },
     "n1_multi/hippo_n1.py": {

@@ -56,6 +56,7 @@ def train_session_decoder(
     n_steps: int,
     seed: int = 42,
     use_val_checkpoint: bool = True,
+    keep_best: bool = False,
     decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
@@ -91,6 +92,7 @@ def train_session_decoder(
         train_y.to(device),
         seed=seed,
         use_val_checkpoint=use_val_checkpoint,
+        keep_best=keep_best,
         n_train_steps=n_steps,
     )
     return decoder
@@ -104,6 +106,7 @@ def evaluate_embedding_decoders(
     n_decoder_steps: int,
     seed: int = 42,
     decoder_val_checkpoint: bool = True,
+    decoder_keep_best: bool = False,
     decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
     ceb_out: int = 64,
@@ -130,6 +133,8 @@ def evaluate_embedding_decoders(
         RNG seed for decoder fitting.
     decoder_val_checkpoint : bool, optional
         Early-stop each decoder on validation R².
+    decoder_keep_best: bool, optional
+        Keep the best iteration weights, and return it at the end
     decoder_cls, decoder_kwargs, ceb_out, window_size, decoder_adv, mlp_decoder
         Probe constructor and eval knobs. ``decoder_adv`` is ``off``,
         ``oneshot``, or ``pgd``.
@@ -152,6 +157,7 @@ def evaluate_embedding_decoders(
             n_decoder_steps,
             seed=seed,
             use_val_checkpoint=decoder_val_checkpoint,
+            keep_best=decoder_keep_best,
             decoder_cls=decoder_cls,
             decoder_kwargs=decoder_kwargs,
             ceb_out=ceb_out,

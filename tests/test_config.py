@@ -38,6 +38,7 @@ def test_train_config_defaults():
     assert cfg.ceb_out == 64
     assert cfg.encoder_val_checkpoint is True
     assert cfg.decoder_val_checkpoint is True
+    assert cfg.decoder_keep_best is False
     assert cfg.recipe == "offset36_gru"
     assert cfg.device == "auto"
     assert cfg.adv.enabled is True

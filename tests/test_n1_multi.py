@@ -44,9 +44,13 @@ def test_n1_counterparts_match_templates_except_dataset_keys():
         expect = _assign_map(_EX / template)
         assert got["dataset_keys"] == keys, rel
         assert len(got["dataset_keys"]) == 1, rel
-        leftover = {k: v for k, v in got.items() if k != "dataset_keys"}
-        template_vals = {k: v for k, v in expect.items() if k != "dataset_keys"}
+        leftover = {k: v for k, v in got.items() if k not in {"dataset_keys", "n_batch"}}
+        template_vals = {k: v for k, v in expect.items() if k not in {"dataset_keys", "n_batch"}}
         assert leftover == template_vals, (rel, leftover, template_vals)
+        if "hippo" in rel:
+            assert got["n_batch"] == 20000, rel
+        else:
+            assert got["n_batch"] == 10000, rel
 
 
 def test_hippo_multi_zscore_matches_hippo_multi_except_zscore():

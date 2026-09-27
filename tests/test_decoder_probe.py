@@ -213,3 +213,32 @@ def test_probe_decoder_adv_pgd_halves_steps():
     )
     assert isinstance(dec, ClusterPgdMonkeyDecoder)
     assert dec.best_epoch_ == 2
+
+
+def test_decoder_keep_best_uses_train_as_val_and_restores():
+    import math
+
+    dec = BaseGRUDecoder(ceb_out=8, hidden=16, n_labels=2, window_size=8, verbose=False)
+    x = torch.randn(40, 8)
+    y = torch.randn(40, 2)
+    out = dec.fit(x, y, seed=0, keep_best=True, n_train_steps=4)
+    assert out is dec
+    assert 1 <= dec.best_epoch_ <= 4
+    assert math.isfinite(dec.best_val_r2_)
+
+    model = _FakeEncoderModel()
+    probed = train_session_decoder(
+        model,
+        "s",
+        torch.randn(40, 8),
+        torch.randn(40, 2),
+        n_labels=2,
+        device=torch.device("cpu"),
+        n_steps=4,
+        seed=0,
+        keep_best=True,
+        decoder_cls=BaseGRUDecoder,
+        ceb_out=8,
+    )
+    assert 1 <= probed.best_epoch_ <= 4
+    assert math.isfinite(probed.best_val_r2_)

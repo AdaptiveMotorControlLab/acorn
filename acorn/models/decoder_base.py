@@ -134,6 +134,44 @@ class BaseGRUDecoder(nn.Module):
         self.best_epoch_ = n_steps
         self.best_val_r2_ = float("nan")
 
+    def _fit_keep_best(
+        self,
+        train_x: torch.Tensor,
+        train_y: torch.Tensor,
+        device: torch.device,
+        mse_fn: nn.Module,
+        n_steps: int,
+    ) -> None:
+        """Train on the full split, score the same split, restore best weights."""
+        optimizer = optim.Adam(self.parameters(), lr=self.lr, weight_decay=self.weight_decay)
+        best_epoch, best_r2, bad = 0, -1e9, 0
+        best_state = copy.deepcopy(self.state_dict())
+        window_size = min(self.window_size, train_x.shape[0])
+        for epoch in range(n_steps):
+            self._train_window_step(train_x, train_y, window_size, device, optimizer, mse_fn)
+            self.eval()
+            r2 = self.score(train_x, train_y, device)
+            if r2 > best_r2:
+                best_r2 = r2
+                best_epoch = epoch + 1
+                bad = 0
+                best_state = copy.deepcopy(self.state_dict())
+            else:
+                if epoch >= self.min_epochs - self.patience:
+                    bad += 1
+                if bad >= self.patience:
+                    if self.verbose:
+                        logger.info(
+                            "[DecKeepBest] epoch=%s, best_epoch=%s, train_r2=%.3f",
+                            epoch + 1,
+                            best_epoch,
+                            best_r2,
+                        )
+                    break
+        self.load_state_dict(best_state)
+        self.best_epoch_ = best_epoch if best_epoch else 1
+        self.best_val_r2_ = best_r2 if best_r2 > -1e9 else float("nan")
+
     def fit(self, train_x: torch.Tensor, train_y: torch.Tensor, seed: int = 42, **kwargs):
         use_val_checkpoint = kwargs.get("use_val_checkpoint", True)
         n_train_steps = kwargs.get("n_train_steps", self.n_train_steps)
@@ -149,6 +187,11 @@ class BaseGRUDecoder(nn.Module):
         train_x = train_x.to(device).float()
         train_y = train_y.to(device).float()
         mse_fn = nn.MSELoss()
+        keep_best = bool(kwargs.get("keep_best", False))
+
+        if keep_best:
+            self._fit_keep_best(train_x, train_y, device, mse_fn, n_train_steps)
+            return self
 
         if not use_val_checkpoint:
             self._fit_fixed_steps(train_x, train_y, device, mse_fn, n_steps=n_train_steps)

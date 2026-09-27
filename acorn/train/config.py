@@ -122,6 +122,13 @@ class TrainConfig(BaseModel):
         default=True,
         description="Early-stop / best-checkpoint each decoder on validation R².",
     )
+    decoder_keep_best: bool = Field(
+        default=False,
+        description=(
+            "Off-main experiment flag. If True, keep the best decoder weights "
+            "(train R² as val) instead of search-then-retrain. Main examples leave this False."
+        ),
+    )
     recipe: str = Field(default=DEFAULT_RECIPE, description="Registered time-bin recipe name.")
     adv: AdvConfig = Field(
         default_factory=AdvConfig, description="Encoder adversarial PGD settings."
@@ -209,6 +216,7 @@ class TrainConfig(BaseModel):
             "time_offset": self.time_offset,
             "encoder_val_checkpoint": self.encoder_val_checkpoint,
             "decoder_val_checkpoint": self.decoder_val_checkpoint,
+            "decoder_keep_best": self.decoder_keep_best,
             "recipe": self.recipe,
             "conditional": self.conditional,
             "decoder_adv": self.decoder_adv,
