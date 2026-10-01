@@ -16,7 +16,7 @@ from acorn.log import get_logger
 from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx
-from acorn.utils.validation import MIN_EPOCHS, PATIENCE
+from acorn.utils.validation import early_stop_schedule
 
 LOG_EVERY = 200
 logger = get_logger(__name__)
@@ -108,8 +108,12 @@ class EncoderTrainer:
         adv_style = args.get("adv_style", "bin")
         adv_alpha = args.get("adv_alpha")
         use_val_checkpoint = args.get("encoder_val_checkpoint", True)
-        min_epochs = args.get("encoder_min_epochs", MIN_EPOCHS)
-        patience = args.get("encoder_patience", PATIENCE)
+        val_every = max(1, int(args.get("encoder_val_every", 500)))
+        min_epochs = args.get("encoder_min_epochs")
+        patience = args.get("encoder_patience")
+        rel_min, rel_pat = early_stop_schedule(n_batches)
+        min_epochs = min_epochs if min_epochs is not None else rel_min
+        patience = patience if patience is not None else rel_pat
         conditional = args.get("conditional") or "time_delta"
         groups = {bundles[k].get("dataset_group") for k in bundles}
         # Perich Offset36_multi --time: cluster is_cont=not time (False) while labels stay.
@@ -156,6 +160,7 @@ class EncoderTrainer:
         best_val_loss = float("inf")
         bad = 0
         best_state = None
+        last_eval_step = 0
         history: list[dict] = []
 
         for step in trange(n_batches, desc="[Phase 1] Encoder (CEBRA time_delta)"):
@@ -196,7 +201,7 @@ class EncoderTrainer:
             if scheduler is not None:
                 scheduler.step()
 
-            if use_val_checkpoint:
+            if use_val_checkpoint and (step % val_every == 0 or step == n_batches - 1):
                 vloss = _eval_encoder_val_loss(
                     model,
                     val_datasets,
@@ -233,15 +238,16 @@ class EncoderTrainer:
                     )
                 else:
                     if step >= min_epochs - patience:
-                        bad += 1
-                    if bad >= patience:
-                        logger.info(
-                            "[EncEarlyStop] step=%s, best_step=%s, best_val_loss=%.4f",
-                            step + 1,
-                            best_step,
-                            best_val_loss,
-                        )
-                        break
+                        bad += step - last_eval_step
+                last_eval_step = step
+            if use_val_checkpoint and bad >= patience:
+                logger.info(
+                    "[EncEarlyStop] step=%s, best_step=%s, best_val_loss=%.4f",
+                    step + 1,
+                    best_step,
+                    best_val_loss,
+                )
+                break
 
             record = {
                 "phase": "encoder_step",

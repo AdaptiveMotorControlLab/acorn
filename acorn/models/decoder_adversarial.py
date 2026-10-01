@@ -12,6 +12,7 @@ from torch import optim
 
 from acorn.models.decoder_base import BaseGRUDecoder, sample_embedding_windows
 from acorn.train.adversarial import l2_normalize, proj_l2_ball, rand_radius_like
+from acorn.utils.amp import amp_ctx
 
 
 class AdversarialMonkeyDecoder(BaseGRUDecoder):
@@ -43,8 +44,9 @@ class AdversarialMonkeyDecoder(BaseGRUDecoder):
         x_batch, y_batch, lengths = sample_embedding_windows(
             train_x, train_y, self.batch_size, window_size, device
         )
-        pred = self.forward(x_batch, lengths)
-        loss = mse_fn(pred, y_batch)
+        with amp_ctx(device):
+            pred = self.forward(x_batch, lengths)
+            loss = mse_fn(pred, y_batch)
         if not torch.isfinite(loss):
             return None
         optimizer.zero_grad(set_to_none=True)
@@ -60,14 +62,16 @@ class AdversarialMonkeyDecoder(BaseGRUDecoder):
         ).detach()
         x_adv.requires_grad_(True)
         for _ in range(steps):
-            adv_loss = mse_fn(self.forward(x_adv, lengths), y_batch)
+            with amp_ctx(device):
+                adv_loss = mse_fn(self.forward(x_adv, lengths), y_batch)
             (grad_x,) = torch.autograd.grad(adv_loss, x_adv, retain_graph=False, create_graph=False)
             with torch.no_grad():
                 x_adv = proj_l2_ball(x_adv + alpha * l2_normalize(grad_x), x_batch, eps)
             x_adv.requires_grad_(True)
         x_adv.requires_grad_(False)
         optimizer.zero_grad(set_to_none=True)
-        adv_loss = mse_fn(self.forward(x_adv, lengths), y_batch)
+        with amp_ctx(device):
+            adv_loss = mse_fn(self.forward(x_adv, lengths), y_batch)
         if torch.isfinite(adv_loss):
             adv_loss.backward()
             nn.utils.clip_grad_norm_(self.parameters(), 1.0)

@@ -123,13 +123,14 @@ def l2_adv_cebra(
     device = batch.reference.device
     x_adv = init_adv_noise(batch.reference, adv_eps, adv_style, device)
     if adv_style != "oneshot":
+        with torch.no_grad(), amp_ctx(device):
+            p_fixed = model.encode_cebra_windows(batch.positive, session_name)
+            n_fixed = model.encode_cebra_windows(batch.negative, session_name)
         x_adv.requires_grad_(True)
         for _ in range(adv_steps):
             with amp_ctx(device):
                 r_adv = model.encode_cebra_windows(x_adv, session_name)
-                p = model.encode_cebra_windows(batch.positive, session_name)
-                n = model.encode_cebra_windows(batch.negative, session_name)
-                adv_loss, _, _ = criterion(r_adv, p, n)
+                adv_loss, _, _ = criterion(r_adv, p_fixed, n_fixed)
             (grad_x,) = torch.autograd.grad(adv_loss, x_adv, retain_graph=False, create_graph=False)
             x_adv = pgd_step(x_adv, grad_x, batch.reference, adv_eps, alpha, adv_style)
             x_adv.requires_grad_(True)

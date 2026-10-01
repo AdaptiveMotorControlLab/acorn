@@ -7,6 +7,7 @@ import torch.nn as nn
 from torch import optim
 
 from acorn.models.decoder_base import BaseGRUDecoder, _setup_seed, sample_embedding_windows
+from acorn.utils.amp import amp_ctx
 
 
 class OneshotMonkeyDecoder(BaseGRUDecoder):
@@ -40,8 +41,9 @@ class OneshotMonkeyDecoder(BaseGRUDecoder):
         x_batch, y_batch, lengths = sample_embedding_windows(
             train_x, train_y, self.batch_size, window_size, device
         )
-        pred = self.forward(x_batch, lengths)
-        loss = mse_fn(pred, y_batch)
+        with amp_ctx(device):
+            pred = self.forward(x_batch, lengths)
+            loss = mse_fn(pred, y_batch)
         if not torch.isfinite(loss):
             return None
         optimizer.zero_grad(set_to_none=True)
@@ -54,8 +56,9 @@ class OneshotMonkeyDecoder(BaseGRUDecoder):
             noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
             noise_normalized = (noise / noise_norm) * self.adv_eps
             x_adv = x_batch.detach() + noise_normalized
-        pred = self.forward(x_adv, lengths)
-        adv_loss = mse_fn(pred, y_batch)
+        with amp_ctx(device):
+            pred = self.forward(x_adv, lengths)
+            adv_loss = mse_fn(pred, y_batch)
         optimizer.zero_grad(set_to_none=True)
         if torch.isfinite(adv_loss):
             adv_loss.backward()

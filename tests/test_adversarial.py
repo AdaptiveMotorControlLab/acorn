@@ -80,3 +80,65 @@ def test_l2_adv_cebra_calls_clip_grad_fn(device):
     )
     assert called == [1]
     assert model.w.device.type == device.type
+
+
+@pytest.mark.parametrize("device", device_params)
+def test_l2_adv_cebra_encodes_pos_neg_once_per_pgd(device):
+    x = torch.randn(2, 3, 4, device=device)
+    model = _FakeModel(device)
+    n_calls = {"n": 0}
+    raw_encode = model.encode_cebra_windows
+
+    def _count_encode(inp, session_name):
+        n_calls["n"] += 1
+        return raw_encode(inp, session_name)
+
+    model.encode_cebra_windows = _count_encode
+    opt = torch.optim.SGD([model.w], lr=0.1)
+
+    def _crit(r, p, n):
+        return (r + p + n).pow(2).mean(), None, None
+
+    adv_steps = 10
+    l2_adv_cebra(
+        model,
+        opt,
+        _FakeBatch(x),
+        "s",
+        _crit,
+        0.1,
+        adv_steps,
+        adv_style="global",
+    )
+    # Inner loop: 2 (cached p/n) + adv_steps (r_adv). Train step: r_adv+p+n.
+    assert n_calls["n"] == adv_steps + 5
+
+
+@pytest.mark.parametrize("device", device_params)
+def test_l2_adv_cebra_oneshot_skips_inner_encodes(device):
+    x = torch.randn(2, 3, 4, device=device)
+    model = _FakeModel(device)
+    n_calls = {"n": 0}
+    raw_encode = model.encode_cebra_windows
+
+    def _count_encode(inp, session_name):
+        n_calls["n"] += 1
+        return raw_encode(inp, session_name)
+
+    model.encode_cebra_windows = _count_encode
+    opt = torch.optim.SGD([model.w], lr=0.1)
+
+    def _crit(r, p, n):
+        return (r + p + n).pow(2).mean(), None, None
+
+    l2_adv_cebra(
+        model,
+        opt,
+        _FakeBatch(x),
+        "s",
+        _crit,
+        0.1,
+        10,
+        adv_style="oneshot",
+    )
+    assert n_calls["n"] == 3

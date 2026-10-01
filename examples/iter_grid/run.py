@@ -180,6 +180,28 @@ def build_jobs(seed: int) -> dict[str, TrainConfig]:
     )
     add("ig-pm-sup-kb", **sup_kw)
 
+    for n_batch in (10000, 40000):
+        for keep_best in (False, True):
+            dtag = "kb" if keep_best else "fix"
+            kw = dict(_PERICH_GRU)
+            kw.update(
+                dataset_keys=list(PERICH_KEYS),
+                n_batch=n_batch,
+                decoder_adv="off",
+                decoder_keep_best=keep_best,
+                encoder_val_checkpoint=True,
+            )
+            add(f"ig-pm{n_batch // 1000}z-gru-{dtag}", **kw)
+
+    dec625_kw = dict(_PERICH_GRU)
+    dec625_kw.update(
+        dataset_keys=list(PERICH_KEYS),
+        n_batch=10000,
+        n_decoder_batches=1250,
+        encoder_val_checkpoint=True,
+    )
+    add("ig-pm10z-dec625", **dec625_kw)
+
     add("ig-mac-jango-kb", dataset_keys=["jango"], **_MAC_ADVDEC)
     add("ig-mac-mco-kb", dataset_keys=["mihili_co"], **_MAC_ADVDEC)
     add("ig-mac-mrt-kb", dataset_keys=["mihili_rt"], **_MAC_ADVDEC)

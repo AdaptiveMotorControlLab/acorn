@@ -34,6 +34,8 @@ def _tiny_encoder_run(tmp_path, device: torch.device, *, adv: bool, adv_steps: i
         "adv_steps": adv_steps,
         "adv_eps_mode": "fixed",
         "encoder_val_checkpoint": True,
+        "encoder_min_epochs": 4,
+        "encoder_patience": 4,
     }
     result = EncoderTrainer(model, bundles, device, args).run()
     assert next(model.parameters()).device.type == device.type

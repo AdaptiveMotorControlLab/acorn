@@ -7,6 +7,13 @@ import torch
 VAL_FRAC = 0.2
 MIN_EPOCHS = 10000
 PATIENCE = 2000
+MIN_EPOCHS_FRAC = 0.7
+PATIENCE_FRAC = 0.2
+
+
+def early_stop_schedule(n_steps: int) -> tuple[int, int]:
+    """Early-stop schedule relative to the step budget."""
+    return max(1, int(MIN_EPOCHS_FRAC * n_steps)), max(1, int(PATIENCE_FRAC * n_steps))
 
 
 def split_time_aware(x: torch.Tensor, y: torch.Tensor, frac: float = VAL_FRAC):

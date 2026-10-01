@@ -16,7 +16,8 @@ from sklearn.metrics import r2_score
 from torch import optim
 
 from acorn.log import get_logger
-from acorn.utils.validation import MIN_EPOCHS, PATIENCE, VAL_FRAC, split_time_aware
+from acorn.utils.amp import amp_ctx
+from acorn.utils.validation import VAL_FRAC, early_stop_schedule, split_time_aware
 
 DEC_WINDOW_SIZE = 256
 logger = get_logger(__name__)
@@ -34,13 +35,33 @@ def _setup_seed(seed: int = 42):
 
 
 def sample_embedding_windows(x, y, batch_size, window_size, device):
-    t = x.shape[0]
+    t = int(x.shape[0])
+    window_size = min(int(window_size), t)
     max_start = max(1, t - window_size + 1)
     starts = torch.randint(0, max_start, (batch_size,))
-    x_batch = torch.stack([x[s : s + window_size] for s in starts]).to(device)
-    y_batch = torch.stack([y[s : s + window_size] for s in starts]).to(device)
+    idx = starts.unsqueeze(1) + torch.arange(window_size)
+    if idx.device != x.device:
+        idx = idx.to(x.device)
+    x_batch = x[idx].to(device)
+    y_batch = y[idx].to(device)
     lengths = torch.full((batch_size,), window_size, device=device, dtype=torch.long)
     return x_batch, y_batch, lengths
+
+
+def _nonoverlapping_window_index(length: int, window_size: int, device) -> torch.Tensor | None:
+    last = length - window_size + 1
+    if last <= 0:
+        return None
+    starts = torch.arange(0, last, window_size, device=device)
+    if starts.numel() == 0:
+        return None
+    return starts.unsqueeze(1) + torch.arange(window_size, device=device)
+
+
+def _lengths_need_pack(lengths: torch.Tensor | None, seq_len: int) -> bool:
+    if lengths is None:
+        return False
+    return bool((lengths != seq_len).any().item())
 
 
 class BaseGRUDecoder(nn.Module):
@@ -58,8 +79,9 @@ class BaseGRUDecoder(nn.Module):
         window_size=DEC_WINDOW_SIZE,
         lr=DEC_LR,
         weight_decay=DEC_L2_DECAY,
-        min_epochs=MIN_EPOCHS,
-        patience=PATIENCE,
+        min_epochs=None,
+        patience=None,
+        kb_score_every=50,
         val_frac=VAL_FRAC,
         device=None,
         verbose=False,
@@ -73,6 +95,7 @@ class BaseGRUDecoder(nn.Module):
         self.weight_decay = weight_decay
         self.min_epochs = min_epochs
         self.patience = patience
+        self.kb_score_every = max(1, int(kb_score_every))
         self.val_frac = val_frac
         self.verbose = verbose
         self.device = device
@@ -95,7 +118,7 @@ class BaseGRUDecoder(nn.Module):
     def forward(self, embs: torch.Tensor, lengths: torch.Tensor | None = None) -> torch.Tensor:
         if not self.use_gru:
             return self.linear(embs)
-        if lengths is not None:
+        if _lengths_need_pack(lengths, embs.shape[1]):
             packed = nn.utils.rnn.pack_padded_sequence(
                 embs,
                 lengths.cpu(),
@@ -134,6 +157,21 @@ class BaseGRUDecoder(nn.Module):
         self.best_epoch_ = n_steps
         self.best_val_r2_ = float("nan")
 
+    def _early_stop_schedule(self, n_steps: int) -> tuple[int, int]:
+        if self.min_epochs is not None and self.patience is not None:
+            return self.min_epochs, self.patience
+        rel_min, rel_pat = early_stop_schedule(n_steps)
+        return (
+            self.min_epochs if self.min_epochs is not None else rel_min,
+            self.patience if self.patience is not None else rel_pat,
+        )
+
+    def _score_at(self, n_steps: int) -> int:
+        """Score at most every ``kb_score_every`` epochs"""
+        if n_steps < 2 * self.kb_score_every:
+            return 1
+        return self.kb_score_every
+
     def _fit_keep_best(
         self,
         train_x: torch.Tensor,
@@ -144,11 +182,15 @@ class BaseGRUDecoder(nn.Module):
     ) -> None:
         """Train on the full split, score the same split, restore best weights."""
         optimizer = optim.Adam(self.parameters(), lr=self.lr, weight_decay=self.weight_decay)
+        min_epochs, patience = self._early_stop_schedule(n_steps)
+        score_at = self._score_at(n_steps)
         best_epoch, best_r2, bad = 0, -1e9, 0
         best_state = copy.deepcopy(self.state_dict())
         window_size = min(self.window_size, train_x.shape[0])
         for epoch in range(n_steps):
             self._train_window_step(train_x, train_y, window_size, device, optimizer, mse_fn)
+            if (epoch + 1) % score_at != 0 and epoch != n_steps - 1:
+                continue
             self.eval()
             r2 = self.score(train_x, train_y, device)
             if r2 > best_r2:
@@ -157,9 +199,9 @@ class BaseGRUDecoder(nn.Module):
                 bad = 0
                 best_state = copy.deepcopy(self.state_dict())
             else:
-                if epoch >= self.min_epochs - self.patience:
+                if epoch >= min_epochs - patience:
                     bad += 1
-                if bad >= self.patience:
+                if bad >= patience:
                     if self.verbose:
                         logger.info(
                             "[DecKeepBest] epoch=%s, best_epoch=%s, train_r2=%.3f",
@@ -204,10 +246,14 @@ class BaseGRUDecoder(nn.Module):
         tr_x, tr_y, val_x, val_y = self._split_time_aware(train_x, train_y, self.val_frac)
         optimizer = optim.Adam(self.parameters(), lr=self.lr, weight_decay=self.weight_decay)
         best_epoch, best_r2, bad = 0, -1e9, 0
+        min_epochs, patience = self._early_stop_schedule(n_train_steps)
+        score_at = self._score_at(n_train_steps)
 
         tr_window = min(self.window_size, tr_x.shape[0])
         for epoch in range(n_train_steps):
             self._train_window_step(tr_x, tr_y, tr_window, device, optimizer, mse_fn)
+            if (epoch + 1) % score_at != 0 and epoch != n_train_steps - 1:
+                continue
             self.eval()
             r2 = self.score(val_x, val_y, device)
             if r2 > best_r2:
@@ -215,9 +261,9 @@ class BaseGRUDecoder(nn.Module):
                 best_epoch = epoch + 1
                 bad = 0
             else:
-                if epoch >= self.min_epochs - self.patience:
+                if epoch >= min_epochs - patience:
                     bad += 1
-                if bad >= self.patience:
+                if bad >= patience:
                     if self.verbose:
                         logger.info(
                             "[EarlyStop] epoch=%s, best_epoch=%s, best_r2=%.3f",
@@ -260,8 +306,9 @@ class BaseGRUDecoder(nn.Module):
         x_batch, y_batch, lengths = sample_embedding_windows(
             train_x, train_y, self.batch_size, window_size, device
         )
-        pred = self.forward(x_batch, lengths)
-        loss = mse_fn(pred, y_batch)
+        with amp_ctx(device):
+            pred = self.forward(x_batch, lengths)
+            loss = mse_fn(pred, y_batch)
         if not torch.isfinite(loss):
             return None
         optimizer.zero_grad(set_to_none=True)
@@ -273,42 +320,31 @@ class BaseGRUDecoder(nn.Module):
     def score(self, test_x, test_y, device) -> float:
         self.eval()
         test_x = test_x.float().to(device)
-        test_y = test_y.float()
+        test_y = test_y.float().to(device)
         window_size = min(self.window_size, test_x.shape[0])
-        all_preds, all_labels = [], []
-
-        with torch.no_grad():
-            t = test_x.shape[0]
-            for start in range(0, t - window_size + 1, window_size):
-                x_win = test_x[start : start + window_size].unsqueeze(0)
-                lengths = torch.tensor([window_size], device=device, dtype=torch.long)
-                pred = self.forward(x_win, lengths).squeeze(0).cpu().numpy()
-                y_sub = test_y[start : start + window_size].cpu().numpy()
-                all_preds.append(pred)
-                all_labels.append(y_sub)
-
-        if not all_preds:
+        idx = _nonoverlapping_window_index(test_x.shape[0], window_size, test_x.device)
+        if idx is None:
             return float("nan")
-
-        preds = np.concatenate(all_preds, axis=0)
-        labels = np.concatenate(all_labels, axis=0)
+        with torch.no_grad(), amp_ctx(device):
+            pred = self.forward(test_x[idx], None)
+            labels = test_y[idx]
+        preds = pred.reshape(-1, pred.shape[-1]).float().cpu().numpy()
+        labels_np = labels.reshape(-1, labels.shape[-1]).float().cpu().numpy()
         if not np.isfinite(preds).all():
             return float("nan")
-        return float(r2_score(labels, preds, multioutput="uniform_average"))
+        return float(r2_score(labels_np, preds, multioutput="uniform_average"))
 
     def forward_window(self, test_x, test_y, device):
         """Windowed decode used by eval-time L2 attacks."""
-        all_preds = []
-        all_labels = []
+        test_x = test_x.to(device)
+        test_y = test_y.to(device)
         window_size = min(self.window_size, test_x.shape[0])
-        t = test_x.shape[0]
-        for start in range(0, t - window_size + 1, window_size):
-            x_win = test_x[start : start + window_size].unsqueeze(0)
-            lengths = torch.tensor([window_size], device=device, dtype=torch.long)
-            pred = self.forward(x_win, lengths).squeeze(0)
-            y_sub = test_y[start : start + window_size]
-            all_preds.append(pred)
-            all_labels.append(y_sub)
-        preds = torch.cat(all_preds, axis=0)
-        labels = torch.cat(all_labels, axis=0)
-        return preds, labels
+        idx = _nonoverlapping_window_index(test_x.shape[0], window_size, test_x.device)
+        if idx is None:
+            empty_pred = test_x.new_zeros((0, self.linear.out_features))
+            empty_y = test_y[:0]
+            return empty_pred, empty_y
+        with amp_ctx(device):
+            pred = self.forward(test_x[idx], None)
+        labels = test_y[idx]
+        return pred.reshape(-1, pred.shape[-1]).float(), labels.reshape(-1, labels.shape[-1])
