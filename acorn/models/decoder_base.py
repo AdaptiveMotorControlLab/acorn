@@ -15,7 +15,7 @@ import torch.nn as nn
 from sklearn.metrics import r2_score
 from torch import optim
 
-from acorn.log import get_logger
+from acorn.log import get_logger, trange
 from acorn.utils.amp import amp_ctx
 from acorn.utils.validation import VAL_FRAC, early_stop_schedule, split_time_aware
 
@@ -84,7 +84,6 @@ class BaseGRUDecoder(nn.Module):
         kb_score_every=50,
         val_frac=VAL_FRAC,
         device=None,
-        verbose=False,
     ):
         super().__init__()
         self.use_gru = use_gru
@@ -97,7 +96,6 @@ class BaseGRUDecoder(nn.Module):
         self.patience = patience
         self.kb_score_every = max(1, int(kb_score_every))
         self.val_frac = val_frac
-        self.verbose = verbose
         self.device = device
         self.best_epoch_ = 0
         self.best_val_r2_ = float("nan")
@@ -119,6 +117,7 @@ class BaseGRUDecoder(nn.Module):
         if not self.use_gru:
             return self.linear(embs)
         if _lengths_need_pack(lengths, embs.shape[1]):
+            assert lengths is not None
             packed = nn.utils.rnn.pack_padded_sequence(
                 embs,
                 lengths.cpu(),
@@ -151,7 +150,7 @@ class BaseGRUDecoder(nn.Module):
         scheduler = optim.lr_scheduler.CosineAnnealingLR(
             optimizer, T_max=max(n_steps, 1), eta_min=1e-5
         )
-        for _ in range(n_steps):
+        for _ in trange(n_steps, desc="[Dec]", leave=False):
             self._train_window_step(train_x, train_y, window_size, device, optimizer, mse_fn)
             scheduler.step()
         self.best_epoch_ = n_steps
@@ -187,7 +186,8 @@ class BaseGRUDecoder(nn.Module):
         best_epoch, best_r2, bad = 0, -1e9, 0
         best_state = copy.deepcopy(self.state_dict())
         window_size = min(self.window_size, train_x.shape[0])
-        for epoch in range(n_steps):
+        progress = trange(n_steps, desc="[DecKeepBest]", leave=False)
+        for epoch in progress:
             self._train_window_step(train_x, train_y, window_size, device, optimizer, mse_fn)
             if (epoch + 1) % score_at != 0 and epoch != n_steps - 1:
                 continue
@@ -202,14 +202,23 @@ class BaseGRUDecoder(nn.Module):
                 if epoch >= min_epochs - patience:
                     bad += 1
                 if bad >= patience:
-                    if self.verbose:
-                        logger.info(
-                            "[DecKeepBest] epoch=%s, best_epoch=%s, train_r2=%.3f",
-                            epoch + 1,
-                            best_epoch,
-                            best_r2,
-                        )
+                    logger.info(
+                        "[DecKeepBest] epoch=%s/%s, best_epoch=%s, train_r2=%.3f",
+                        epoch + 1,
+                        n_steps,
+                        best_epoch,
+                        best_r2,
+                    )
                     break
+            progress.set_postfix(r2=f"{r2:.3f}", best=f"{best_r2:.3f}", refresh=False)
+            logger.info(
+                "[DecKeepBest] epoch=%s/%s r2=%.3f best_epoch=%s best_r2=%.3f",
+                epoch + 1,
+                n_steps,
+                r2,
+                best_epoch,
+                best_r2,
+            )
         self.load_state_dict(best_state)
         self.best_epoch_ = best_epoch if best_epoch else 1
         self.best_val_r2_ = best_r2 if best_r2 > -1e9 else float("nan")
@@ -219,12 +228,11 @@ class BaseGRUDecoder(nn.Module):
         n_train_steps = kwargs.get("n_train_steps", self.n_train_steps)
         device = self.device or train_x.device
         self.to(device)
-        if self.verbose:
-            logger.info(
-                "Fitting MonkeyDecoder on embeddings %s -> labels %s",
-                tuple(train_x.shape),
-                tuple(train_y.shape),
-            )
+        logger.info(
+            "Fitting MonkeyDecoder on embeddings %s -> labels %s",
+            tuple(train_x.shape),
+            tuple(train_y.shape),
+        )
         _setup_seed(seed)
         train_x = train_x.to(device).float()
         train_y = train_y.to(device).float()
@@ -250,7 +258,8 @@ class BaseGRUDecoder(nn.Module):
         score_at = self._score_at(n_train_steps)
 
         tr_window = min(self.window_size, tr_x.shape[0])
-        for epoch in range(n_train_steps):
+        progress = trange(n_train_steps, desc="[DecVal]", leave=False)
+        for epoch in progress:
             self._train_window_step(tr_x, tr_y, tr_window, device, optimizer, mse_fn)
             if (epoch + 1) % score_at != 0 and epoch != n_train_steps - 1:
                 continue
@@ -264,24 +273,32 @@ class BaseGRUDecoder(nn.Module):
                 if epoch >= min_epochs - patience:
                     bad += 1
                 if bad >= patience:
-                    if self.verbose:
-                        logger.info(
-                            "[EarlyStop] epoch=%s, best_epoch=%s, best_r2=%.3f",
-                            epoch + 1,
-                            best_epoch,
-                            best_r2,
-                        )
+                    logger.info(
+                        "[EarlyStop] epoch=%s/%s, best_epoch=%s, best_r2=%.3f",
+                        epoch + 1,
+                        n_train_steps,
+                        best_epoch,
+                        best_r2,
+                    )
                     break
+            progress.set_postfix(r2=f"{r2:.3f}", best=f"{best_r2:.3f}", refresh=False)
+            logger.info(
+                "[DecVal] epoch=%s/%s r2=%.3f best_epoch=%s best_r2=%.3f",
+                epoch + 1,
+                n_train_steps,
+                r2,
+                best_epoch,
+                best_r2,
+            )
 
         if best_epoch == 0:
             best_epoch = 1
 
-        if self.verbose:
-            logger.info(
-                "[Retrain] best_epoch=%s, val_r2=%.3f → retraining on full data",
-                best_epoch,
-                best_r2,
-            )
+        logger.info(
+            "[Retrain] best_epoch=%s, val_r2=%.3f → retraining on full data",
+            best_epoch,
+            best_r2,
+        )
 
         # Phase 2: reset to initial weights, train on full data for best_epoch steps.
         self.load_state_dict(init_state)

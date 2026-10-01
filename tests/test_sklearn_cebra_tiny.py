@@ -66,6 +66,9 @@ def test_cebra_fit_transform_keeps_input_grad():
     x = torch.tensor(data, dtype=torch.float32, requires_grad=True)
     emb = wrapper.transform(x, "s")
     assert emb.requires_grad
+    np.testing.assert_allclose(
+        emb.detach().numpy(), estimator.transform(data), atol=1e-4, rtol=1e-4
+    )
     grad = torch.autograd.grad(emb.sum(), x)[0]
     assert torch.isfinite(grad).all()
     assert float(grad.abs().sum()) > 0

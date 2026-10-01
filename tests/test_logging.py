@@ -12,7 +12,7 @@ import torch
 import acorn
 from acorn.eval import decoder_probe
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
-from acorn.log import get_logger, set_verbosity
+from acorn.log import ensure_console_logging, get_logger, set_verbosity, tqdm, trange
 
 _REPO = Path(__file__).resolve().parents[1]
 _PRINT_STMT_RE = re.compile(r"(?m)^\s*print\(")
@@ -42,6 +42,23 @@ def test_set_verbosity_changes_level():
 def test_set_verbosity_rejects_unknown_name():
     with pytest.raises(ValueError, match="Unknown log level"):
         set_verbosity("LOUD")
+
+
+def test_ensure_console_logging_is_idempotent():
+    logger = logging.getLogger("acorn")
+    previous_handlers = list(logger.handlers)
+    previous_level = logger.level
+    try:
+        ensure_console_logging()
+        streams = [h for h in logger.handlers if type(h) is logging.StreamHandler]
+        assert streams
+        n_handlers = len(logger.handlers)
+        ensure_console_logging()
+        assert len(logger.handlers) == n_handlers
+        assert logger.level == logging.INFO
+    finally:
+        logger.handlers[:] = previous_handlers
+        logger.setLevel(previous_level)
 
 
 class _FakeDecoder:
@@ -103,6 +120,22 @@ def test_evaluate_emits_at_info_and_is_silent_at_warning(caplog, monkeypatch):
     assert "--- s (fake) ---" not in caplog.text
 
 
+def test_decoder_fit_follows_logger_level(caplog):
+    from acorn.models.decoder_base import BaseGRUDecoder
+
+    dec = BaseGRUDecoder(ceb_out=8, hidden=16, n_labels=2, window_size=8)
+    x = torch.randn(32, 8)
+    y = torch.randn(32, 2)
+    with caplog.at_level(logging.INFO, logger="acorn.models.decoder_base"):
+        dec.fit(x, y, seed=0, keep_best=True, n_train_steps=4)
+    assert "Fitting MonkeyDecoder" in caplog.text
+
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="acorn.models.decoder_base"):
+        dec.fit(x, y, seed=0, keep_best=True, n_train_steps=4)
+    assert "Fitting MonkeyDecoder" not in caplog.text
+
+
 def test_no_print_in_library_package():
     root = _REPO / "acorn"
     hits: list[str] = []
@@ -117,6 +150,29 @@ def test_no_print_in_library_package():
             line_no = text[: match.start()].count("\n") + 1
             hits.append(f"{rel}:{line_no}")
     assert hits == [], "print( in acorn/ (consent and sidecar are allowed):\n" + "\n".join(hits)
+
+
+def test_tqdm_follows_package_logger_level():
+    logger = logging.getLogger("acorn")
+    previous = logger.level
+    try:
+        set_verbosity("WARNING")
+        bar = tqdm(range(2))
+        assert bar.disable is True
+        bar.close()
+        steps = trange(2)
+        assert steps.disable is True
+        steps.close()
+
+        set_verbosity("INFO")
+        bar = tqdm(range(2))
+        assert bar.disable is False
+        bar.close()
+        bar = tqdm(range(2), disable=True)
+        assert bar.disable is True
+        bar.close()
+    finally:
+        logger.setLevel(previous)
 
 
 def test_public_logging_helpers_exported():

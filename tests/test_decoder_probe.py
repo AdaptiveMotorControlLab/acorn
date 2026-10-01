@@ -218,7 +218,7 @@ def test_probe_decoder_adv_pgd_halves_steps():
 def test_decoder_keep_best_uses_train_as_val_and_restores():
     import math
 
-    dec = BaseGRUDecoder(ceb_out=8, hidden=16, n_labels=2, window_size=8, verbose=False)
+    dec = BaseGRUDecoder(ceb_out=8, hidden=16, n_labels=2, window_size=8)
     x = torch.randn(40, 8)
     y = torch.randn(40, 2)
     out = dec.fit(x, y, seed=0, keep_best=True, n_train_steps=4)

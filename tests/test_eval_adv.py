@@ -61,3 +61,4 @@ def test_l2_attack_eval_matches_cluster_multi_under_adv():
     )
     torch.testing.assert_close(got, expect)
     assert not torch.allclose(got, x)
+    assert not got.requires_grad

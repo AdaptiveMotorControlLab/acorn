@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from acorn.data.splits import load_day_split
-from acorn.log import get_logger
+from acorn.log import get_logger, tqdm
 from acorn.models.decoder_base import BaseGRUDecoder
 
 TRAIN_DAY = 0
@@ -73,7 +73,6 @@ def train_session_decoder(
             64,
             n_labels,
             device=device,
-            verbose=False,
             **{k: v for k, v in extra.items() if k not in {"window_size", "hidden", "adv_eps"}},
         )
     else:
@@ -81,7 +80,6 @@ def train_session_decoder(
             ceb_out=ceb_out,
             hidden=512,
             n_labels=n_labels,
-            verbose=False,
             n_train_steps=n_steps,
             device=device,
             window_size=window_size,
@@ -146,7 +144,13 @@ def evaluate_embedding_decoders(
         optional other-day scores.
     """
     metrics = {}
-    for key, bundle in bundles.items():
+    holdouts: list[float] = []
+    session_iter = tqdm(
+        bundles.items(),
+        total=len(bundles),
+        desc="[Phase 2] Decoders",
+    )
+    for key, bundle in session_iter:
         decoder = train_session_decoder(
             model,
             key,
@@ -171,6 +175,13 @@ def evaluate_embedding_decoders(
         test_emb = encode_full_trajectory(model, key, bundle["test_x"], device)
         r2_train = decoder.score(train_emb, bundle["train_y"], device)
         r2_holdout = decoder.score(test_emb, bundle["test_y"], device)
+        holdouts.append(r2_holdout)
+        session_iter.set_postfix(
+            session=key,
+            holdout=f"{r2_holdout:.3f}",
+            mean=f"{float(np.mean(holdouts)):.3f}",
+            refresh=False,
+        )
         logger.info("--- %s (%s) ---", key, bundle["dataset_name"])
         logger.info(
             "  decoder fit  : best_epoch=%s  val_R^2=%.3f",

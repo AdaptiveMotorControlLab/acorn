@@ -7,7 +7,7 @@ import numpy as np
 from acorn.data.sequence.loaders import load_sequence_session
 from acorn.eval.sequence.ctc_probe import evaluate_sequence_sessions
 from acorn.eval.sequence.export import export_all_sessions
-from acorn.log import get_logger
+from acorn.log import ensure_console_logging, get_logger
 from acorn.models.registry import get_sequence_recipe
 from acorn.train.config import set_seed
 from acorn.train.result import TrainResult
@@ -19,6 +19,7 @@ logger = get_logger(__name__)
 
 
 def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
+    ensure_console_logging()
     set_seed(config.seed)
     device = resolve_device(config.device)
     activate_torch_device(device)

@@ -4,12 +4,19 @@ Clone with GitHub access (the repository is private). Then:
 
 ```bash
 uv pip install -e ".[dev]"
+pre-commit install
 pytest -q
 ruff check acorn tests examples
+ruff format --check acorn tests examples
 mypy acorn
 ```
 
-`pytest -q` needs no datasets and no GPU. To build HTML locally:
+`pre-commit install` runs Ruff (lint + Black-compatible format) pre-commit.
+`pytest -q` runs the same Ruff checks, so a local test run matches CI
+lint. It needs no datasets and no GPU.
+Run `mypy acorn` as well.
+
+To build HTML locally:
 
 ```bash
 uv pip install -e ".[docs]"

@@ -10,9 +10,8 @@ from __future__ import annotations
 import copy
 
 import torch
-from tqdm import trange
 
-from acorn.log import get_logger
+from acorn.log import get_logger, trange
 from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx

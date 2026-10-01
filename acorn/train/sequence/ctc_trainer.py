@@ -7,11 +7,10 @@ from typing import TYPE_CHECKING
 
 import torch
 from torch.utils.data import DataLoader
-from tqdm import trange
 
 from acorn.data.sequence.collate import TrialDataset, collate_fn
 from acorn.eval.sequence.ctc_probe import evaluate_split
-from acorn.log import get_logger
+from acorn.log import get_logger, trange
 from acorn.train.sequence.adversarial_ctc import l2_adv_ctc
 from acorn.train.sequence.get_batch import get_batch
 from acorn.utils.amp import amp_ctx

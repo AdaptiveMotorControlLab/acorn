@@ -13,7 +13,7 @@ from acorn.data.splits import load_day_split
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
 from acorn.eval.plot_config import figure2_dayk_index
 from acorn.eval.plot_export import export_plot_data
-from acorn.log import get_logger
+from acorn.log import ensure_console_logging, get_logger
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
 from acorn.train.result import TrainResult
@@ -122,6 +122,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     else:
         args = dict(config)
 
+    ensure_console_logging()
     set_seed(int(args.get("seed", 42)))
     policy = args.get("device", "auto")
     device = resolve_device(policy)

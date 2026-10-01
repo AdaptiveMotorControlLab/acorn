@@ -1,7 +1,7 @@
 """Off-main encoder-budget / decoder-keep-best grid. Does not change main examples.
 
-    python examples/iter_grid/run.py --list
-    python examples/iter_grid/run.py ig-pm10z-fix --output-dir /tmp/ig
+python examples/iter_grid/run.py --list
+python examples/iter_grid/run.py ig-pm10z-fix --output-dir /tmp/ig
 """
 
 from __future__ import annotations

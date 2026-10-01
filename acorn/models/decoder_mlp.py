@@ -25,13 +25,11 @@ class TwoLayerMLP(nn.Module):
         weight_decay=2e-4,
         max_iters=10000,
         device=None,
-        verbose=False,
         n_train_steps=None,
         **_ignored,
     ):
         super().__init__()
         self.device = device
-        self.verbose = verbose
         self.max_iters = int(n_train_steps) if n_train_steps is not None else int(max_iters)
         self.lr = lr
         self.weight_decay = weight_decay

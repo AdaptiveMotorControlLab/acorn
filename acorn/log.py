@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import logging
 
+from tqdm import tqdm as _tqdm
+from tqdm import trange as _trange
+
 _LEVEL_NAMES = {
     "CRITICAL": logging.CRITICAL,
     "ERROR": logging.ERROR,
@@ -44,4 +47,28 @@ def set_verbosity(level: int | str) -> None:
     _PACKAGE_LOGGER.setLevel(resolved)
 
 
-__all__ = ["get_logger", "set_verbosity"]
+def ensure_console_logging(level: int | str = "INFO") -> None:
+    """Attach a stderr handler so INFO lines show up in training logs."""
+    set_verbosity(level)
+    if any(type(handler) is logging.StreamHandler for handler in _PACKAGE_LOGGER.handlers):
+        return
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    _PACKAGE_LOGGER.addHandler(handler)
+
+
+def tqdm(*args, **kwargs):
+    """``tqdm.tqdm``, disabled when the ``acorn`` logger is above INFO."""
+    if "disable" not in kwargs:
+        kwargs["disable"] = not _PACKAGE_LOGGER.isEnabledFor(logging.INFO)
+    return _tqdm(*args, **kwargs)
+
+
+def trange(*args, **kwargs):
+    """``tqdm.trange``, disabled when the ``acorn`` logger is above INFO."""
+    if "disable" not in kwargs:
+        kwargs["disable"] = not _PACKAGE_LOGGER.isEnabledFor(logging.INFO)
+    return _trange(*args, **kwargs)
+
+
+__all__ = ["ensure_console_logging", "get_logger", "set_verbosity", "tqdm", "trange"]

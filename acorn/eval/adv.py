@@ -65,4 +65,4 @@ def l2_attack_eval(
                 x_adv = (x_orig + delta).detach().requires_grad_(True)
             else:
                 raise NotImplementedError(adv_norm)
-    return x_adv
+    return x_adv.detach()
