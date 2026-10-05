@@ -1,11 +1,4 @@
-"""Neural encoder and decoder models.
-
-Recipe-specific decoder classes (``MonkeyDecoder``, ``AdversarialMonkeyDecoder``)
-are intentionally *not* re-exported here: importing this package must not
-require every recipe's file to exist. Import them from their own submodule
-(``acorn.models.decoder`` / ``acorn.models.decoder_adversarial``), or
-get the right one for a recipe via ``get_recipe(name).decoder_cls``.
-"""
+"""Neural encoder and decoder models."""
 
 from acorn.models.decoder_base import BaseGRUDecoder
 from acorn.models.encoder import MonkeyEncoder

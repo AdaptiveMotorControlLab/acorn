@@ -8,7 +8,7 @@ One label vector per neural bin: cursor position, EMG, or hippocampal
 position. Training has two phases: a shared contrastive encoder, then a
 per-session decoder. The score is **R²** on held-out time (and, in the
 notebooks, under noise or a small input attack). Recipes:
-`offset36_gru`, `offset36_gru_advdec`, and `offset36_cebra`.
+`offset36_gru` and `offset36_cebra`.
 
 ## Sequence
 

@@ -164,9 +164,29 @@ def test_dropoutv2_forward_not_claimed_as_training_step_match():
     assert "CEBRA.fit" in text
 
 
-def test_n1_perich_multi_not_claimed_as_cebra_fit():
-    src = (_REPO / "examples" / "perich_multi.py").read_text(encoding="utf-8")
-    assert "offset36_gru" in src
-    assert "offset36_cebra" not in src
-    assert get_recipe("offset36_gru").name == "offset36_gru"
+def test_macaque_and_perich_share_gru_training_settings():
+    from examples._common import MACAQUE_TRAIN_KW, PERICH_TRAIN_KW
+
+    macaque = TrainConfig(dataset_keys=["jango"], n_batch=10_000, **MACAQUE_TRAIN_KW)
+    perich = TrainConfig(dataset_keys=PERICH_KEYS, n_batch=10_000, **PERICH_TRAIN_KW)
+    assert macaque.recipe == perich.recipe == "offset36_gru"
+    assert macaque.enc_optimizer == perich.enc_optimizer == "Adam"
+    assert macaque.enc_lr == perich.enc_lr == 0.02
+    assert macaque.enc_lr_decay == perich.enc_lr_decay == 0.1
+    assert macaque.enc_grad_clip == perich.enc_grad_clip == 5.0
+    assert macaque.batch_size == perich.batch_size == 1024
+    assert macaque.ceb_hidden == perich.ceb_hidden == 256
+    assert macaque.ceb_out == perich.ceb_out == 64
+    assert macaque.window == perich.window == 256
+    assert macaque.offset == perich.offset == 4
+    assert macaque.time_offset == perich.time_offset == 4
+    assert macaque.n_batch == perich.n_batch == 10_000
+    assert macaque.zscore is perich.zscore is True
+    assert macaque.decoder_adv == perich.decoder_adv == "off"
+    assert macaque.decoder_val_checkpoint is perich.decoder_val_checkpoint is False
+    assert macaque.decoder_keep_best is perich.decoder_keep_best is True
+    assert macaque.adv.eps == perich.adv.eps == 0.5
+    assert macaque.adv.style == "bin"
+    assert perich.adv.style == "cluster_pgd"
+    assert get_recipe("offset36_gru").decoder_cls.__name__ == "MonkeyDecoder"
     assert get_recipe("offset36_cebra").name == "offset36_cebra"

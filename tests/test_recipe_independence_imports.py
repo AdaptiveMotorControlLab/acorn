@@ -34,15 +34,8 @@ print("ok", spec.name, type(dec).__name__)
     )
 
 
-def test_advdec_recipe_loads_without_default_decoder_module():
-    result = _run_isolated("acorn.models.decoder", "offset36_gru_advdec")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "offset36_gru_advdec" in result.stdout
-    assert "AdversarialMonkeyDecoder" in result.stdout
-
-
-def test_default_recipe_loads_without_advdec_decoder_module():
-    result = _run_isolated("acorn.models.decoder_adversarial", "offset36_gru")
+def test_default_recipe_loads_without_cebra_recipe_module():
+    result = _run_isolated("acorn.models.cebra_fit_model", "offset36_gru")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "offset36_gru" in result.stdout
     assert "MonkeyDecoder" in result.stdout

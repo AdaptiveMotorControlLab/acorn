@@ -12,7 +12,14 @@ import pytest
 
 from acorn.train.config import TrainConfig
 from acorn.train.sequence.config import SequenceTrainConfig
-from examples._common import HIPPO_KEYS, PERICH_KEYS, SEQUENCE_KEYS, output_dir_parser
+from examples._common import (
+    HIPPO_KEYS,
+    MACAQUE_TRAIN_KW,
+    PERICH_KEYS,
+    PERICH_TRAIN_KW,
+    SEQUENCE_KEYS,
+    output_dir_parser,
+)
 
 _REPO = Path(__file__).resolve().parents[1]
 _README = _REPO / "examples" / "README.md"
@@ -63,7 +70,12 @@ FROZEN_HYPERS = {
         "style": "oneshot",
         "decoder_adv": "oneshot",
     },
-    "perich_multi.py": {"recipe": "offset36_gru", "style": "cluster_pgd", "decoder_adv": "pgd"},
+    "perich_multi.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 10000,
+        "style": "cluster_pgd",
+        "decoder_adv": "off",
+    },
     "perich_multi_nozscore.py": {
         "recipe": "offset36_gru",
         "style": "cluster_pgd",
@@ -75,17 +87,40 @@ FROZEN_HYPERS = {
         "conditional": "time",
         "ceb_hidden": 64,
     },
-    "hippo_multi.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
-    "hippo_multi_zscore.py": {"recipe": "offset36_gru", "n_batch": 20000},
-    "hippo_multi_time.py": {"recipe": "offset36_gru", "conditional": "time"},
-    "hippo_multi_nozscore.py": {"recipe": "offset36_gru", "n_batch": 20000, "zscore": False},
+    "hippo_multi.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 20000,
+        "zscore": False,
+        "style": "bin",
+    },
+    "hippo_multi_zscore.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 20000,
+        "style": "bin",
+    },
+    "hippo_multi_time.py": {
+        "recipe": "offset36_gru",
+        "conditional": "time",
+        "style": "bin",
+    },
+    "hippo_multi_nozscore.py": {
+        "recipe": "offset36_gru",
+        "n_batch": 20000,
+        "zscore": False,
+        "style": "bin",
+    },
     "hippo_multi_time_nozscore.py": {
         "recipe": "offset36_gru",
         "conditional": "time",
         "zscore": False,
+        "style": "bin",
     },
-    "hippo_all.py": {"full_session": True},
-    "hippo_all_time.py": {"full_session": True, "conditional": "time"},
+    "hippo_all.py": {"full_session": True, "style": "bin"},
+    "hippo_all_time.py": {
+        "full_session": True,
+        "conditional": "time",
+        "style": "bin",
+    },
     "hippo_cebra.py": {"mlp_decoder": True, "zscore": False, "enabled": False},
     "hippo_cebra_adv.py": {
         "recipe": "offset36_cebra",
@@ -118,34 +153,24 @@ FROZEN_HYPERS = {
         "enabled": False,
     },
     "macaque_n1_jango.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "n_batch": 30000,
+        "recipe": "offset36_gru",
+        "n_batch": 2500,
     },
     "macaque_n1_mihili_co.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "n_batch": 30000,
+        "recipe": "offset36_gru",
+        "n_batch": 2500,
     },
     "macaque_n1_mihili_rt.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "n_batch": 30000,
+        "recipe": "offset36_gru",
+        "n_batch": 2500,
     },
     "macaque_n1_pop.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "n_batch": 30000,
+        "recipe": "offset36_gru",
+        "n_batch": 2500,
     },
     "macaque_multi.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "n_batch": 30000,
+        "recipe": "offset36_gru",
+        "n_batch": 10000,
     },
     "sequence_nlp10.py": {
         "recipe": "offset36_ctc",
@@ -313,16 +338,10 @@ FROZEN_HYPERS = {
         "decoder_adv": "off",
         "style": "cluster_pgd",
     },
-    "offset36_gru_advdec.py": {
-        "recipe": "offset36_gru_advdec",
-        "enc_lr": 0.02,
-        "batch_size": 1024,
-        "style": "bin",
-    },
     "n1_multi/perich_n1.py": {
         "recipe": "offset36_gru",
-        "n_batch": 10000,
-        "decoder_adv": "pgd",
+        "n_batch": 2500,
+        "decoder_adv": "off",
         "style": "cluster_pgd",
         "dataset_keys": ["perich_c_co_1"],
     },
@@ -342,18 +361,20 @@ FROZEN_HYPERS = {
     },
     "n1_multi/demo_perich_single_zscore.py": {
         "recipe": "offset36_gru",
-        "n_batch": 10000,
+        "n_batch": 2500,
         "dataset_keys": ["perich_m_rt_3"],
     },
     "n1_multi/hippo_n1.py": {
         "recipe": "offset36_gru",
         "n_batch": 20000,
         "zscore": False,
+        "style": "bin",
         "dataset_keys": ["hippo_achilles"],
     },
     "n1_multi/hippo_n1_zscore.py": {
         "recipe": "offset36_gru",
         "n_batch": 20000,
+        "style": "bin",
         "dataset_keys": ["hippo_achilles"],
     },
 }
@@ -438,7 +459,12 @@ def test_hypers_vs_frozen_rows():
     for filename, expect in FROZEN_HYPERS.items():
         assigns = _assign_map(_REPO / "examples" / filename)
         text = (_REPO / "examples" / filename).read_text(encoding="utf-8")
-        assert "# HYPERS" in text
+        if "MACAQUE_TRAIN_KW" in text:
+            assigns.update(MACAQUE_TRAIN_KW)
+            assigns["style"] = MACAQUE_TRAIN_KW["adv"].style
+        if "PERICH_TRAIN_KW" in text:
+            assigns.update(PERICH_TRAIN_KW)
+            assigns["style"] = PERICH_TRAIN_KW["adv"].style
         sequence = Path(filename).name.startswith("sequence_")
         for key, value in expect.items():
             if sequence:
@@ -446,13 +472,43 @@ def test_hypers_vs_frozen_rows():
                 assert assigns[key] == value, (filename, key, assigns.get(key))
                 continue
             if key == "style":
-                assert f'style="{value}"' in text or f"style='{value}'" in text
+                assert (
+                    assigns.get(key) == value
+                    or f'style="{value}"' in text
+                    or f"style='{value}'" in text
+                )
             elif key == "recipe":
-                assert value in text
+                assert assigns.get(key, value) == value or value in text
             elif key == "dataset_keys":
                 assert assigns.get(key) == value, (filename, key, assigns.get(key))
             else:
                 assert assigns.get(key, value) == value or key in text
+
+
+def test_shared_motor_train_kwargs_match_dataset_flows():
+    assert MACAQUE_TRAIN_KW["recipe"] == "offset36_gru"
+    assert MACAQUE_TRAIN_KW["enc_optimizer"] == "Adam"
+    assert MACAQUE_TRAIN_KW["enc_lr"] == 0.02
+    assert MACAQUE_TRAIN_KW["enc_lr_decay"] == 0.1
+    assert MACAQUE_TRAIN_KW["enc_grad_clip"] == 5.0
+    assert MACAQUE_TRAIN_KW["batch_size"] == 1024
+    assert MACAQUE_TRAIN_KW["n_decoder_batches"] == 2500
+    assert MACAQUE_TRAIN_KW["ceb_hidden"] == 256
+    assert MACAQUE_TRAIN_KW["ceb_out"] == 64
+    assert MACAQUE_TRAIN_KW["window"] == 256
+    assert MACAQUE_TRAIN_KW["decoder_adv"] == "off"
+    assert MACAQUE_TRAIN_KW["decoder_keep_best"] is True
+    assert MACAQUE_TRAIN_KW["adv"].style == "bin"
+    assert MACAQUE_TRAIN_KW["adv"].eps == 0.5
+
+    assert PERICH_TRAIN_KW.keys() == MACAQUE_TRAIN_KW.keys()
+    assert all(
+        PERICH_TRAIN_KW[key] == value for key, value in MACAQUE_TRAIN_KW.items() if key != "adv"
+    )
+    assert PERICH_TRAIN_KW["adv"].style == "cluster_pgd"
+    assert PERICH_TRAIN_KW["adv"].eps == 0.5
+    assert TrainConfig(dataset_keys=["jango"], n_batch=1, **MACAQUE_TRAIN_KW).zscore is True
+    assert TrainConfig(dataset_keys=["perich_c_co_1"], n_batch=1, **PERICH_TRAIN_KW).zscore is True
 
 
 def test_cebra_no_adv_examples_mlp_zscore_off():
@@ -524,7 +580,7 @@ def test_newcomer_path_points_at_examples_catalog():
     assert "examples/README.md" in training
     assert "[Examples catalog]" in training
     assert 'recipe="offset36_gru"' in training
-    assert "offset36_gru_advdec.py" in training
+    assert "macaque_n1_jango.py" in training
     next_section = getting.split("## Next", 1)[1]
     assert "start/index.md" in next_section
     assert "mgd14" not in getting
@@ -539,10 +595,6 @@ def test_eval_readme_is_helper_not_cluster_cli():
     assert "TrainResult" in text
     assert "--help" in text
     assert "python examples/eval_perich.py --help" in text
-    assert "Four training recipes" in text
-    assert "Three training recipes" not in text
-    for name in ("offset36_gru", "offset36_gru_advdec", "offset36_cebra", "offset36_ctc"):
-        assert f"`{name}`" in text
     assert "Training scripts accept optional `--output-dir`" in text
     for line in text.splitlines():
         if not line.startswith("|"):

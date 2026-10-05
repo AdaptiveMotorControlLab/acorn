@@ -7,8 +7,8 @@ Library `TrainConfig` defaults stay `offset36_gru` / AdamW `3e-5` /
 `batch_size=256` / `window=256`. Values in these files are overlays, not
 library defaults.
 
-Four training recipes appear here: `offset36_gru`, `offset36_gru_advdec`,
-`offset36_cebra`, and `offset36_ctc`. One dataset versus all four Dryad
+Three training recipes appear here: `offset36_gru`, `offset36_cebra`, and
+`offset36_ctc`. One dataset versus all four Dryad
 corpora uses the same `offset36_ctc` recipe; Multi is NLP10, NLP21, Speech24,
 and Speech45 together.
 
@@ -34,7 +34,8 @@ Training scripts accept optional `--output-dir`, which writes via
 | `perich_multi_time.py` | `offset36_gru` |
 | `perich_supervised.py` | `offset36_gru` |
 
-`perich_multi.py` uses `style="cluster_pgd"` on the adversarial config.
+Perich ACORN uses cluster-PGD encoder training. Multi-session and N=1 scripts
+use 10,000 and 2,500 steps, respectively.
 
 ## Hippocampus
 
@@ -61,12 +62,11 @@ Paper names: IW-J, CO-M, RT-M, PG-P. Keys: `jango`, `mihili_co`,
 | Script | Recipe |
 | --- | --- |
 | `demo_time_bin.py` | `offset36_gru` |
-| `offset36_gru_advdec.py` | `offset36_gru_advdec` |
-| `macaque_n1_jango.py` | `offset36_gru_advdec` |
-| `macaque_n1_mihili_co.py` | `offset36_gru_advdec` |
-| `macaque_n1_mihili_rt.py` | `offset36_gru_advdec` |
-| `macaque_n1_pop.py` | `offset36_gru_advdec` |
-| `macaque_multi.py` | `offset36_gru_advdec` |
+| `macaque_n1_jango.py` | `offset36_gru` |
+| `macaque_n1_mihili_co.py` | `offset36_gru` |
+| `macaque_n1_mihili_rt.py` | `offset36_gru` |
+| `macaque_n1_pop.py` | `offset36_gru` |
+| `macaque_multi.py` | `offset36_gru` |
 
 ## Brain-to-text
 

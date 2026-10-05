@@ -1,8 +1,4 @@
-"""Hippo Offset36_multi time-only: keep labels, set conditional=time.
-
-# HYPERS recipe=offset36_gru source=macorn_perich_old_hippo.py (multi_runai_final_hippo.py --time)
-# 20000, 64/64/1, cluster_pgd, decoder_adv=pgd, conditional=time
-"""
+"""Hippocampus multi-session training with time conditioning."""
 
 from __future__ import annotations
 
@@ -29,7 +25,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional="time",
         decoder_adv="pgd",
-        adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+        adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
         seed=args.seed,
     )

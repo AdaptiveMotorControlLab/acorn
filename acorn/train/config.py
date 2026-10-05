@@ -108,7 +108,19 @@ class TrainConfig(BaseModel):
     ceb_out: int = Field(default=64, description="CEBRA embedding dimension.")
     ceb_hidden: int = Field(default=256, description="CEBRA hidden width.")
     temperature: float = Field(default=0.4, description="InfoNCE temperature.")
-    enc_lr: float = Field(default=3e-5, description="Encoder AdamW learning rate.")
+    enc_lr: float = Field(default=3e-5, description="Encoder learning rate.")
+    enc_optimizer: str = Field(default="AdamW", description="Encoder optimizer: AdamW or Adam.")
+    enc_lr_decay: float | None = Field(
+        default=None,
+        gt=0.0,
+        le=1.0,
+        description="LinearLR final learning-rate factor; None disables the scheduler.",
+    )
+    enc_grad_clip: float | None = Field(
+        default=None,
+        gt=0.0,
+        description="Encoder gradient norm clip; None disables clipping.",
+    )
     window: int = Field(default=256, description="Decoder embedding window length in bins.")
     time_offset: int = Field(
         default=4,
@@ -183,6 +195,13 @@ class TrainConfig(BaseModel):
             return v
         raise ValueError("conditional must be 'time_delta', 'time', or None")
 
+    @field_validator("enc_optimizer")
+    @classmethod
+    def _validate_enc_optimizer(cls, v: str) -> str:
+        if v not in {"AdamW", "Adam"}:
+            raise ValueError("enc_optimizer must be 'AdamW' or 'Adam'")
+        return v
+
     @field_validator("decoder_adv")
     @classmethod
     def _validate_decoder_adv(cls, v: str) -> str:
@@ -203,6 +222,9 @@ class TrainConfig(BaseModel):
             "ceb_hidden": self.ceb_hidden,
             "temperature": self.temperature,
             "enc_lr": self.enc_lr,
+            "enc_optimizer": self.enc_optimizer,
+            "enc_lr_decay": self.enc_lr_decay,
+            "enc_grad_clip": self.enc_grad_clip,
             "adv": self.adv.enabled,
             "adv_eps": self.adv.eps,
             "adv_eps_mode": self.adv.eps_mode,

@@ -127,7 +127,8 @@ def test_list_recipes_includes_both_families():
 
     all_names = list_recipes()
     assert "offset36_gru" in all_names
-    assert "offset36_gru_advdec" in all_names
+    assert "offset36_gru_advdec" not in all_names
+    assert "offset36_gru_advenc" not in all_names
     assert "offset36_ctc" in all_names
     assert "offset36_ctc" in list_recipes(label_format="sequence")
     assert "offset36_ctc" not in list_recipes(label_format="time_bin_aligned")

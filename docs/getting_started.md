@@ -32,8 +32,10 @@ Worked Jupyter demos: [Demos](demos/index.md). Instant language-model plot
 [`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
 Library-default Jango script (recipe `offset36_gru`):
 [`examples/demo_time_bin.py`](/examples/demo_time_bin.py).
-Macaque motor with recipe `offset36_gru_advdec`:
-[`examples/offset36_gru_advdec.py`](/examples/offset36_gru_advdec.py).
+Macaque motor example:
+[`examples/macaque_n1_jango.py`](/examples/macaque_n1_jango.py).
+Perich reaching example:
+[`examples/perich_multi.py`](/examples/perich_multi.py).
 
 ## Time-bin API (library defaults)
 

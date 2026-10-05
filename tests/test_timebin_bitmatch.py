@@ -13,7 +13,7 @@ from acorn.eval.plot_export import export_plot_data
 from acorn.models.decoder_base import BaseGRUDecoder
 from acorn.models.encoder import MonkeyEncoder
 from acorn.models.offset36_multi import Offset36_multi
-from acorn.train.config import AdvConfig, TrainConfig
+from acorn.train.config import TrainConfig
 from acorn.train.encoder_trainer import EncoderTrainer
 from acorn.utils.vendor_path import ensure_vendored_on_path
 from tests.reference_monkey_gru import Offset36_multi as FrozenOffset36_multi
@@ -151,14 +151,16 @@ def _literal_call_kwargs(node: ast.Call, constants: dict[str, object] | None = N
     return out
 
 
-def test_offset36_gru_advdec_example_hypers_not_library_defaults():
+def test_macaque_example_uses_shared_training_settings():
     cfg = TrainConfig(dataset_keys=["jango"])
     assert cfg.recipe == "offset36_gru"
     assert cfg.enc_lr == 3e-5
     assert cfg.batch_size == 256
     assert cfg.window == 256
 
-    tree = ast.parse((_REPO / "examples" / "offset36_gru_advdec.py").read_text(encoding="utf-8"))
+    from examples._common import MACAQUE_TRAIN_KW
+
+    tree = ast.parse((_REPO / "examples" / "macaque_n1_jango.py").read_text(encoding="utf-8"))
     constants = _module_constants(tree)
     found = None
     for node in ast.walk(tree):
@@ -166,12 +168,17 @@ def test_offset36_gru_advdec_example_hypers_not_library_defaults():
             found = _literal_call_kwargs(node, constants)
             break
     assert found is not None
-    assert found["recipe"] == "offset36_gru_advdec"
-    assert found["enc_lr"] == 0.02
-    assert found["batch_size"] == 1024
-    assert found["adv"]["eps"] == 0.5
-    assert found["adv"]["style"] == "bin"
-    assert AdvConfig(eps=0.5, style="bin").eps == 0.5
+    overlay = {k: v for k, v in found.items() if v is not None}
+    example = TrainConfig(**{**MACAQUE_TRAIN_KW, **overlay})
+    assert example.recipe == "offset36_gru"
+    assert example.enc_lr == 0.02
+    assert example.enc_optimizer == "Adam"
+    assert example.enc_lr_decay == 0.1
+    assert example.enc_grad_clip == 5.0
+    assert example.batch_size == 1024
+    assert example.n_batch == 2500
+    assert example.adv.eps == 0.5
+    assert example.adv.style == "bin"
 
 
 def test_train_session_decoder_window_64():

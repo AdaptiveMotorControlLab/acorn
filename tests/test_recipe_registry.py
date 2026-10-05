@@ -5,8 +5,6 @@ import inspect
 import pytest
 
 from acorn.models.decoder import MonkeyDecoder
-from acorn.models.decoder_adversarial import AdversarialMonkeyDecoder
-from acorn.models.decoder_base import BaseGRUDecoder
 from acorn.models.interfaces import DecoderModel, EncoderModel
 from acorn.models.registry import (
     DEFAULT_RECIPE,
@@ -16,7 +14,6 @@ from acorn.models.registry import (
     list_recipes,
 )
 from acorn.train.encoder_trainer import EncoderTrainer
-from acorn.train.encoder_trainer_advdec import AdvDecEncoderTrainer
 
 
 def _has_callable(cls, name: str) -> bool:
@@ -48,15 +45,6 @@ def test_offset36_cebra_recipe_registered():
     multi = spec.build_multi(ceb_hidden=8, ceb_out=4)
     assert isinstance(multi, CebraFitModel)
     assert isinstance(multi, EncoderModel)
-
-
-def test_offset36_gru_advdec_recipe_registered():
-    assert "offset36_gru_advdec" in list_recipes()
-    spec = get_recipe("offset36_gru_advdec")
-    assert spec.decoder_cls is AdversarialMonkeyDecoder
-    assert spec.encoder_trainer_cls is AdvDecEncoderTrainer
-    assert spec.trainer_cls is AdvDecEncoderTrainer
-    assert spec.decoder_kwargs == {"adv_eps": 0.1}
 
 
 def test_every_recipe_builds_and_satisfies_encoder_surface():
@@ -123,13 +111,3 @@ def test_recipe_spec_build_signature():
     sig = inspect.signature(spec.build_multi)
     assert "ceb_hidden" in sig.parameters
     assert "ceb_out" in sig.parameters
-
-
-def test_adversarial_decoder_is_sibling_not_child_of_default_decoder():
-    assert issubclass(AdversarialMonkeyDecoder, BaseGRUDecoder)
-    assert MonkeyDecoder not in AdversarialMonkeyDecoder.__mro__
-
-
-def test_advdec_trainer_is_sibling_not_child_of_a_recipe_class():
-    assert issubclass(AdvDecEncoderTrainer, EncoderTrainer)
-    assert AdvDecEncoderTrainer.__mro__[1] is EncoderTrainer

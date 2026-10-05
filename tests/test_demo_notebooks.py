@@ -293,27 +293,43 @@ def test_frozen_hypers_sequence_multi():
     assert "docs/data.md" in src
 
 
-def test_frozen_hypers_macaque():
-    for name in _MACAQUE:
-        src = _src(_NB_DIR / name)
-        assert 'recipe="offset36_gru_advdec"' in src, name
-        assert "enc_lr=0.02" in src, name
-        assert "batch_size=1024" in src, name
-        assert "n_batch=30000" in src, name
-        assert 'style="bin"' in src, name
-        assert "eps=0.5" in src, name
-        assert 'dataset_keys=["jango"' in src, name
+def test_macaque_encoder_settings():
+    budgets = {
+        "demo_macaque_iwj.ipynb": 2500,
+        "demo_macaque_multi.ipynb": 10000,
+        "demo_macaque_multi_baseline.ipynb": 30000,
+    }
+    for name, budget in budgets.items():
+        configs = _train_configs(_code_src(_NB_DIR / name))
+        assert configs, name
+        for cfg in configs:
+            assert cfg["recipe"] == "offset36_gru", name
+            assert cfg["enc_optimizer"] == "Adam", name
+            assert cfg["enc_lr"] == 0.02, name
+            assert cfg["enc_lr_decay"] == 0.1, name
+            assert cfg["enc_grad_clip"] == 5.0, name
+            assert cfg["batch_size"] == 1024, name
+            assert cfg["window"] == 256, name
+            assert cfg["n_batch"] == budget, name
+            assert cfg["style"] == "bin", name
+            assert cfg["eps"] == 0.5, name
+            if cfg["enabled"]:
+                assert cfg["decoder_adv"] == "off", name
+                assert cfg["decoder_keep_best"] is True, name
+                assert cfg["zscore"] is True, name
+        assert 'dataset_keys=["jango"' in _code_src(_NB_DIR / name), name
         md = _markdown(_NB_DIR / name)
         if "iwj" in name:
             assert "IW-J" in md
         else:
             for paper in ("IW-J", "CO-M", "RT-M", "PG-P"):
                 assert paper in md, name
-        if "baseline" in name:
-            assert "CEBRA" not in md
-            assert "mlp_decoder=True" in src
-            assert "zscore=False" in src
-            assert "enabled=False" in src
+            if "baseline" in name:
+                assert "CEBRA" not in md
+                source = _code_src(_NB_DIR / name)
+                assert "mlp_decoder=True" in source
+                assert "zscore=False" in source
+                assert "enabled=False" in source
 
 
 def test_macaque_adv_flags_and_baseline_is_not_cebra():

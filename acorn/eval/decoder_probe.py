@@ -30,7 +30,7 @@ def resolve_probe_decoder(
     decoder_adv: str = "off",
     mlp_decoder: bool = False,
 ):
-    """Pick the probe class. ``decoder_adv`` is unused for AdversarialMonkeyDecoder recipes."""
+    """Pick a clean or post-hoc adversarial probe class."""
     if mlp_decoder:
         from acorn.models.decoder_mlp import TwoLayerMLP
 

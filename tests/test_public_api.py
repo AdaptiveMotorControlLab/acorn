@@ -43,7 +43,8 @@ def test_public_exports():
     assert "SequenceDatasetSpec" in acorn.__all__
     assert "SEQUENCE_DATASET_REGISTRY" in acorn.__all__
     assert "offset36_gru" in list_recipes()
-    assert "offset36_gru_advdec" in list_recipes()
+    assert "offset36_gru_advdec" not in list_recipes()
+    assert "offset36_gru_advenc" not in list_recipes()
     assert "offset36_ctc" in list_recipes()
     assert "offset36_cebra" in list_recipes()
     assert "offset36_ctc" in list_recipes()

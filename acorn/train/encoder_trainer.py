@@ -1,8 +1,7 @@
 """CEBRA time_delta contrastive encoder training.
 
-:class:`EncoderTrainer` is the default trainer: AdamW, no scheduler,
-no grad clip. Recipe-specific trainers subclass it and override
-``build_optimizer`` / ``build_scheduler`` / ``clip_grad``.
+:class:`EncoderTrainer` handles GRU encoder optimization and optional PGD.
+The sklearn CEBRA route uses its own trainer.
 """
 
 from __future__ import annotations
@@ -18,6 +17,8 @@ from acorn.utils.amp import amp_ctx
 from acorn.utils.validation import early_stop_schedule
 
 LOG_EVERY = 200
+_ADAM_WEIGHT_DECAY = 1e-5
+_ADAM_EPS = 0.1
 logger = get_logger(__name__)
 
 
@@ -77,13 +78,30 @@ class EncoderTrainer:
 
     def build_optimizer(self, params):
         enc_lr = self.args.get("enc_lr", 3e-5)
-        return torch.optim.AdamW(params, lr=enc_lr, weight_decay=0.01)
+        optimizer = self.args.get("enc_optimizer", "AdamW")
+        if optimizer == "Adam":
+            return torch.optim.Adam(
+                params, lr=enc_lr, weight_decay=_ADAM_WEIGHT_DECAY, eps=_ADAM_EPS
+            )
+        if optimizer == "AdamW":
+            return torch.optim.AdamW(params, lr=enc_lr, weight_decay=0.01)
+        raise ValueError("enc_optimizer must be 'AdamW' or 'Adam'")
 
     def build_scheduler(self, optimizer, n_batches):
+        end_factor = self.args.get("enc_lr_decay")
+        if end_factor is not None:
+            return torch.optim.lr_scheduler.LinearLR(
+                optimizer,
+                start_factor=1.0,
+                end_factor=float(end_factor),
+                total_iters=max(n_batches, 1),
+            )
         return None
 
     def clip_grad(self, params) -> None:
-        return None
+        max_norm = self.args.get("enc_grad_clip")
+        if max_norm is not None:
+            torch.nn.utils.clip_grad_norm_(params, float(max_norm))
 
     def run(self) -> dict:
         model = self.model

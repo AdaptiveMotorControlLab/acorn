@@ -8,7 +8,6 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[1]
 _OFF_SOLVER = (
     "acorn/train/encoder_trainer.py",
-    "acorn/train/encoder_trainer_advdec.py",
     "acorn/train/sequence/ctc_trainer.py",
     "acorn/train/adversarial.py",
 )

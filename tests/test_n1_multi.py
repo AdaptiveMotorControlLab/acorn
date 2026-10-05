@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 
+from examples import _common
 from examples.n1_multi.compare import compare
 
 _REPO = Path(__file__).resolve().parents[1]
@@ -35,6 +36,12 @@ def _assign_map(path: Path) -> dict:
                         elt.id if isinstance(elt, ast.Name) else getattr(elt, "value", None)
                         for elt in kw.value.elts
                     ]
+                elif (
+                    kw.arg is None
+                    and isinstance(kw.value, ast.Name)
+                    and isinstance(getattr(_common, kw.value.id, None), dict)
+                ):
+                    out.update(getattr(_common, kw.value.id))
     return out
 
 
@@ -49,8 +56,10 @@ def test_n1_counterparts_match_templates_except_dataset_keys():
         assert leftover == template_vals, (rel, leftover, template_vals)
         if "hippo" in rel:
             assert got["n_batch"] == 20000, rel
-        else:
+        elif "nozscore" in rel or "demo_perich_single.py" in rel:
             assert got["n_batch"] == 10000, rel
+        else:
+            assert got["n_batch"] == 2500, rel
 
 
 def test_hippo_multi_zscore_matches_hippo_multi_except_zscore():

@@ -1,8 +1,4 @@
-"""Hippo-all: train=valid from raw full_* then independent std+1e-3.
-
-# HYPERS recipe=offset36_gru source=macorn_perich_old_hippo_all.py (multi_runai_final_hippo_all.py)
-# int(1.0*T), train=valid=full, 20000, 64/64/1, cluster_pgd, decoder_adv=pgd
-"""
+"""Hippocampus full-session training."""
 
 from __future__ import annotations
 
@@ -30,7 +26,7 @@ def main(argv: list[str] | None = None) -> None:
         conditional="time_delta",
         decoder_adv="pgd",
         full_session=True,
-        adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+        adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
         seed=args.seed,
     )

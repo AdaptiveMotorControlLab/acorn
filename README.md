@@ -28,8 +28,8 @@ Walkthroughs: [Get started](docs/start/index.md). Demo index:
 Each `train_model` call starts a **full** training run (hours on a GPU; it
 downloads data), not a quick sample. These snippets use library defaults
 (`recipe="offset36_gru"` for Jango; `recipe="offset36_ctc"` for nlp21).
-Macaque motor with recipe `offset36_gru_advdec` is
-[`examples/offset36_gru_advdec.py`](examples/offset36_gru_advdec.py).
+Macaque motor example:
+[`examples/macaque_n1_jango.py`](examples/macaque_n1_jango.py).
 
 ```python
 from acorn import TrainConfig, train_model

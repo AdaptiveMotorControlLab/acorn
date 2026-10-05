@@ -1,8 +1,4 @@
-"""Hippo-all with conditional=time.
-
-# HYPERS recipe=offset36_gru source=macorn_perich_old_hippo_all.py --time
-# (multi_runai_final_hippo_all.py) train=valid=full, conditional=time
-"""
+"""Hippocampus full-session training with time conditioning."""
 
 from __future__ import annotations
 
@@ -30,7 +26,7 @@ def main(argv: list[str] | None = None) -> None:
         conditional="time",
         decoder_adv="pgd",
         full_session=True,
-        adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+        adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
         seed=args.seed,
     )

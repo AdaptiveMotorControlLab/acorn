@@ -178,6 +178,5 @@ Handwriting (NLP) and speech corpora from Dryad. Multi is all four keys together
 | `offset36_cebra` | time-bin |
 | `offset36_ctc` | sequence |
 | `offset36_gru` | time-bin |
-| `offset36_gru_advdec` | time-bin |
 
 Next: [Add a time-bin dataset](../add-a-time-bin-dataset.md)

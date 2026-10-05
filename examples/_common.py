@@ -4,12 +4,38 @@ from __future__ import annotations
 
 import argparse
 
+from acorn import AdvConfig
 from acorn.data.groups.hippo import HIPPO_SPECS
 from acorn.data.groups.perich import PERICH_SPECS
 
 PERICH_KEYS = list(PERICH_SPECS)
 HIPPO_KEYS = list(HIPPO_SPECS)
 MACAQUE_KEYS = ["jango", "mihili_co", "mihili_rt", "pop"]
+MACAQUE_TRAIN_KW = {
+    "recipe": "offset36_gru",
+    "enc_optimizer": "Adam",
+    "enc_lr": 0.02,
+    "enc_lr_decay": 0.1,
+    "enc_grad_clip": 5.0,
+    "batch_size": 1024,
+    "n_decoder_batches": 2500,
+    "ceb_hidden": 256,
+    "ceb_out": 64,
+    "offset": 4,
+    "time_offset": 4,
+    "window": 256,
+    "encoder_val_checkpoint": True,
+    "decoder_val_checkpoint": False,
+    "decoder_adv": "off",
+    "decoder_keep_best": True,
+    "zscore": True,
+    "adv": AdvConfig(enabled=True, eps=0.5, style="bin"),
+    "device": "auto",
+}
+PERICH_TRAIN_KW = {
+    **MACAQUE_TRAIN_KW,
+    "adv": AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+}
 SEQUENCE_KEYS = ["speech24", "nlp10", "nlp21", "speech45"]
 SEQUENCE_PAPER_NAMES = {
     "speech24": "Speech24",

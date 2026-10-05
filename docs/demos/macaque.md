@@ -24,6 +24,6 @@ What you get: the same four datasets without adversarial training.
 
 Time, data, GPU: hours; 30,000 steps; Google Drive; GPU required.
 
-Recipe `offset36_gru_advdec` is the macaque motor default in these demos.
+The macaque motor training scripts use `offset36_gru`.
 
 Next: [Handwriting](handwriting.md)

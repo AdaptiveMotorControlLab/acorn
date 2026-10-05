@@ -235,7 +235,6 @@ def list_recipes(*, label_format: LabelFormat | None = None) -> list[str]:
 
 def _register_builtin_recipes() -> None:
     _register_offset36_gru()
-    _register_offset36_gru_advdec()
     _register_offset36_cebra()
     _register_offset36_ctc()
 
@@ -256,27 +255,6 @@ def _register_offset36_gru() -> None:
             multi_cls=MultiSessionModel,
             decoder_cls=MonkeyDecoder,
             encoder_trainer_cls=EncoderTrainer,
-        )
-    )
-
-
-def _register_offset36_gru_advdec() -> None:
-    if "offset36_gru_advdec" in RECIPE_REGISTRY:
-        return
-    try:
-        from acorn.models.decoder_adversarial import AdversarialMonkeyDecoder
-        from acorn.train.encoder_trainer_advdec import AdvDecEncoderTrainer
-    except ModuleNotFoundError as exc:
-        logger.debug("[recipe] skipped 'offset36_gru_advdec': %s", exc)
-        return
-    register_recipe(
-        RecipeSpec(
-            name="offset36_gru_advdec",
-            display_name="Offset36_multi + AdversarialMonkeyDecoder",
-            multi_cls=MultiSessionModel,
-            decoder_cls=AdversarialMonkeyDecoder,
-            decoder_kwargs={"adv_eps": 0.1},
-            encoder_trainer_cls=AdvDecEncoderTrainer,
         )
     )
 

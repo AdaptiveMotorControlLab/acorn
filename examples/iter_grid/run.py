@@ -43,9 +43,12 @@ _HIPPO_GRU = dict(
     adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
     device="auto",
 )
-_MAC_ADVDEC = dict(
-    recipe="offset36_gru_advdec",
+_MAC_TRAIN = dict(
+    recipe="offset36_gru",
+    enc_optimizer="Adam",
     enc_lr=0.02,
+    enc_lr_decay=0.1,
+    enc_grad_clip=5.0,
     batch_size=1024,
     n_batch=30000,
     window=256,
@@ -202,11 +205,11 @@ def build_jobs(seed: int) -> dict[str, TrainConfig]:
     )
     add("ig-pm10z-dec625", **dec625_kw)
 
-    add("ig-mac-jango-kb", dataset_keys=["jango"], **_MAC_ADVDEC)
-    add("ig-mac-mco-kb", dataset_keys=["mihili_co"], **_MAC_ADVDEC)
-    add("ig-mac-mrt-kb", dataset_keys=["mihili_rt"], **_MAC_ADVDEC)
-    add("ig-mac-pop-kb", dataset_keys=["pop"], **_MAC_ADVDEC)
-    add("ig-mac-multi-kb", dataset_keys=list(MACAQUE_KEYS), **_MAC_ADVDEC)
+    add("ig-mac-jango-kb", dataset_keys=["jango"], **_MAC_TRAIN)
+    add("ig-mac-mco-kb", dataset_keys=["mihili_co"], **_MAC_TRAIN)
+    add("ig-mac-mrt-kb", dataset_keys=["mihili_rt"], **_MAC_TRAIN)
+    add("ig-mac-pop-kb", dataset_keys=["pop"], **_MAC_TRAIN)
+    add("ig-mac-multi-kb", dataset_keys=list(MACAQUE_KEYS), **_MAC_TRAIN)
     add("ig-dtb-kb", dataset_keys=["jango"], decoder_keep_best=True, device="auto")
     return jobs
 

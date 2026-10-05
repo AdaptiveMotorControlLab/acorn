@@ -38,17 +38,9 @@ def test_main_acorn_singles_still_sklearn_cebra():
         assert got["n_batch"] == 2500, name
 
 
-def test_main_perich_multi_still_40k():
-    for name in (
-        "perich_multi.py",
-        "perich_multi_nozscore.py",
-        "perich_multi_time.py",
-        "perich_multi_oneshot.py",
-    ):
-        got = _assign_map(_EX / name)
-        assert got["recipe"] == "offset36_gru", name
-        assert got["n_batch"] == 40000, name
-        assert "decoder_keep_best" not in got, name
+def test_perich_multi_uses_ten_thousand_steps():
+    path = _EX / "perich_multi.py"
+    assert _assign_map(path)["n_batch"] == 10000
 
 
 def test_iter_grid_jobs_cover_budget_and_keep_best():
@@ -68,6 +60,6 @@ def test_iter_grid_jobs_cover_budget_and_keep_best():
     assert jobs["ig-n1-2500-nz-fix"].dataset_keys == ["perich_c_co_1"]
     assert jobs["ig-h-multi-kb"].decoder_keep_best is True
     assert jobs["ig-h-multi-kb"].zscore is False
-    assert jobs["ig-mac-jango-kb"].recipe == "offset36_gru_advdec"
+    assert jobs["ig-mac-jango-kb"].recipe == "offset36_gru"
     assert jobs["ig-dtb-kb"].decoder_keep_best is True
     assert all(cfg.seed == 42 for cfg in jobs.values())

@@ -1,5 +1,3 @@
-# HYPERS recipe=offset36_gru source=examples/hippo_multi_zscore.py
-
 from __future__ import annotations
 
 from acorn import AdvConfig, TrainConfig, train_model
@@ -25,7 +23,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional="time_delta",
         decoder_adv="pgd",
-        adv=AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+        adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
         seed=args.seed,
     )

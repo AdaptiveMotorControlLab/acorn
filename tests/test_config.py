@@ -28,6 +28,9 @@ def test_train_config_defaults():
     cfg = TrainConfig(dataset_keys=["jango"])
     assert cfg.output_dir is None
     assert cfg.enc_lr == 3e-5
+    assert cfg.enc_optimizer == "AdamW"
+    assert cfg.enc_lr_decay is None
+    assert cfg.enc_grad_clip is None
     assert cfg.batch_size == 256
     assert cfg.n_batch == 30000
     assert cfg.n_decoder_batches == 30000
@@ -90,6 +93,9 @@ def test_legacy_dict_keys():
     assert d["adv"] is True
     assert d["adv_style"] == "bin"
     assert d["enc_lr"] == 3e-5
+    assert d["enc_optimizer"] == "AdamW"
+    assert d["enc_lr_decay"] is None
+    assert d["enc_grad_clip"] is None
     assert d["dataset_keys"] == ["jango", "pop"]
     assert d["recipe"] == "offset36_gru"
     assert d["device"] == "auto"
@@ -100,6 +106,23 @@ def test_legacy_dict_keys():
     assert d["full_session"] is False
     assert d["zscore"] is True
     assert d["output_dir"] is None
+
+
+def test_encoder_optimizer_controls_round_trip_and_validation():
+    cfg = TrainConfig(
+        dataset_keys=["jango"],
+        enc_optimizer="Adam",
+        enc_lr_decay=0.1,
+        enc_grad_clip=5.0,
+    )
+    legacy = cfg.to_legacy_dict()
+    assert legacy["enc_optimizer"] == "Adam"
+    assert legacy["enc_lr_decay"] == 0.1
+    assert legacy["enc_grad_clip"] == 5.0
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"], enc_optimizer="SGD")
+    with pytest.raises(ValidationError):
+        TrainConfig(dataset_keys=["jango"], enc_lr_decay=1.1)
 
 
 def test_public_specs_are_pydantic_models():

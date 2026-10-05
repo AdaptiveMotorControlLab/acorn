@@ -1,30 +1,27 @@
-"""Encoder trainer hook tests vs snapshotted advdec optimizer construction."""
+"""Encoder optimizer, scheduler, and clipping behavior."""
 
 import torch
+import torch.nn as nn
 
 from acorn.train.encoder_trainer import EncoderTrainer
-from acorn.train.encoder_trainer_advdec import (
-    ADAM_EPS,
-    GRAD_CLIP_NORM,
-    LR_END,
-    WEIGHT_DECAY,
-    AdvDecEncoderTrainer,
-)
-from tests.reference_advdec import reference_advdec_build_optimizer
+
+ADAM_EPS = 0.1
+ADAM_WEIGHT_DECAY = 1e-5
+ADAM_GRAD_CLIP = 5.0
 
 
-def _dummy_trainer(cls, enc_lr: float = 0.02, n_batch: int = 100):
-    return cls(
+def _dummy_trainer(enc_lr: float = 0.02, n_batch: int = 100, **args):
+    return EncoderTrainer(
         model=None,
         bundles={},
         device=torch.device("cpu"),
-        args={"enc_lr": enc_lr, "nBatch": n_batch},
+        args={"enc_lr": enc_lr, "nBatch": n_batch, **args},
     )
 
 
 def test_default_trainer_is_adamw_no_scheduler():
     params = [torch.nn.Parameter(torch.randn(3, 3))]
-    trainer = _dummy_trainer(EncoderTrainer, enc_lr=3e-5)
+    trainer = _dummy_trainer(enc_lr=3e-5)
     opt = trainer.build_optimizer(params)
     assert isinstance(opt, torch.optim.AdamW)
     assert opt.param_groups[0]["lr"] == 3e-5
@@ -32,95 +29,79 @@ def test_default_trainer_is_adamw_no_scheduler():
     assert trainer.build_scheduler(opt, 100) is None
 
 
-def test_advdec_optimizer_matches_reference():
-    enc_lr = 0.02
-    n_batches = 50
-    p_new = torch.nn.Parameter(torch.ones(4, 4))
-    p_ref = torch.nn.Parameter(torch.ones(4, 4))
-    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
-    opt = trainer.build_optimizer([p_new])
-    sched = trainer.build_scheduler(opt, n_batches)
-    ref_opt, ref_sched = reference_advdec_build_optimizer([p_ref], enc_lr, n_batches)
-
-    assert type(opt) is type(ref_opt)
-    assert opt.param_groups[0]["lr"] == ref_opt.param_groups[0]["lr"]
-    assert (
-        opt.param_groups[0]["weight_decay"]
-        == ref_opt.param_groups[0]["weight_decay"]
-        == WEIGHT_DECAY
+def test_adam_relative_linear_decay_and_clip():
+    enc_lr = 0.01
+    n_batches = 4
+    param = torch.nn.Parameter(torch.ones(3))
+    trainer = _dummy_trainer(
+        enc_lr=enc_lr,
+        enc_optimizer="Adam",
+        enc_lr_decay=0.1,
+        enc_grad_clip=ADAM_GRAD_CLIP,
     )
-    assert opt.param_groups[0]["eps"] == ref_opt.param_groups[0]["eps"] == ADAM_EPS
-    assert type(sched) is type(ref_sched)
-    assert sched.start_factor == ref_sched.start_factor == 1.0
-    assert abs(sched.end_factor - ref_sched.end_factor) < 1e-12
-    assert abs(sched.end_factor - LR_END / enc_lr) < 1e-12
-    assert sched.total_iters == ref_sched.total_iters == n_batches
-
-
-def test_advdec_scheduler_steps_match_reference():
-    enc_lr = 0.02
-    n_batches = 10
-    p_new = torch.nn.Parameter(torch.ones(2, 2))
-    p_ref = torch.nn.Parameter(torch.ones(2, 2))
-    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
-    opt = trainer.build_optimizer([p_new])
+    opt = trainer.build_optimizer([param])
     sched = trainer.build_scheduler(opt, n_batches)
-    ref_opt, ref_sched = reference_advdec_build_optimizer([p_ref], enc_lr, n_batches)
-    lrs, ref_lrs = [], []
+    assert isinstance(opt, torch.optim.Adam)
+    assert opt.param_groups[0]["eps"] == ADAM_EPS
+    assert opt.param_groups[0]["weight_decay"] == ADAM_WEIGHT_DECAY
+    assert sched.end_factor == 0.1
+    assert sched.total_iters == n_batches
+
+    param.grad = torch.full_like(param, 10.0)
+    trainer.clip_grad([param])
+    assert abs(float(param.grad.norm()) - ADAM_GRAD_CLIP) < 1e-5
     for _ in range(n_batches):
-        lrs.append(opt.param_groups[0]["lr"])
-        ref_lrs.append(ref_opt.param_groups[0]["lr"])
+        opt.step()
         sched.step()
-        ref_sched.step()
-    assert lrs == ref_lrs
-    assert abs(lrs[0] - enc_lr) < 1e-12
-    assert abs(opt.param_groups[0]["lr"] - LR_END) < 1e-6
-    assert abs(ref_opt.param_groups[0]["lr"] - LR_END) < 1e-6
+    assert abs(opt.param_groups[0]["lr"] - enc_lr * 0.1) < 1e-8
 
 
-def test_advdec_clip_grad_is_norm_5():
-    p = torch.nn.Parameter(torch.ones(3) * 10.0)
-    p.grad = torch.ones(3) * 10.0
-    trainer = _dummy_trainer(AdvDecEncoderTrainer)
-    trainer.clip_grad([p])
-    assert p.grad is not None
-    assert abs(float(p.grad.norm()) - GRAD_CLIP_NORM) < 1e-5
+def test_adam_profile_one_step_matches_source_update():
+    torch.manual_seed(0)
+    enc_lr = 0.02
+    n_batches = 5
+    trained = nn.Linear(4, 3, bias=False)
+    reference = nn.Linear(4, 3, bias=False)
+    reference.load_state_dict(trained.state_dict())
+    x = torch.randn(6, 4)
+
+    trainer = _dummy_trainer(
+        enc_lr=enc_lr,
+        enc_optimizer="Adam",
+        enc_lr_decay=0.1,
+        enc_grad_clip=5.0,
+    )
+    trained_opt = trainer.build_optimizer(trained.parameters())
+    trained_sched = trainer.build_scheduler(trained_opt, n_batches)
+    reference_opt = torch.optim.Adam(reference.parameters(), lr=enc_lr, weight_decay=1e-5, eps=0.1)
+    reference_sched = torch.optim.lr_scheduler.LinearLR(
+        reference_opt, start_factor=1.0, end_factor=0.1, total_iters=n_batches
+    )
+
+    (trained(x).square().mean() * 1000).backward()
+    (reference(x).square().mean() * 1000).backward()
+    grad_norm = torch.linalg.vector_norm(
+        torch.cat([p.grad.flatten() for p in trained.parameters()])
+    )
+    assert float(grad_norm) > 5
+    trainer.clip_grad(trained.parameters())
+    torch.nn.utils.clip_grad_norm_(reference.parameters(), 5.0)
+    trained_opt.step()
+    reference_opt.step()
+    trained_sched.step()
+    reference_sched.step()
+
+    for actual, expected in zip(trained.parameters(), reference.parameters(), strict=True):
+        torch.testing.assert_close(actual, expected, rtol=1e-6, atol=1e-7)
+    trained_lr = trained_opt.param_groups[0]["lr"]
+    reference_lr = reference_opt.param_groups[0]["lr"]
+    assert abs(trained_lr - reference_lr) < 1e-12
 
 
 def test_default_clip_grad_is_noop():
     p = torch.nn.Parameter(torch.ones(3) * 10.0)
     p.grad = torch.ones(3) * 10.0
     before = p.grad.clone()
-    trainer = _dummy_trainer(EncoderTrainer)
+    trainer = _dummy_trainer()
     trainer.clip_grad([p])
     assert torch.equal(p.grad, before)
-
-
-def test_advdec_one_adam_linearlr_step_matches_reference():
-    torch.manual_seed(0)
-    enc_lr = 0.02
-    n_batches = 10
-    prod = torch.nn.Linear(4, 4, bias=False)
-    ref = torch.nn.Linear(4, 4, bias=False)
-    ref.load_state_dict(prod.state_dict())
-    x = torch.randn(3, 4)
-    trainer = _dummy_trainer(AdvDecEncoderTrainer, enc_lr=enc_lr, n_batch=n_batches)
-    prod_opt = trainer.build_optimizer(list(prod.parameters()))
-    prod_sched = trainer.build_scheduler(prod_opt, n_batches)
-    ref_opt, ref_sched = reference_advdec_build_optimizer(list(ref.parameters()), enc_lr, n_batches)
-
-    prod.zero_grad(set_to_none=True)
-    ref.zero_grad(set_to_none=True)
-    prod(x).pow(2).mean().backward()
-    ref(x).pow(2).mean().backward()
-    for p in list(prod.parameters()) + list(ref.parameters()):
-        p.grad.mul_(1e3)
-    trainer.clip_grad(list(prod.parameters()))
-    torch.nn.utils.clip_grad_norm_(list(ref.parameters()), GRAD_CLIP_NORM)
-    prod_opt.step()
-    ref_opt.step()
-    prod_sched.step()
-    ref_sched.step()
-    for p_a, p_b in zip(prod.parameters(), ref.parameters(), strict=True):
-        assert torch.allclose(p_a, p_b, atol=1e-5, rtol=1e-5)
-    assert abs(prod_opt.param_groups[0]["lr"] - ref_opt.param_groups[0]["lr"]) < 1e-12
