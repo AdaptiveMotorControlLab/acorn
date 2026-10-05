@@ -169,7 +169,7 @@ class TrainConfig(BaseModel):
         description="Skip download confirmation prompts (Drive / Dryad).",
     )
     zscore: bool = Field(
-        default=True,
+        default=False,
         description="Z-score neuron spike rates per time bin.",
     )
 

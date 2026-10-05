@@ -215,14 +215,13 @@ def test_frozen_hypers_perich_single():
     src = _src(_NB_DIR / "demo_perich_single.ipynb")
     assert "dataset_keys=[DATASET_KEY]" in src or '"perich_m_rt_3"' in src
     assert "perich_m_rt_3" in src
-    assert 'recipe="offset36_cebra"' in src
+    assert "PERICH_TRAIN_KW" in src
     assert "n_batch=2500" in src
     assert "n_batch=5000" in src
+    assert 'recipe="offset36_cebra"' in src
     assert "ceb_hidden=512" in src
-    assert 'decoder_adv="pgd"' in src
     assert 'decoder_adv="off"' in src
     assert "mlp_decoder=True" in src
-    assert "zscore=False" in src
     assert "enabled=False" in src
     assert 'style="cluster_pgd"' in src
     assert "noise_std = 0.75" in src
@@ -233,9 +232,9 @@ def test_frozen_hypers_perich_single():
 def test_frozen_hypers_perich_multi():
     src = _src(_NB_DIR / "demo_perich_multi.ipynb")
     assert "PERICH_KEYS" in src
-    assert "n_batch=40000" in src
-    assert 'recipe="offset36_gru"' in src
-    assert 'style="cluster_pgd"' in src
+    assert "PERICH_TRAIN_KW" in src
+    assert "n_batch=10000" in src
+    assert "n_batch=40000" not in src
     md = _markdown(_NB_DIR / "demo_perich_multi.ipynb")
     assert "adversarial contrastive training" in md.lower()
     assert "cluster" not in md.lower()
@@ -245,7 +244,6 @@ def test_frozen_hypers_hippo_single():
     src = _src(_NB_DIR / "demo_hippo_single.ipynb")
     assert "hippo_achilles" in src
     assert "mlp_decoder=True" in src
-    assert "zscore=False" in src
     assert "enabled=False" in src
     assert "n_batch=2500" in src
     assert "n_batch=5000" in src
@@ -260,11 +258,12 @@ def test_frozen_hypers_hippo_single():
 def test_frozen_hypers_hippo_multi():
     src = _src(_NB_DIR / "demo_hippo_multi.ipynb")
     assert "HIPPO_KEYS" in src
-    assert "n_batch=20000" in src
+    assert "n_batch=10000" in src
+    assert "n_batch=20000" not in src
     assert 'recipe="offset36_gru"' in src
     assert "ceb_hidden=64" in src
     assert "offset=1" in src
-    assert "zscore=False" in src
+    assert 'style="bin"' in src
 
 
 def test_frozen_hypers_sequence_multi():
@@ -297,27 +296,36 @@ def test_macaque_encoder_settings():
     budgets = {
         "demo_macaque_iwj.ipynb": 2500,
         "demo_macaque_multi.ipynb": 10000,
-        "demo_macaque_multi_baseline.ipynb": 30000,
+        "demo_macaque_multi_baseline.ipynb": 10000,
     }
     for name, budget in budgets.items():
-        configs = _train_configs(_code_src(_NB_DIR / name))
+        source = _code_src(_NB_DIR / name)
+        assert f"n_batch={budget}" in source, name
+        assert f"n_batch={budget * 2}" not in source, name
+        assert "n_batch=30000" not in source, name
+        if "baseline" in name:
+            assert "MACAQUE_TRAIN_KW" not in source, name
+            assert "mlp_decoder=True" in source, name
+            assert "enabled=False" in source, name
+        else:
+            assert "MACAQUE_TRAIN_KW" in source, name
+            assert "enabled=True" in source or "MACAQUE_TRAIN_KW" in source, name
+        configs = _train_configs(source)
         assert configs, name
         for cfg in configs:
-            assert cfg["recipe"] == "offset36_gru", name
-            assert cfg["enc_optimizer"] == "Adam", name
-            assert cfg["enc_lr"] == 0.02, name
-            assert cfg["enc_lr_decay"] == 0.1, name
-            assert cfg["enc_grad_clip"] == 5.0, name
-            assert cfg["batch_size"] == 1024, name
-            assert cfg["window"] == 256, name
-            assert cfg["n_batch"] == budget, name
-            assert cfg["style"] == "bin", name
-            assert cfg["eps"] == 0.5, name
-            if cfg["enabled"]:
-                assert cfg["decoder_adv"] == "off", name
-                assert cfg["decoder_keep_best"] is True, name
-                assert cfg["zscore"] is True, name
-        assert 'dataset_keys=["jango"' in _code_src(_NB_DIR / name), name
+            if cfg.get("n_batch") is not None:
+                assert cfg["n_batch"] == budget, name
+            if cfg.get("enabled") is False:
+                assert cfg.get("mlp_decoder") is True, name
+                assert cfg.get("zscore") is not True, name
+                assert cfg["style"] == "bin", name
+                assert cfg["eps"] == 0.5, name
+                assert cfg["recipe"] == "offset36_gru", name
+                assert cfg["enc_optimizer"] == "Adam", name
+                assert cfg["enc_lr"] == 0.02, name
+                assert cfg["batch_size"] == 1024, name
+                assert cfg["window"] == 256, name
+        assert 'dataset_keys=["jango"' in source, name
         md = _markdown(_NB_DIR / name)
         if "iwj" in name:
             assert "IW-J" in md
@@ -326,24 +334,18 @@ def test_macaque_encoder_settings():
                 assert paper in md, name
             if "baseline" in name:
                 assert "CEBRA" not in md
-                source = _code_src(_NB_DIR / name)
-                assert "mlp_decoder=True" in source
-                assert "zscore=False" in source
-                assert "enabled=False" in source
 
 
 def test_macaque_adv_flags_and_baseline_is_not_cebra():
     adv_multi = _src(_NB_DIR / "demo_macaque_multi.ipynb")
     adv_iwj = _src(_NB_DIR / "demo_macaque_iwj.ipynb")
     base_multi = _src(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
-    assert "enabled=True" in adv_multi
-    assert "enabled=True" in adv_iwj
+    assert "MACAQUE_TRAIN_KW" in adv_multi
+    assert "MACAQUE_TRAIN_KW" in adv_iwj
     assert "COMPARE_BASELINE" in adv_multi
     assert "COMPARE_BASELINE" in adv_iwj
     assert "mlp_decoder=True" in adv_multi
     assert "mlp_decoder=True" in adv_iwj
-    assert "zscore=False" in adv_multi
-    assert "zscore=False" in adv_iwj
     assert "enabled=False" in base_multi
     assert "AdvConfig(enabled=False" in adv_iwj
     assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
@@ -356,7 +358,6 @@ def test_macaque_adv_flags_and_baseline_is_not_cebra():
 
 def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
     dual = {
-        "demo_perich_single.ipynb",
         "demo_hippo_single.ipynb",
         "demo_macaque_iwj.ipynb",
         "demo_macaque_multi.ipynb",
@@ -369,10 +370,19 @@ def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
         "demo_macaque_multi_baseline.ipynb",
     )
     for name in names:
-        configs = _train_configs(_code_src(_NB_DIR / name))
+        source = _code_src(_NB_DIR / name)
+        configs = _train_configs(source)
         acorn = [cfg for cfg in configs if cfg.get("enabled") is True]
         baseline = [cfg for cfg in configs if cfg.get("enabled") is False]
-        if name in dual:
+        if name == "demo_perich_single.ipynb":
+            assert "PERICH_TRAIN_KW" in source, name
+            assert baseline, name
+            assert not acorn, name
+        elif name in {"demo_macaque_iwj.ipynb", "demo_macaque_multi.ipynb"}:
+            assert "MACAQUE_TRAIN_KW" in source, name
+            assert baseline, name
+            assert not acorn, name
+        elif name in dual:
             assert acorn, name
             assert baseline, name
         else:
@@ -380,11 +390,11 @@ def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
             assert baseline, name
         for cfg in baseline:
             assert cfg.get("mlp_decoder") is True, name
-            assert cfg.get("zscore") is False, name
+            assert cfg.get("zscore") is not True, name
         for cfg in acorn:
             assert cfg.get("mlp_decoder") is not True, name
-            if name in {"demo_perich_single.ipynb", "demo_hippo_single.ipynb"}:
-                assert cfg.get("zscore") is False, name
+            if name == "demo_hippo_single.ipynb":
+                assert cfg.get("zscore") is not True, name
             else:
                 assert cfg.get("zscore") is not False, name
 
@@ -424,6 +434,34 @@ def test_notebooks_drop_private_loops_and_lab_tokens():
         assert "colab.research.google.com" not in src
 
 
+def test_notebooks_skip_inline_pip_and_keep_outputs_public():
+    for path in _notebooks():
+        src = _src(path)
+        assert "run_line_magic" not in src, path.name
+        assert "prepare_demo" in src, path.name
+        nb = _load(path)
+        for cell in nb["cells"]:
+            for out in cell.get("outputs") or []:
+                text = out.get("text")
+                if isinstance(text, list):
+                    text = "".join(text)
+                blob = f"{text or ''}{json.dumps(out.get('data') or {})}"
+                assert "hossein" not in blob, path.name
+                assert "/data/" not in blob, path.name
+
+
+def test_perich_multi_has_no_stale_training_dump():
+    nb = _load(_NB_DIR / "demo_perich_multi.ipynb")
+    n_chars = 0
+    for cell in nb["cells"]:
+        for out in cell.get("outputs") or []:
+            text = out.get("text")
+            if isinstance(text, list):
+                text = "".join(text)
+            n_chars += len(text or "")
+    assert n_chars < 2000
+
+
 def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
     path = _NB_DIR / "demo_nlp21_lm.ipynb"
     src = _src(path)
@@ -431,7 +469,8 @@ def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
     assert "rescore_export" in src
     assert "demo_nlp21_lm.json" in src
     assert "demo_nlp21_lm.png" in src
-    assert "png.is_file()" in src
+    assert "plot_grouped_bars" in src
+    assert "png.is_file()" not in src
     assert "DRYAD_CLIENT_ID" in src
     nb = _load(path)
     code = "\n\n".join(
@@ -462,6 +501,7 @@ def test_nb_lib_importable_without_gpu_or_data():
         macaque_day_scores,
         maybe_save_run,
         paper_label,
+        prepare_demo,
         try_load_run,
     )
 
@@ -486,6 +526,7 @@ def test_nb_lib_importable_without_gpu_or_data():
     assert from_loaded["clean"]["k"] == 1.0
     root = chdir_repo_root(_REPO)
     assert (root / "pyproject.toml").is_file()
+    assert callable(prepare_demo)
     text = (_NB_DIR / "nb_lib.py").read_text(encoding="utf-8")
     assert '"""' in text
     assert "display(" in text

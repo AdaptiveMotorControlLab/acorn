@@ -41,11 +41,11 @@ def test_train_notebook_two_paper_length_fits():
     assert "CEBRA.load" not in src
     assert _NEURAL_DECODER not in src
     assert _NOTEBOOK_ARGS not in src
-    assert 'run_line_magic("pip", "install -e .")' in src
+    assert "run_line_magic" not in src
+    assert "prepare_demo" in src
     assert "pyproject.toml" in src
     assert _ANON_CLONE not in src
     assert _COLAB_BADGE not in src
-    assert "git+https://" in src  # comment forbidding pip-from-git alone
 
 
 def test_lm_notebook_ngram_stub_and_precomputed_plot():
@@ -66,7 +66,9 @@ def test_lm_notebook_ngram_stub_and_precomputed_plot():
     assert "demo_nlp21_lm.json" in src
     assert "demo_nlp21_lm.png" in src
     assert "20000" not in src
-    assert 'run_line_magic("pip", "install -e .")' in src
+    assert "run_line_magic" not in src
+    assert "prepare_demo" in src
+    assert "plot_grouped_bars" in src
     assert "pyproject.toml" in src
     assert _ANON_CLONE not in src
     assert _COLAB_BADGE not in src

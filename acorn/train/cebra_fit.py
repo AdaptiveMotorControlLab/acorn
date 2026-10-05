@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import torch
 
+from acorn.log import get_logger
 from acorn.utils.device import cebra_sklearn_device
+
+_logger = get_logger(__name__)
 
 
 def _numpy(x):
@@ -45,7 +50,7 @@ class CebraFitTrainer:
             output_dimension=self.args.get("ceb_out", 64),
             learning_rate=3e-4,
             device=_sklearn_device_str(self.device),
-            verbose=True,
+            verbose=_logger.isEnabledFor(logging.INFO),
             training_mode="adversarial" if adv else "clean",
             attack_norm="l2",
             adv_alternate=False,

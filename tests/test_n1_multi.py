@@ -65,9 +65,9 @@ def test_n1_counterparts_match_templates_except_dataset_keys():
 def test_hippo_multi_zscore_matches_hippo_multi_except_zscore():
     got = _assign_map(_EX / "hippo_multi_zscore.py")
     expect = _assign_map(_EX / "hippo_multi.py")
-    assert "zscore" not in got
-    assert expect["zscore"] is False
-    leftover = {k: v for k, v in got.items() if k != "dataset_keys"}
+    assert got["zscore"] is True
+    assert "zscore" not in expect
+    leftover = {k: v for k, v in got.items() if k not in {"dataset_keys", "zscore"}}
     template_vals = {k: v for k, v in expect.items() if k not in {"dataset_keys", "zscore"}}
     assert leftover == template_vals
 

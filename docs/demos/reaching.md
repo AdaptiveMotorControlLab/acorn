@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Reaching
 
 Perich DANDI sessions. Prose uses paper task names (M-RT); code uses registry
@@ -16,7 +20,7 @@ GPU required.
 What you get: one encoder on many reaching sessions. Clean / noise / attack
 R².
 
-Time, data, GPU: many hours; 40,000 steps; DANDI; GPU required.
+Time, data, GPU: many hours; 10,000 steps; DANDI; GPU required.
 
 Scripts for the same family: [Scripts](scripts.md).
 

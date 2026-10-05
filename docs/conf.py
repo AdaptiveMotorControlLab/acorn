@@ -285,12 +285,6 @@ dryad
 :hidden:
 :maxdepth: 1
 
-reaching
-hippocampus
-macaque
-handwriting
-multi-session
-scripts
 """
     + "\n".join(f"notebooks/{name}" for name in _DEMO_NOTEBOOKS)
     + "\n```\n",

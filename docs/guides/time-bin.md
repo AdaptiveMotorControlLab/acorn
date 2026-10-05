@@ -7,7 +7,7 @@ a GPU and a download into `./data` (or `ACORN_DATA_DIR`).
 ## Compose a config
 
 Library defaults include `recipe="offset36_gru"`, `n_batch=30000`,
-`batch_size=256`. Pass `assume_yes=True` to skip download prompts.
+`batch_size=256`, `zscore=False`. Pass `assume_yes=True` to skip download prompts.
 
 ```python
 from acorn import TrainConfig, train_model

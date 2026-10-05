@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Multi-session
 
 One shared encoder, several registry keys. Time-bin Multi notebooks live on

@@ -27,7 +27,6 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional="time_delta",
         mlp_decoder=True,
-        zscore=False,
         adv=AdvConfig(enabled=False, eps=0.5, style="cluster_pgd"),
         device="auto",
         seed=args.seed,

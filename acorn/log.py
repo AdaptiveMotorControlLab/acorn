@@ -47,9 +47,12 @@ def set_verbosity(level: int | str) -> None:
     _PACKAGE_LOGGER.setLevel(resolved)
 
 
-def ensure_console_logging(level: int | str = "INFO") -> None:
-    """Attach a stderr handler so INFO lines show up in training logs."""
-    set_verbosity(level)
+def ensure_console_logging(level: int | str | None = None) -> None:
+    """Attach a stderr handler."""
+    if level is not None:
+        set_verbosity(level)
+    elif _PACKAGE_LOGGER.level == logging.NOTSET:
+        set_verbosity("INFO")
     if any(type(handler) is logging.StreamHandler for handler in _PACKAGE_LOGGER.handlers):
         return
     handler = logging.StreamHandler()

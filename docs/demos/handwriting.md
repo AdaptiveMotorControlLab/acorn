@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Handwriting
 
 NLP21 is a Dryad handwriting corpus (~3.6 GB). Training reports greedy CER.
@@ -14,7 +18,8 @@ LM (Docker, ~64 GiB RAM).
 
 ## [demo_nlp21.ipynb](/examples/notebooks/demo_nlp21.ipynb)
 
-What you get: brain-to-text handwriting (CTC). ACORN, then the CEBRA model.
+What you get: brain-to-text handwriting (CTC). ACORN, then the same recipe
+without adversarial training.
 
 Time, data, GPU: many hours; two 20,000-step trainings; Dryad (~3.6 GB);
 GPU required.

@@ -56,7 +56,7 @@ def test_train_config_defaults():
     assert cfg.decoder_adv == "off"
     assert cfg.mlp_decoder is False
     assert cfg.full_session is False
-    assert cfg.zscore is True
+    assert cfg.zscore is False
 
 
 def test_adv_config_styles_include_oneshot_and_cluster_pgd():
@@ -104,7 +104,7 @@ def test_legacy_dict_keys():
     assert d["decoder_adv"] == "off"
     assert d["mlp_decoder"] is False
     assert d["full_session"] is False
-    assert d["zscore"] is True
+    assert d["zscore"] is False
     assert d["output_dir"] is None
 
 

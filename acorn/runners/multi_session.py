@@ -36,7 +36,7 @@ def _as_float_tensor(value) -> torch.Tensor:
     return torch.from_numpy(np.asarray(value)).float()
 
 
-def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False, zscore: bool = True) -> dict:
+def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False, zscore: bool = False) -> dict:
     if spec.dataset_group == "perich":
         from acorn.data.groups.perich.load import load_perich_session
 
@@ -53,7 +53,7 @@ def build_session_bundles(
     dataset_keys: list[str],
     assume_yes: bool = False,
     full_session: bool = False,
-    zscore: bool = True,
+    zscore: bool = False,
 ) -> dict:
     bundles = {}
     for key in dataset_keys:
@@ -133,7 +133,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
     assume_yes = bool(args.get("assume_yes", False))
     loader.assume_yes = assume_yes
-    zscore = bool(args.get("zscore", True))
+    zscore = bool(args.get("zscore", False))
     bundles = build_session_bundles(
         loader,
         dataset_keys,
@@ -243,7 +243,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
                 window_size=window_size,
-                zscore=bool(bundle.get("zscore", True)),
+                zscore=bool(bundle.get("zscore", False)),
             )
             logger.info("Prepared plot data for %s", key)
     else:
@@ -285,8 +285,8 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
             np.mean([m.get("r2_overall_all_days", float("nan")) for m in per_dataset.values()])
         ),
     }
-    logger.info("Mean holdout R^2 across datasets: %.3f", metrics["r2_mean_holdout"])
-    logger.info("Mean overall R^2 (all days)      : %.3f", metrics["r2_mean_overall_all_days"])
+    logger.warning("Mean holdout R^2 across datasets: %.3f", metrics["r2_mean_holdout"])
+    logger.warning("Mean overall R^2 (all days)      : %.3f", metrics["r2_mean_overall_all_days"])
     history = list(enc_val_metrics.get("history") or [])
     return TrainResult(
         model=model,

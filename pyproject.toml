@@ -106,9 +106,11 @@ select = ["E", "F", "I", "W", "UP", "B"]
 ignore = ["E501"]
 
 # Intentional: bootstrap vendored trees onto ``sys.path`` before importing them.
+# Notebooks insert the repo root, then import ``nb_lib``.
 # B905 skipped in loader/splits: zip without strict=True is the historical behavior.
 [tool.ruff.lint.per-file-ignores]
 "acorn/__init__.py" = ["E402"]
+"examples/notebooks/*.ipynb" = ["E402"]
 "acorn/data/loader.py" = ["B905"]
 "acorn/data/splits.py" = ["B905"]
 

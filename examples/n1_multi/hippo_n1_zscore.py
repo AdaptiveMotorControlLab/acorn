@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="pgd",
         adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
+        zscore=True,
         seed=args.seed,
     )
     result = train_model(cfg)

@@ -26,7 +26,6 @@ def main(argv: list[str] | None = None) -> None:
         adv=AdvConfig(enabled=True, eps=0.5, style="bin"),
         device="auto",
         seed=args.seed,
-        zscore=False,
     )
     result = train_model(cfg)
     maybe_save(result, args.output_dir)

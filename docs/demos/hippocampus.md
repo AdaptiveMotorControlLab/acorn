@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # Hippocampus
 
 Rat position from Figshare joblib dumps. Keys: `hippo_achilles`,
@@ -14,6 +18,6 @@ GPU required.
 
 What you get: one encoder on four rats. Clean / noise / attack R².
 
-Time, data, GPU: hours; 20,000 steps; Figshare; GPU required.
+Time, data, GPU: hours; 10,000 steps; Figshare; GPU required.
 
 Next: [Macaque](macaque.md)

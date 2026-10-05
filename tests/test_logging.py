@@ -49,12 +49,28 @@ def test_ensure_console_logging_is_idempotent():
     previous_handlers = list(logger.handlers)
     previous_level = logger.level
     try:
+        logger.setLevel(logging.NOTSET)
         ensure_console_logging()
         streams = [h for h in logger.handlers if type(h) is logging.StreamHandler]
         assert streams
         n_handlers = len(logger.handlers)
         ensure_console_logging()
         assert len(logger.handlers) == n_handlers
+        assert logger.level == logging.INFO
+    finally:
+        logger.handlers[:] = previous_handlers
+        logger.setLevel(previous_level)
+
+
+def test_ensure_console_logging_keeps_existing_level():
+    logger = logging.getLogger("acorn")
+    previous_handlers = list(logger.handlers)
+    previous_level = logger.level
+    try:
+        set_verbosity("WARNING")
+        ensure_console_logging()
+        assert logger.level == logging.WARNING
+        ensure_console_logging("INFO")
         assert logger.level == logging.INFO
     finally:
         logger.handlers[:] = previous_handlers

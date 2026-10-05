@@ -85,6 +85,7 @@ def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
         "cer_mean": float(np.mean(cers)) if cers else float("nan"),
         "best_cer": train_metrics.get("best_cer"),
     }
+    logger.warning("cer_mean %.4f", metrics["cer_mean"])
     history = list(train_metrics.get("history") or [])
     return TrainResult(
         model=model,

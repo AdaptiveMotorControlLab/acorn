@@ -49,6 +49,7 @@ FROZEN_HYPERS = {
         "n_batch": 2500,
         "ceb_hidden": 64,
         "conditional": None,
+        "zscore": True,
     },
     "perich_cebra.py": {
         "recipe": "offset36_cebra",
@@ -90,13 +91,13 @@ FROZEN_HYPERS = {
     "hippo_multi.py": {
         "recipe": "offset36_gru",
         "n_batch": 20000,
-        "zscore": False,
         "style": "bin",
     },
     "hippo_multi_zscore.py": {
         "recipe": "offset36_gru",
         "n_batch": 20000,
         "style": "bin",
+        "zscore": True,
     },
     "hippo_multi_time.py": {
         "recipe": "offset36_gru",
@@ -138,6 +139,7 @@ FROZEN_HYPERS = {
         "recipe": "offset36_cebra",
         "conditional": "time",
         "decoder_adv": "pgd",
+        "zscore": True,
     },
     "hippo_cebra_time_mlp.py": {
         "ceb_hidden": 32,
@@ -375,6 +377,7 @@ FROZEN_HYPERS = {
         "recipe": "offset36_gru",
         "n_batch": 20000,
         "style": "bin",
+        "zscore": True,
         "dataset_keys": ["hippo_achilles"],
     },
 }
@@ -515,7 +518,7 @@ def test_cebra_no_adv_examples_mlp_zscore_off():
     for filename in _CEBRA_NO_ADV:
         assigns = _assign_map(_REPO / "examples" / filename)
         assert assigns["mlp_decoder"] is True, filename
-        assert assigns["zscore"] is False, filename
+        assert assigns.get("zscore") is not True, filename
         assert assigns["enabled"] is False, filename
 
 
@@ -526,10 +529,10 @@ def test_acorn_cebra_family_keeps_gru_and_adv():
         assert assigns["enabled"] is True, filename
     for filename in _ACORN_CEBRA_N1_NOZSCORE:
         assigns = _assign_map(_REPO / "examples" / filename)
-        assert assigns.get("zscore") is False, filename
+        assert assigns.get("zscore") is not True, filename
     for filename in _ACORN_CEBRA_TIME_ADV:
         assigns = _assign_map(_REPO / "examples" / filename)
-        assert assigns.get("zscore") is not False, filename
+        assert assigns.get("zscore") is True, filename
 
 
 def test_frozen_hypers_covers_train_examples():

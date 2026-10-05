@@ -47,6 +47,16 @@ def chdir_repo_root(start: str | Path | None = None) -> Path:
     raise FileNotFoundError(msg)
 
 
+def prepare_demo() -> Path:
+    """``chdir`` to the repo root and keep training logs at WARNING."""
+    from acorn.log import ensure_console_logging, set_verbosity
+
+    root = chdir_repo_root()
+    set_verbosity("WARNING")
+    ensure_console_logging()
+    return root
+
+
 def try_load_run(resume_dir: str | Path | None) -> dict[str, Any] | None:
     """Load ``metrics.json`` and plot payloads written by ``examples.save_run``.
 
