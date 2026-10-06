@@ -235,6 +235,8 @@ def test_frozen_hypers_perich_multi():
     assert "PERICH_TRAIN_KW" in src
     assert "n_batch=10000" in src
     assert "n_batch=40000" not in src
+    assert "noise_std = 0.5" in src
+    assert "attack_eps = 0.2" in src
     md = _markdown(_NB_DIR / "demo_perich_multi.ipynb")
     assert "adversarial contrastive training" in md.lower()
     assert "cluster" not in md.lower()
@@ -251,7 +253,7 @@ def test_frozen_hypers_hippo_single():
     assert 'decoder_adv="pgd"' in src
     assert "noise_std = 0.5" in src
     assert "attack_eps = 0.2" in src
-    assert "bar_bottom=-0.7" in src
+    assert "bar_bottom=-1.0" in src
     assert "cebra.datasets.init" not in src
 
 
@@ -264,6 +266,7 @@ def test_frozen_hypers_hippo_multi():
     assert "ceb_hidden=64" in src
     assert "offset=1" in src
     assert 'style="bin"' in src
+    assert "zscore=True" in src
 
 
 def test_frozen_hypers_sequence_multi():
