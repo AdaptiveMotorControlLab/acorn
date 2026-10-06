@@ -415,6 +415,13 @@ def test_comparison_helper_uses_two_metric_dicts():
         assert "0.572" not in _markdown(_NB_DIR / name)
 
 
+def test_notebooks_use_repo_root_get_started_href():
+    for path in list(_notebooks()) + [_NB_DIR / "README.md"]:
+        text = _markdown(path) if path.suffix == ".ipynb" else path.read_text(encoding="utf-8")
+        assert "](/docs/start/index.md)" in text, path.name
+        assert "../docs/start/index.md" not in text, path.name
+
+
 def test_markdown_avoids_banned_tokens():
     for path in list(_notebooks()) + [_NB_DIR / "README.md", _NB_DIR / "nb_lib.py"]:
         if path.suffix == ".ipynb":

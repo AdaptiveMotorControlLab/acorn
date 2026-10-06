@@ -125,6 +125,17 @@ _DEMO_NOTEBOOKS = (
 _NB_HREF = re.compile(r"\]\((?:(?:\.\./)+|/)?examples/notebooks/(demo_[A-Za-z0-9_]+)\.ipynb\)")
 _REPO_FILE_HREF = re.compile(r"\]\(/((?:examples|acorn)/[^)\s]+)\)")
 _TQDM_LINE = re.compile(r"(?:it/s|\?it/s|%\|)")
+_DOCS_PAGE_HREF = re.compile(r"\]\((?:\.\./)+docs/([^)\s]+\.md)\)|\]\(/docs/([^)\s]+\.md)\)")
+
+
+def _rewrite_docs_page_hrefs(text: str) -> str:
+    """Map repo-root ``/docs/foo.md`` to the Sphinx page ``/foo.md``."""
+
+    def repl(match):
+        page = match.group(1) or match.group(2)
+        return f"](/{page})"
+
+    return _DOCS_PAGE_HREF.sub(repl, text)
 
 
 def _stream_text(out: dict) -> str:
@@ -172,6 +183,13 @@ def _is_tqdm_progress(text: str) -> bool:
 def _sanitize_notebook(nb: dict) -> dict:
     """Collapse tqdm stderr; drop Figure-repr-only outputs; never drop PNG/SVG."""
     for cell in nb.get("cells", []):
+        if cell.get("cell_type") == "markdown":
+            src = cell.get("source", "")
+            if isinstance(src, list):
+                cell["source"] = [_rewrite_docs_page_hrefs(part) for part in src]
+            elif isinstance(src, str):
+                cell["source"] = _rewrite_docs_page_hrefs(src)
+            continue
         if cell.get("cell_type") != "code":
             continue
         kept: list[dict] = []

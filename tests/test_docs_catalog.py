@@ -192,6 +192,25 @@ def test_sanitize_notebook_keeps_png_strips_figure_repr():
     assert "training progress: 2 updates" in text
 
 
+def test_sanitize_notebook_rewrites_docs_page_hrefs():
+    sanitize = _conf_sanitize()
+    nb = {
+        "cells": [
+            {
+                "cell_type": "markdown",
+                "source": [
+                    "Install Acorn ([Get started](/docs/start/index.md)).\n",
+                    "Also ([old](../../docs/start/index.md)).\n",
+                ],
+            }
+        ]
+    }
+    src = "".join(sanitize(nb)["cells"][0]["source"])
+    assert "](/start/index.md)" in src
+    assert "/docs/start/index.md" not in src
+    assert "../../docs/start/index.md" not in src
+
+
 def test_sanitize_notebook_fills_missing_stream_name():
     sanitize = _conf_sanitize()
     nb = {
