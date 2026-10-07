@@ -27,7 +27,8 @@ neural timeline. Those train encoder and CTC decoder together
 
 Why the two families exist: [Why ACORN exists](learn/why-acorn.md).
 
-Worked Jupyter demos: [Demos](demos/index.md). Instant language-model plot:
+Worked Jupyter demos: [Demos](demos/index.md). Pretrained NLP21 plus language-model
+rescoring:
 [`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
 Library-default Jango script (recipe `offset36_gru`):
 [`examples/demo_time_bin.py`](/examples/demo_time_bin.py).

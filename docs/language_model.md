@@ -5,8 +5,8 @@ Training a brain-to-text model reports greedy character error rate on
 after you save that run (`examples/save_run.py`). It re-reads the exported
 logits and often helps lower the word error.
 
-check [`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
-The LM runs on the ACORN's output logits and improves the predictions.
+The NLP21 demo loads pretrained weights, runs inference, then rescores using LM:
+[`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
 
 ## After a training run
 

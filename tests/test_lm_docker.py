@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from acorn.lm.docker_run import (
+    _neural_use_gpus,
     build_kaldi_image,
     docker_has_nvidia_runtime,
     docker_kaldi_args,
@@ -18,6 +19,7 @@ from acorn.lm.docker_run import (
     effective_memory_gib,
     hf_cache_dir,
     run_kaldi_decode,
+    run_neural_rescore,
 )
 from acorn.lm.errors import LmPrerequisiteError
 from acorn.lm.presets import original_preset
@@ -119,6 +121,36 @@ def test_speech_neural_args_include_8bit(tmp_path):
     )
     assert "--load-in-8bit" in cmd
     assert "--gpus" in cmd
+
+
+def test_neural_skips_gpus_when_cuda_visible_devices_empty(monkeypatch):
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    assert _neural_use_gpus(True) is False
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES")
+    assert _neural_use_gpus(True) is True
+
+
+def test_run_neural_omits_gpus_when_cuda_hidden(monkeypatch, tmp_path):
+    captured: list[list[str]] = []
+
+    def fake_run(cmd, **_kwargs):
+        captured.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    monkeypatch.setattr("acorn.lm.docker_run.docker_has_nvidia_runtime", lambda: True)
+    monkeypatch.setattr("acorn.lm.docker_run._run_docker", fake_run)
+    nbest = tmp_path / "nbest.json"
+    nbest.write_text("{}")
+    run_neural_rescore(
+        nbest,
+        tmp_path / "rescored.json",
+        original_preset("nlp"),
+        host_ram_bytes=72 * 1024**3,
+        hf_home=tmp_path / "hf",
+    )
+    assert captured
+    assert "--gpus" not in captured[0]
 
 
 def test_memory_cap_ninety_percent_host():

@@ -253,6 +253,14 @@ def run_kaldi_decode(
     _run_docker(cmd, check=True)
 
 
+def _neural_use_gpus(has_nvidia: bool) -> bool:
+    """Pass ``--gpus`` only when NVIDIA is real and the host did not hide CUDA."""
+    vis = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if vis is not None and vis.strip() in {"", "-1", "none", "void"}:
+        return False
+    return has_nvidia
+
+
 def run_neural_rescore(
     nbest_path: Path,
     out_path: Path,
@@ -262,21 +270,22 @@ def run_neural_rescore(
     host_ram_bytes: int | None = None,
     hf_home: Path | None = None,
 ) -> None:
-    has_nvidia = docker_has_nvidia_runtime()
-    if preset.task_key == "speech" and not has_nvidia:
+    use_gpus = _neural_use_gpus(docker_has_nvidia_runtime())
+    if preset.task_key == "speech" and not use_gpus:
         raise LmPrerequisiteError(
             "Speech LM uses OPT-6.7B 8-bit and needs Docker's NVIDIA runtime."
         )
-    if preset.task_key == "nlp" and not has_nvidia:
+    if preset.task_key == "nlp" and not use_gpus:
         warnings.warn(
-            "Docker has no NVIDIA runtime; running GPT-2 XL neural rescore on CPU (slow).",
+            "Running GPT-2 XL neural rescore on CPU (slow): no NVIDIA runtime, "
+            "or CUDA_VISIBLE_DEVICES hides GPUs.",
             stacklevel=2,
         )
     cmd = docker_neural_args(
         nbest_path=nbest_path,
         out_path=out_path,
         preset=preset,
-        gpus=has_nvidia,
+        gpus=use_gpus,
         image=image,
         host_ram_bytes=host_ram_bytes,
         hf_home=hf_home,

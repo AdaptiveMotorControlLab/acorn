@@ -47,7 +47,7 @@ def test_nlp21_notebook_trains_two_fits():
     assert "result_acorn" in src
     assert "result_base" in src
     assert "result_cebra" not in src
-    assert "save_run" in src
+    assert "save_run" not in src
     assert "SAVE_DIR" not in src
     assert "RUN_NGRAM" not in src
     assert "RUN_DIR" not in src
@@ -81,7 +81,7 @@ def test_nlp21_notebook_trains_two_fits():
     assert "image/png" in mime
 
 
-def test_nlp21_lm_notebook_plots_saved_scores_and_can_rescore():
+def test_nlp21_lm_notebook_loads_pretrained_and_rescores():
     src = _src(_LM)
     assert "train_model(" not in src
     assert "RUN_NGRAM" not in src
@@ -94,11 +94,14 @@ def test_nlp21_lm_notebook_plots_saved_scores_and_can_rescore():
     assert _NOTEBOOK_ARGS not in src
     assert "run_line_magic" not in src
     assert "prepare_demo" in src
-    assert "plot_nlp21_lm_scores" in src
-    assert "rescore_export" in src
-    assert "rescore_sequence_result" not in src
-    assert "plot_nlp21_rescore_report" in src
-    assert "demo_nlp21_lm.json" in src
+    assert "load_pretrained" in src
+    assert "nlp21-acorn" in src
+    assert "nlp21-acorn-noadv" in src
+    assert "infer_and_rescore" in src
+    assert "plot_nlp21_rescore_reports" in src
+    assert "plot_nlp21_lm_scores" not in src
+    assert "rescore_export" not in src
+    assert "demo_nlp21_lm.json" not in src
     assert "demo_nlp21_lm.png" not in src
     assert "TFGPT2LMHeadModel" in src
     assert "Hugging Face" in src
@@ -115,11 +118,10 @@ def test_nlp21_lm_notebook_plots_saved_scores_and_can_rescore():
         cell
         for cell in nb["cells"]
         if cell.get("cell_type") == "code"
-        and "plot_nlp21_lm_scores" in "".join(cell.get("source", []))
+        and "plot_nlp21_rescore_reports" in "".join(cell.get("source", []))
     ]
     assert plot_cells
-    mime = [key for out in plot_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
-    assert "image/png" in mime
+    assert not plot_cells[0].get("outputs")
 
 
 def test_notebooks_are_nbformat4_ruff_source_lines():

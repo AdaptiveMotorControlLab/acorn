@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -428,14 +427,6 @@ def _pydantic_field_docs(app, what, name, obj, options, lines):
         lines.append(f"    {desc}" if desc else "    ")
 
 
-def _copy_lm_plot(app):
-    dest = Path(app.outdir) / "_static"
-    dest.mkdir(parents=True, exist_ok=True)
-    src = _ROOT / "examples" / "assets" / "demo_nlp21_lm.png"
-    if src.is_file():
-        shutil.copy2(src, dest / src.name)
-
-
 def _notebook_chrome(app, doctree, docname):
     if not docname.startswith("demos/notebooks/"):
         return
@@ -449,12 +440,6 @@ def _notebook_chrome(app, doctree, docname):
             'src="https://colab.research.google.com/assets/colab-badge.svg">'
             "</a></p>"
         )
-    if stem == "demo_nlp21_lm":
-        rel = "../" * docname.count("/") + "_static/demo_nlp21_lm.png"
-        chunks.append(
-            f'<p class="acorn-nb-hero"><img src="{rel}" '
-            'alt="Saved NLP21 language-model scores"></p>'
-        )
     if chunks:
         doctree.insert(0, nodes.raw("", "\n".join(chunks), format="html"))
 
@@ -462,6 +447,5 @@ def _notebook_chrome(app, doctree, docname):
 def setup(app):
     app.connect("source-read", _inject_sphinx_markup)
     app.connect("autodoc-process-docstring", _pydantic_field_docs)
-    app.connect("builder-inited", _copy_lm_plot)
     app.connect("doctree-resolved", _notebook_chrome)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

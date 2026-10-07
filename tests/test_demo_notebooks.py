@@ -488,23 +488,27 @@ def test_nlp21_notebooks_have_no_run_gates():
         assert "png.is_file()" not in src
         assert "DRYAD_CLIENT_ID" in src
     assert "plot_grouped_bars" in train
-    assert "save_run" in train
+    assert "save_run" not in train
     assert "plot_nlp21_lm_scores" not in train
     assert "rescore_export" not in train
-    assert "plot_nlp21_lm_scores" in lm
-    assert "rescore_export" in lm
-    assert "demo_nlp21_lm.json" in lm
+    assert "load_pretrained" in lm
+    assert "nlp21-acorn" in lm
+    assert "nlp21-acorn-noadv" in lm
+    assert "infer_and_rescore" in lm
+    assert "plot_nlp21_rescore_reports" in lm
+    assert "plot_nlp21_lm_scores" not in lm
+    assert "rescore_export" not in lm
+    assert "demo_nlp21_lm.json" not in lm
     assert "demo_nlp21_lm.png" not in lm
     nb = _load(_NB_DIR / "demo_nlp21_lm.ipynb")
-    json_plot = [
+    plot_cells = [
         cell
         for cell in nb["cells"]
         if cell.get("cell_type") == "code"
-        and "plot_nlp21_lm_scores" in "".join(cell.get("source", []))
+        and "plot_nlp21_rescore_reports" in "".join(cell.get("source", []))
     ]
-    assert json_plot
-    mime = [key for out in json_plot[0].get("outputs") or [] for key in (out.get("data") or {})]
-    assert "image/png" in mime
+    assert plot_cells
+    assert not plot_cells[0].get("outputs")
 
 
 def test_nb_lib_importable_without_gpu_or_data():
@@ -880,14 +884,14 @@ def test_plot_grouped_bars_publishes_image_png_mime():
     assert png
 
 
-def test_plot_nlp21_lm_scores_from_json_and_live_report(monkeypatch):
+def test_plot_nlp21_rescore_reports(monkeypatch):
     pytest.importorskip("matplotlib")
     import matplotlib
 
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
-    from examples.notebooks.nb_lib import plot_nlp21_lm_scores, plot_nlp21_rescore_report
+    from examples.notebooks.nb_lib import plot_nlp21_rescore_report, plot_nlp21_rescore_reports
 
     shown = []
 
@@ -897,22 +901,21 @@ def test_plot_nlp21_lm_scores_from_json_and_live_report(monkeypatch):
 
     monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
 
-    data = {
-        "caption": "precomputed",
-        "acorn": {
-            "wer": 0.16,
-            "cer": 0.07,
-            "wer_by_sentence": [0.1, 0.2, 0.15],
-            "cer_by_sentence": [0.05, 0.08, 0.06],
-        },
-        "cebra": {
-            "wer": 0.69,
-            "cer": 0.31,
-            "wer_by_sentence": [0.6, 0.7, 0.65],
-            "cer_by_sentence": [0.3, 0.35, 0.32],
-        },
+    acorn = {
+        "lm_wer": 0.16,
+        "lm_char_cer": 0.07,
+        "lm_wer_by_sentence": [0.1, 0.2, 0.15],
+        "lm_cer_by_sentence": [0.05, 0.08, 0.06],
     }
-    assert plot_nlp21_lm_scores(data) is None
+    base = {
+        "lm_wer": 0.38,
+        "lm_char_cer": 0.18,
+        "lm_wer_by_sentence": [0.3, 0.4, 0.35],
+        "lm_cer_by_sentence": [0.15, 0.2, 0.17],
+    }
+    assert (
+        plot_nlp21_rescore_reports({"ACORN": acorn, "without adversarial training": base}) is None
+    )
     assert len(shown[-1].axes) == 2
     assert len(shown[-1].axes[0].lines) == 2
 
@@ -937,6 +940,28 @@ def test_rescore_sequence_result_requires_export():
 
     with pytest.raises(ValueError, match="sequence export"):
         rescore_sequence_result(SimpleNamespace(plots={}))
+
+
+def test_infer_and_rescore_exports_then_returns_lm(monkeypatch):
+    from types import SimpleNamespace
+
+    from examples.notebooks.nb_lib import infer_and_rescore
+
+    captured: dict[str, object] = {}
+
+    def fake_export(model, sessions, device, **kwargs):
+        captured["device"] = device
+        captured["use_lm"] = kwargs.get("use_lm")
+        return {"lm": {"lm_wer": 0.2}, "sessions": {"nlp21": {}}}
+
+    monkeypatch.setattr("acorn.eval.sequence.export_all_sessions", fake_export)
+    param = SimpleNamespace(device="cpu")
+    result = SimpleNamespace(model=SimpleNamespace(parameters=lambda: iter([param])), plots={})
+    report = infer_and_rescore(result, {"nlp21": object()}, assume_yes=True)
+    assert report == {"lm_wer": 0.2}
+    assert captured["use_lm"] is True
+    assert captured["device"] == "cpu"
+    assert result.plots["export"]["lm"]["lm_wer"] == 0.2
 
 
 def test_show_figure_falls_back_to_plt_show_without_ipython(monkeypatch):

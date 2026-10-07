@@ -4,7 +4,7 @@ Notebooks are the tutorial path.
 
 | Notebook | Data | GPU |
 | --- | --- | --- |
-| [demo_nlp21_lm.ipynb](/examples/notebooks/demo_nlp21_lm.ipynb) | saved scores | No |
+| [demo_nlp21_lm.ipynb](/examples/notebooks/demo_nlp21_lm.ipynb) | Dryad (~3.6 GB) | Yes |
 | [demo_nlp21.ipynb](/examples/notebooks/demo_nlp21.ipynb) | Dryad (~3.6 GB) | Yes |
 | [demo_perich_single.ipynb](/examples/notebooks/demo_perich_single.ipynb) | DANDI | Yes |
 | [demo_perich_multi.ipynb](/examples/notebooks/demo_perich_multi.ipynb) | DANDI | Yes |

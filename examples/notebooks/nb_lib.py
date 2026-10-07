@@ -54,6 +54,24 @@ def prepare_demo() -> Path:
     return root
 
 
+def infer_and_rescore(
+    result: Any, sessions: dict[str, Any], *, assume_yes: bool = True
+) -> dict[str, Any]:
+    """Run CTC inference on ``sessions``, then language-model rescore."""
+    from acorn.eval.sequence import export_all_sessions
+
+    device = next(result.model.parameters()).device
+    payload = export_all_sessions(
+        result.model,
+        sessions,
+        device,
+        use_lm=True,
+        assume_yes=assume_yes,
+    )
+    result.plots["export"] = payload
+    return payload["lm"]
+
+
 def rescore_sequence_result(result: Any, *, assume_yes: bool = True) -> dict[str, Any]:
     """Language-model rescore the CTC export already sitting on ``result.plots``."""
     from acorn.lm.runtime import rescore_session_exports
@@ -391,40 +409,24 @@ def plot_error_over_sentences(
     _show_figure(fig)
 
 
-def plot_nlp21_rescore_report(report: dict[str, Any]):
-    """Draw WER/CER curves from a live ``rescore_sequence_result`` dict."""
-    wer_list = report.get("lm_wer_by_sentence")
-    cer_list = report.get("lm_cer_by_sentence")
-    if not wer_list:
-        wer_list = [float(report["lm_wer"])]
-    if not cer_list:
-        cer_list = [float(report["lm_char_cer"])]
-    series = {
-        "this run": {
+def plot_nlp21_rescore_reports(reports: dict[str, dict[str, Any]]):
+    """Draw WER/CER curves from one or more live LM reports."""
+    series: dict[str, dict[str, list[float]]] = {}
+    for name, report in reports.items():
+        wer_list = report.get("lm_wer_by_sentence") or [float(report["lm_wer"])]
+        cer_list = report.get("lm_cer_by_sentence") or [float(report["lm_char_cer"])]
+        series[name] = {
             "wer": _smooth_sentence_errors([float(v) for v in wer_list]),
             "cer": _smooth_sentence_errors([float(v) for v in cer_list]),
         }
-    }
     plot_error_over_sentences(series)
-    print("this run WER/CER:", report.get("lm_wer"), report.get("lm_char_cer"))
+    for name, report in reports.items():
+        print(f"{name} WER/CER:", report.get("lm_wer"), report.get("lm_char_cer"))
 
 
-def plot_nlp21_lm_scores(data: dict[str, Any]):
-    """Draw the published NLP21 LM WER/CER curves from the demo JSON."""
-    series = {
-        "ACORN": {
-            "wer": [float(v) for v in data["acorn"]["wer_by_sentence"]],
-            "cer": [float(v) for v in data["acorn"]["cer_by_sentence"]],
-        },
-        "CEBRA": {
-            "wer": [float(v) for v in data["cebra"]["wer_by_sentence"]],
-            "cer": [float(v) for v in data["cebra"]["cer_by_sentence"]],
-        },
-    }
-    plot_error_over_sentences(series)
-    print(data["caption"])
-    print("ACORN WER/CER:", data["acorn"]["wer"], data["acorn"]["cer"])
-    print("CEBRA WER/CER:", data["cebra"]["wer"], data["cebra"]["cer"])
+def plot_nlp21_rescore_report(report: dict[str, Any], *, label: str = "this run"):
+    """Draw WER/CER curves from a live ``rescore_sequence_result`` dict."""
+    plot_nlp21_rescore_reports({label: report})
 
 
 def plot_condition_bars(

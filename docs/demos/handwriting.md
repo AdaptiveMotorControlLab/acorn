@@ -9,7 +9,7 @@ reports word error; that step is not paper WER unless you actually run it.
 
 ## [demo_nlp21_lm.ipynb](/examples/notebooks/demo_nlp21_lm.ipynb)
 
-What you get: saved LM WER/CER on NLP21.
+What you get: model inference, then LM-rescored WER/CER (ACORN vs no-adv).
 
 Live rescore: Docker and ~64 GiB RAM.
 
