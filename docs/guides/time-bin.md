@@ -1,8 +1,8 @@
 # Train a time-bin model
 
 Time-bin runs have one label vector per neural bin. `train_model` dispatches
-on `TrainConfig`: shared encoder, then per-session decoders. Expect hours on
-a GPU and a download into `./data` (or `ACORN_DATA_DIR`).
+on `TrainConfig`: shared encoder, then per-session decoders. Data downloads
+into `./data` (or `ACORN_DATA_DIR`).
 
 ## Compose a config
 

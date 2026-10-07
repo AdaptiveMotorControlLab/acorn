@@ -110,7 +110,6 @@ _COLAB_NB_ROOT = (
 )
 
 _DEMO_NOTEBOOKS = (
-    "demo_nlp21_lm",
     "demo_perich_single",
     "demo_perich_multi",
     "demo_hippo_single",
@@ -119,6 +118,7 @@ _DEMO_NOTEBOOKS = (
     "demo_macaque_multi",
     "demo_macaque_multi_baseline",
     "demo_nlp21",
+    "demo_nlp21_lm",
     "demo_sequence_multi",
 )
 

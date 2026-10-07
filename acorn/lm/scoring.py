@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from acorn.lm.metrics import char_cer, wer
+from acorn.lm.metrics import char_cer, edit_distance, wer
 from acorn.lm.nbest import Hypothesis, NBest
 from acorn.lm.normalize import cleanup_nbest_text, normalize_text, words
 from acorn.lm.presets import DecodePreset
@@ -45,6 +45,26 @@ def score_lm_metrics(
         [words(t, task_key) for t in refs_norm],
     )
     return lm_wer, lm_char_cer
+
+
+def sentence_error_rates(
+    decoded: list[str],
+    refs_raw: list[str],
+    task_key: str,
+) -> tuple[list[float], list[float]]:
+    """Per-sentence word and character error rates after the same normalize as corpus scores."""
+    hyps_norm = [normalize_text(t, task_key) for t in decoded]
+    refs_norm = [normalize_text(t, task_key) for t in refs_raw]
+    wer_list: list[float] = []
+    cer_list: list[float] = []
+    for hyp, ref in zip(hyps_norm, refs_norm, strict=True):
+        hyp_w = words(hyp, task_key)
+        ref_w = words(ref, task_key)
+        wer_list.append(0.0 if not ref_w else edit_distance(hyp_w, ref_w) / len(ref_w))
+        hyp_c = list(hyp)
+        ref_c = list(ref)
+        cer_list.append(0.0 if not ref_c else edit_distance(hyp_c, ref_c) / len(ref_c))
+    return wer_list, cer_list
 
 
 def mix_scores(

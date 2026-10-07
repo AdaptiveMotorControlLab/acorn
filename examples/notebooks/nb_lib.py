@@ -1,8 +1,8 @@
 """Helpers for the newcomer Jupyter demos in this folder.
 
 Training still goes through ``TrainConfig`` / ``train_model``. This module only
-handles repo-root discovery, optional save/load of a finished run, paper display
-names, and matplotlib bar/trajectory plots.
+handles optional save/load of a finished run, paper
+display names, and matplotlib bar/trajectory plots.
 """
 
 from __future__ import annotations
@@ -32,19 +32,16 @@ def paper_label(key: str) -> str:
     return PAPER_NAMES.get(str(key), str(key))
 
 
+def repo_root() -> Path:
+    """Repo root: ``examples/notebooks/nb_lib.py`` is always two directories down."""
+    return Path(__file__).resolve().parents[2]
+
+
 def chdir_repo_root(start: str | Path | None = None) -> Path:
-    """``os.chdir`` to the directory that contains ``pyproject.toml``."""
-    here = Path(start or Path.cwd()).resolve()
-    for candidate in [here, *here.parents]:
-        if (candidate / "pyproject.toml").is_file():
-            os.chdir(candidate)
-            return candidate
-    msg = (
-        "Acorn is not on this machine yet. Clone the repository with GitHub "
-        "access, or upload a zip of the repo to this VM, then open the notebook "
-        "from that tree. Do not paste a token into the notebook."
-    )
-    raise FileNotFoundError(msg)
+    """``os.chdir`` to the repo root (or ``start`` when tests pass one)."""
+    root = Path(start).resolve() if start is not None else repo_root()
+    os.chdir(root)
+    return root
 
 
 def prepare_demo() -> Path:
@@ -55,6 +52,21 @@ def prepare_demo() -> Path:
     set_verbosity("WARNING")
     ensure_console_logging()
     return root
+
+
+def rescore_sequence_result(result: Any, *, assume_yes: bool = True) -> dict[str, Any]:
+    """Language-model rescore the CTC export already sitting on ``result.plots``."""
+    from acorn.lm.runtime import rescore_session_exports
+    from acorn.lm.schema import session_from_bundle
+
+    export = (getattr(result, "plots", None) or {}).get("export") or {}
+    sessions = export.get("sessions") or {}
+    if not sessions:
+        raise ValueError("TrainResult has no sequence export to rescore")
+    return rescore_session_exports(
+        [session_from_bundle(bundle) for bundle in sessions.values()],
+        assume_yes=assume_yes,
+    )
 
 
 def try_load_run(resume_dir: str | Path | None) -> dict[str, Any] | None:
@@ -340,6 +352,79 @@ def plot_grouped_bars(
         ax.set_ylim(bar_bottom, ymax)
     fig.tight_layout()
     _show_figure(fig)
+
+
+def _smooth_sentence_errors(values: list[float], *, window: int = 21) -> list[float]:
+    x = np.asarray(values, dtype=float)
+    if x.size == 0:
+        return []
+    k = min(max(int(window), 1), int(x.size))
+    if k < 2:
+        return x.tolist()
+    kernel = np.ones(k, dtype=float) / k
+    pad = k // 2
+    padded = np.pad(x, (pad, pad), mode="edge")
+    return np.convolve(padded, kernel, mode="valid")[: x.size].tolist()
+
+
+def plot_error_over_sentences(
+    series: dict[str, dict[str, list[float]]],
+    *,
+    metrics: tuple[str, ...] = ("WER", "CER"),
+    xlabel: str = "number of sentences",
+):
+    """Side-by-side error curves vs sentence index."""
+    plt = _pyplot()
+    names = list(series)
+    fig, axes = plt.subplots(1, len(metrics), figsize=(14, 5), squeeze=False)
+    for ax, metric in zip(axes[0], metrics, strict=True):
+        key = metric.lower()
+        for name in names:
+            values = [float(v) for v in (series.get(name) or {}).get(key) or ()]
+            if values:
+                ax.plot(values, label=name)
+        ax.set_title(metric)
+        ax.set_ylabel(metric)
+        ax.set_xlabel(xlabel)
+        ax.legend()
+    fig.tight_layout()
+    _show_figure(fig)
+
+
+def plot_nlp21_rescore_report(report: dict[str, Any]):
+    """Draw WER/CER curves from a live ``rescore_sequence_result`` dict."""
+    wer_list = report.get("lm_wer_by_sentence")
+    cer_list = report.get("lm_cer_by_sentence")
+    if not wer_list:
+        wer_list = [float(report["lm_wer"])]
+    if not cer_list:
+        cer_list = [float(report["lm_char_cer"])]
+    series = {
+        "this run": {
+            "wer": _smooth_sentence_errors([float(v) for v in wer_list]),
+            "cer": _smooth_sentence_errors([float(v) for v in cer_list]),
+        }
+    }
+    plot_error_over_sentences(series)
+    print("this run WER/CER:", report.get("lm_wer"), report.get("lm_char_cer"))
+
+
+def plot_nlp21_lm_scores(data: dict[str, Any]):
+    """Draw the published NLP21 LM WER/CER curves from the demo JSON."""
+    series = {
+        "ACORN": {
+            "wer": [float(v) for v in data["acorn"]["wer_by_sentence"]],
+            "cer": [float(v) for v in data["acorn"]["cer_by_sentence"]],
+        },
+        "CEBRA": {
+            "wer": [float(v) for v in data["cebra"]["wer_by_sentence"]],
+            "cer": [float(v) for v in data["cebra"]["cer_by_sentence"]],
+        },
+    }
+    plot_error_over_sentences(series)
+    print(data["caption"])
+    print("ACORN WER/CER:", data["acorn"]["wer"], data["acorn"]["cer"])
+    print("CEBRA WER/CER:", data["cebra"]["wer"], data["cebra"]["cer"])
 
 
 def plot_condition_bars(

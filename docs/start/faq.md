@@ -4,9 +4,7 @@ Short answers. Each topic links to the page that teaches the rest.
 
 ## Do I need a GPU?
 
-The saved NLP21 language-model notebook
-([demo_nlp21_lm.ipynb](/examples/notebooks/demo_nlp21_lm.ipynb)) does not.
-Every listed training demo does. `pytest -q` does not.
+It is strongly recommended for fast runs.
 
 ## Why is clone access required?
 

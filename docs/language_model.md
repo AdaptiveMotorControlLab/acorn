@@ -3,13 +3,10 @@
 Training a brain-to-text model reports greedy character error rate on
 `TrainResult.metrics`. Language-model rescoring is an **optional next step**
 after you save that run (`examples/save_run.py`). It re-reads the exported
-logits and often lowers word error.
+logits and often helps lower the word error.
 
-You do not need this to train. `train_model` never turns it on.
-
-If you only want to look at already-computed NLP21 numbers, open
-[`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb) — that notebook
-does not need Docker.
+check [`examples/notebooks/demo_nlp21_lm.ipynb`](/examples/notebooks/demo_nlp21_lm.ipynb).
+The LM runs on the ACORN's output logits and improves the predictions.
 
 ## After a training run
 
@@ -56,8 +53,8 @@ Docker's NVIDIA runtime (`nvidia-container-toolkit`, so `docker info` lists
 2. Builds the two images if they are not already present.
 3. Downloads Kaldi graphs from Dryad if they are not already cached.
 4. Runs an n-gram decode, then a neural language model.
-5. Returns a metrics dict (`ngram_wer` / `lm_wer`). It does not write
-   `lm_metrics.json`. Temporary npy job files are deleted.
+5. Returns a metrics dict (`ngram_wer` / `lm_wer`, plus per-sentence
+   `lm_wer_by_sentence` / `lm_cer_by_sentence`).
 
 ## Disk, RAM, and cache (when you are ready)
 

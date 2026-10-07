@@ -6,7 +6,7 @@ session-invariant embeddings with an adversarial contrastive objective so a
 decoder can run zero-shot on unseen sessions: language error down, motor R² up.
 
 1. [See a result now](/examples/notebooks/demo_nlp21_lm.ipynb) — saved NLP21
-   language-model scores; seconds; no GPU.
+   language-model scores.
 2. [Understand why ACORN exists](learn/why-acorn.md) — BCI basics, session
    drift, and what the model does.
 3. [Train from Python](start/index.md) — pick a demo, then a full GPU run.

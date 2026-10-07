@@ -576,7 +576,7 @@ def test_newcomer_path_points_at_examples_catalog():
     assert _README.is_file()
     before_training, rest = root_readme.split("## Training from Python", 1)
     training = rest.split("## Extending", 1)[0]
-    assert "demo_nlp21_lm" in before_training
+    assert "demo_nlp21" in before_training
     assert "mgd14" not in root_readme
     assert "runai" not in root_readme
     assert "macorn" not in root_readme

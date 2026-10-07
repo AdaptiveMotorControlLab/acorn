@@ -140,6 +140,8 @@ def test_mocked_rescore_export_returns_named_metrics(monkeypatch, tmp_path):
     assert not (export_dir / "lm_metrics.json").exists()
     assert report["ngram_wer"] == 0.0
     assert report["lm_wer"] == 0.0
+    assert report["lm_wer_by_sentence"] == [0.0]
+    assert report["lm_cer_by_sentence"] == [0.0]
     metrics = json.loads((export_dir / "metrics.json").read_text())
     assert metrics["cer_mean"] == 0.4
     assert "wer" not in metrics
@@ -180,6 +182,8 @@ def test_multi_session_rescore_keeps_named_keys(monkeypatch, tmp_path):
     assert "wer" not in report
     assert report["ngram_wer"] == {"nlp21": 0.0, "nlp10": 0.0}
     assert report["lm_wer"] == {"nlp21": 0.0, "nlp10": 0.0}
+    assert report["lm_wer_by_sentence"] == [0.0, 0.0]
+    assert report["lm_cer_by_sentence"] == [0.0, 0.0]
     assert len(report["sessions"]) == 2
     assert not (export_dir / "lm_metrics.json").exists()
     assert "wer" not in report

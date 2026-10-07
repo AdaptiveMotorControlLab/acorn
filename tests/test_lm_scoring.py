@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from acorn.lm.nbest import Hypothesis, NBest
 from acorn.lm.presets import original_preset
-from acorn.lm.scoring import comparability_for, first_best_text, mix_scores, score_ngram_metrics
+from acorn.lm.scoring import (
+    comparability_for,
+    first_best_text,
+    mix_scores,
+    score_ngram_metrics,
+    sentence_error_rates,
+)
 
 
 def test_first_best_is_index_zero_not_min_acoustic():
@@ -31,6 +37,18 @@ def test_ngram_metrics_use_first_best():
     wer_if_resorted, _ = score_ngram_metrics(nbest, ["she>was~"], "nlp")
     assert wer_first == 0.0
     assert wer_if_resorted == 1.0
+
+
+def test_sentence_error_rates_match_normalized_tokens():
+    wer_list, cer_list = sentence_error_rates(
+        ["she was.", "they were."],
+        ["she>was~", "she>was~"],
+        "nlp",
+    )
+    assert wer_list[0] == 0.0
+    assert cer_list[0] == 0.0
+    assert wer_list[1] == 1.0
+    assert cer_list[1] > 0.0
 
 
 def test_mix_alpha_one_ignores_ngram():

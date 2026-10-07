@@ -22,7 +22,12 @@ from acorn.lm.nbest import load_nbest
 from acorn.lm.prepare import prepare_kaldi_job
 from acorn.lm.presets import original_preset
 from acorn.lm.schema import SessionExport, load_manifest, load_session
-from acorn.lm.scoring import comparability_for, score_lm_metrics, score_ngram_metrics
+from acorn.lm.scoring import (
+    comparability_for,
+    score_lm_metrics,
+    score_ngram_metrics,
+    sentence_error_rates,
+)
 from acorn.lm.transcripts import discover_transcripts
 
 METRICS_SCHEMA = "acorn.lm.metrics.v1"
@@ -95,6 +100,9 @@ def _session_report(
                 f"{session.session_key}: neural decoded {len(decoded)} != gold {len(gold)}"
             )
         lm_wer, lm_char_cer = score_lm_metrics(decoded, gold, session.task_key)
+        lm_wer_by_sentence, lm_cer_by_sentence = sentence_error_rates(
+            decoded, gold, session.task_key
+        )
 
     paper_comparable, comparability = comparability_for(preset, neural_ran=True)
     return {
@@ -107,6 +115,8 @@ def _session_report(
         "ngram_char_cer": ngram_char_cer,
         "lm_wer": lm_wer,
         "lm_char_cer": lm_char_cer,
+        "lm_wer_by_sentence": lm_wer_by_sentence,
+        "lm_cer_by_sentence": lm_cer_by_sentence,
     }
 
 
@@ -119,6 +129,12 @@ def _metrics_payload(sessions: list[dict[str, Any]]) -> dict[str, Any]:
         payload["ngram_char_cer"] = {s["session_key"]: s["ngram_char_cer"] for s in sessions}
         payload["lm_wer"] = {s["session_key"]: s["lm_wer"] for s in sessions}
         payload["lm_char_cer"] = {s["session_key"]: s["lm_char_cer"] for s in sessions}
+        payload["lm_wer_by_sentence"] = [
+            v for s in sessions for v in s.get("lm_wer_by_sentence") or []
+        ]
+        payload["lm_cer_by_sentence"] = [
+            v for s in sessions for v in s.get("lm_cer_by_sentence") or []
+        ]
     return payload
 
 

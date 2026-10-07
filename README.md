@@ -9,7 +9,7 @@ This repository is private until it is made public. Clone it with GitHub
 access.
 
 1. [See a result now](/examples/notebooks/demo_nlp21_lm.ipynb) — saved NLP21
-   language-model scores; seconds; no GPU.
+   language-model scores.
 2. [Understand why ACORN exists](docs/learn/why-acorn.md) — BCI basics, session
    drift, and what the model does.
 3. [Train from Python](docs/start/index.md) — pick a demo, then a full GPU run.
@@ -25,8 +25,8 @@ Walkthroughs: [Get started](docs/start/index.md). Demo index:
 
 ## Training from Python
 
-Each `train_model` call starts a **full** training run (hours on a GPU; it
-downloads data), not a quick sample. These snippets use library defaults
+Each `train_model` call starts a **full** training run,
+not a quick sample. These snippets use library defaults
 (`recipe="offset36_gru"` for Jango; `recipe="offset36_ctc"` for nlp21).
 Macaque motor example:
 [`examples/macaque_n1_jango.py`](examples/macaque_n1_jango.py).

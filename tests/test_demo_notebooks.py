@@ -159,6 +159,7 @@ def test_notebook_dir_index_lists_every_demo():
         assert name in readme
     for name in _TRAINING:
         assert name in readme
+    assert "demo_nlp21.ipynb" in readme
     assert "demo_nlp21_lm.ipynb" in readme
     assert (_NB_DIR / "__init__.py").is_file()
     assert "demo_macaque_iwj_baseline" not in readme
@@ -204,7 +205,8 @@ def test_time_bin_notebooks_have_resume_and_save_flags():
     for name in _TRAINING:
         if name == "demo_nlp21.ipynb":
             src = _src(_NB_DIR / name)
-            assert "SAVE_DIR" in src
+            assert "SAVE_DIR" not in src
+            assert "RESUME_DIR" not in src
             continue
         src = _src(_NB_DIR / name)
         assert "RESUME_DIR = None" in src, name
@@ -449,6 +451,8 @@ def test_notebooks_skip_inline_pip_and_keep_outputs_public():
         src = _src(path)
         assert "run_line_magic" not in src, path.name
         assert "prepare_demo" in src, path.name
+        assert "sys.path.insert" not in src, path.name
+        assert "pyproject.toml" not in src, path.name
         nb = _load(path)
         for cell in nb["cells"]:
             for out in cell.get("outputs") or []:
@@ -472,34 +476,35 @@ def test_perich_multi_has_no_stale_training_dump():
     assert n_chars < 2000
 
 
-def test_lm_notebook_keeps_optional_rescore_and_json_fallback():
-    path = _NB_DIR / "demo_nlp21_lm.ipynb"
-    src = _src(path)
-    assert "ACORN_NB_RUN_NGRAM" in src
-    assert "rescore_export" in src
-    assert "demo_nlp21_lm.json" in src
-    assert "demo_nlp21_lm.png" in src
-    assert "plot_grouped_bars" in src
-    assert "png.is_file()" not in src
-    assert "DRYAD_CLIENT_ID" in src
-    nb = _load(path)
-    code = "\n\n".join(
-        _strip_magics("".join(cell.get("source", [])))
+def test_nlp21_notebooks_have_no_run_gates():
+    train = _src(_NB_DIR / "demo_nlp21.ipynb")
+    lm = _src(_NB_DIR / "demo_nlp21_lm.ipynb")
+    for src in (train, lm):
+        assert "RUN_NGRAM" not in src
+        assert "RUN_DIR" not in src
+        assert "ACORN_NB_" not in src
+        assert "os.environ.get" not in src
+        assert "IPython.display" not in src
+        assert "png.is_file()" not in src
+        assert "DRYAD_CLIENT_ID" in src
+    assert "plot_grouped_bars" in train
+    assert "save_run" in train
+    assert "plot_nlp21_lm_scores" not in train
+    assert "rescore_export" not in train
+    assert "plot_nlp21_lm_scores" in lm
+    assert "rescore_export" in lm
+    assert "demo_nlp21_lm.json" in lm
+    assert "demo_nlp21_lm.png" not in lm
+    nb = _load(_NB_DIR / "demo_nlp21_lm.ipynb")
+    json_plot = [
+        cell
         for cell in nb["cells"]
         if cell.get("cell_type") == "code"
-    )
-    tree = ast.parse(code)
-    calls = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and (
-            (isinstance(node.func, ast.Name) and node.func.id == "rescore_export")
-            or (isinstance(node.func, ast.Attribute) and node.func.attr == "rescore_export")
-        )
+        and "plot_nlp21_lm_scores" in "".join(cell.get("source", []))
     ]
-    assert calls
-    assert "if RUN_NGRAM:" in src
+    assert json_plot
+    mime = [key for out in json_plot[0].get("outputs") or [] for key in (out.get("data") or {})]
+    assert "image/png" in mime
 
 
 def test_nb_lib_importable_without_gpu_or_data():
@@ -873,6 +878,65 @@ def test_plot_grouped_bars_publishes_image_png_mime():
         "",
     )
     assert png
+
+
+def test_plot_nlp21_lm_scores_from_json_and_live_report(monkeypatch):
+    pytest.importorskip("matplotlib")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from examples.notebooks.nb_lib import plot_nlp21_lm_scores, plot_nlp21_rescore_report
+
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+
+    data = {
+        "caption": "precomputed",
+        "acorn": {
+            "wer": 0.16,
+            "cer": 0.07,
+            "wer_by_sentence": [0.1, 0.2, 0.15],
+            "cer_by_sentence": [0.05, 0.08, 0.06],
+        },
+        "cebra": {
+            "wer": 0.69,
+            "cer": 0.31,
+            "wer_by_sentence": [0.6, 0.7, 0.65],
+            "cer_by_sentence": [0.3, 0.35, 0.32],
+        },
+    }
+    assert plot_nlp21_lm_scores(data) is None
+    assert len(shown[-1].axes) == 2
+    assert len(shown[-1].axes[0].lines) == 2
+
+    assert (
+        plot_nlp21_rescore_report(
+            {
+                "lm_wer": 0.2,
+                "lm_char_cer": 0.1,
+                "lm_wer_by_sentence": [0.1, 0.3],
+                "lm_cer_by_sentence": [0.05, 0.15],
+            }
+        )
+        is None
+    )
+    assert len(shown[-1].axes[0].lines) == 1
+
+
+def test_rescore_sequence_result_requires_export():
+    from types import SimpleNamespace
+
+    from examples.notebooks.nb_lib import rescore_sequence_result
+
+    with pytest.raises(ValueError, match="sequence export"):
+        rescore_sequence_result(SimpleNamespace(plots={}))
 
 
 def test_show_figure_falls_back_to_plt_show_without_ipython(monkeypatch):
