@@ -26,4 +26,7 @@ comparison needs the eval that notebook writes (or a live `TrainResult`);
 otherwise the plots show clean holdout only. Set `SAVE_DIR` when you want a
 new run on disk.
 
+Published Hub packs: [Pretrained weights](pretrained.md)
+(`load_pretrained("nlp21-acorn")`).
+
 Next: [Evaluate a run](evaluation.md)

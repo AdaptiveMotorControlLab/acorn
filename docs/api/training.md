@@ -4,13 +4,16 @@ Public training entry points. `train_model` lives in
 `acorn.runners.dispatch` and is re-exported as `acorn.train_model`.
 
 ```python
-from acorn import AdvConfig, SequenceTrainConfig, TrainConfig, TrainResult, set_seed, train_model
+from acorn import AdvConfig, SequenceTrainConfig, TrainConfig, TrainResult, load_pretrained, set_seed, train_model
 ```
 
 **`train_model(config)`** — Dispatch on config class. `TrainConfig` (and
 `dict`) run time-bin encoder-then-decoder. `SequenceTrainConfig` runs joint
 CTC + InfoNCE. Returns `TrainResult`. Core training does not write a run
 directory.
+
+**`load_pretrained(name)`** — Rebuild a Hub subfolder or local pack from
+`config.json` `recipe`. Packs: [Pretrained weights](../guides/pretrained.md).
 
 **`TrainConfig`** — Time-bin hyperparameters. Required: `dataset_keys`.
 Default recipe `offset36_gru`.

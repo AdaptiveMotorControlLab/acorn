@@ -13,6 +13,9 @@ def test_public_exports():
     assert hasattr(acorn, "TrainResult")
     assert hasattr(acorn, "AdvConfig")
     assert hasattr(acorn, "train_model")
+    assert hasattr(acorn, "load_pretrained")
+    assert "load_pretrained" in acorn.__all__
+    assert "list_pretrained" not in acorn.__all__
     assert hasattr(acorn, "SequenceTrainConfig")
     assert hasattr(acorn, "DEFAULT_SEQUENCE_RECIPE")
     assert acorn.DEFAULT_SEQUENCE_RECIPE == "offset36_ctc"

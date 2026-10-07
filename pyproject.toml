@@ -51,6 +51,8 @@ dependencies = [
     "pynwb",
     "dandi",
     "matplotlib>=3.11.2",
+    "huggingface-hub",
+    "safetensors",
 ]
 
 [project.optional-dependencies]
@@ -149,6 +151,10 @@ module = [
     "torch.*",
     "tqdm",
     "tqdm.*",
+    "huggingface_hub",
+    "huggingface_hub.*",
+    "safetensors",
+    "safetensors.*",
 ]
 ignore_missing_imports = true
 follow_imports = "skip"

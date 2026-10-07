@@ -44,6 +44,7 @@ from acorn.models.registry import (
     register_recipe,
     register_sequence_recipe,
 )
+from acorn.pretrained import load_pretrained
 from acorn.runners.dispatch import train_model
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
 from acorn.train.result import TrainResult
@@ -73,6 +74,7 @@ __all__ = [
     "get_sequence_recipe",
     "list_datasets",
     "list_recipes",
+    "load_pretrained",
     "register_recipe",
     "register_sequence_recipe",
     "set_seed",

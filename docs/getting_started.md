@@ -76,6 +76,18 @@ result = train_model(seq)
 Non-interactive Dryad: `assume_yes=True` plus API env vars. See
 [Datasets](data.md).
 
+## Pretrained weights
+
+Skip training when a Hub pack already exists.
+Published names:
+[Pretrained weights](guides/pretrained.md).
+
+```python
+from acorn import load_pretrained
+
+result = load_pretrained("nlp21-acorn")
+```
+
 ## Language-model rescoring (optional)
 
 `train_model` returns greedy CER on `TrainResult.metrics` and logits in RAM.
