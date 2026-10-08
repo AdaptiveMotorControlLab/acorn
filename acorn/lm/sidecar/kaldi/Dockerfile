@@ -30,7 +30,13 @@ RUN python3.9 -m pip install --no-cache-dir numpy==1.25.0 \
     && python3.9 -m pip install --no-cache-dir torch==1.13.1+cpu \
         -f https://download.pytorch.org/whl/torch_stable.html \
     && python3.9 setup.py install \
+    && mkdir -p /opt/lm_decoder/lib \
+    && cp -a fc_base/libtorch-src/lib/. /opt/lm_decoder/lib/ \
+    && cp -a fc_base/openfst-subbuild/openfst-populate-prefix/lib/. /opt/lm_decoder/lib/ \
     && rm -rf /tmp/corp
+
+ENV PYTHONPATH=/usr/lib/python3.9/site-packages
+ENV LD_LIBRARY_PATH=/opt/lm_decoder/lib
 
 COPY decode_worker.py /opt/acorn_lm/decode_worker.py
 WORKDIR /job

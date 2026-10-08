@@ -31,6 +31,8 @@ def test_packaged_dockerfiles_present():
     assert "archives.boost.io" in kaldi_text
     assert "boostorg.jfrog.io" in kaldi_text
     assert "torch==1.13.1+cpu" in kaldi_text
+    assert "PYTHONPATH=/usr/lib/python3.9/site-packages" in kaldi_text
+    assert "LD_LIBRARY_PATH=/opt/lm_decoder/lib" in kaldi_text
     assert "8d87b947" in kaldi_text
     assert "runtime/server/x86" in kaldi_text
     assert "runtime/core" in kaldi_text

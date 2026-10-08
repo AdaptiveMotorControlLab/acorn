@@ -121,7 +121,15 @@ def test_nlp21_lm_notebook_loads_pretrained_and_rescores():
         and "plot_nlp21_rescore_reports" in "".join(cell.get("source", []))
     ]
     assert plot_cells
-    assert not plot_cells[0].get("outputs")
+    mime = [key for out in plot_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
+    assert "image/png" in mime
+    text = "".join(
+        "".join(out.get("text") or [])
+        if isinstance(out.get("text"), list)
+        else (out.get("text") or "")
+        for out in plot_cells[0].get("outputs") or []
+    )
+    assert "WER/CER:" in text
 
 
 def test_notebooks_are_nbformat4_ruff_source_lines():

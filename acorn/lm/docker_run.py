@@ -62,7 +62,12 @@ def _run_docker(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
                 "Cannot query Docker (`docker info` failed). "
                 "If the daemon is not running, start Docker and retry."
             ) from exc
-        raise LmPrerequisiteError(f"`docker {sub}` failed (exit {exc.returncode}).") from exc
+        blob = exc.stderr or exc.stdout or exc.output or b""
+        if isinstance(blob, bytes):
+            blob = blob.decode("utf-8", "replace")
+        tail = blob.strip()[-2000:]
+        extra = f" {tail}" if tail else ""
+        raise LmPrerequisiteError(f"`docker {sub}` failed (exit {exc.returncode}).{extra}") from exc
 
 
 def _docker_info_text(fmt: str) -> str:
