@@ -265,6 +265,7 @@ def test_sequence_train_config_defaults():
     assert cfg.output_dir is None
     assert cfg.recipe == "offset36_ctc"
     assert cfg.enc_lr == 0.02
+    assert cfg.lr_end == 0.002
     assert cfg.n_batch == 20000
     assert cfg.batch_size == 16
     assert cfg.kernel == 32
@@ -299,7 +300,29 @@ def test_sequence_optimizer_is_adam():
         ceb_out=8,
         cont_batch=8,
     )
-    opt = CtcTrainer(model, {}, torch.device("cpu"), cfg).build_optimizer()
+    trainer = CtcTrainer(model, {}, torch.device("cpu"), cfg)
+    opt = trainer.build_optimizer()
     assert type(opt) is torch.optim.Adam
     assert cfg.enc_lr == 0.02
     assert opt.param_groups[0]["lr"] == 0.02
+    sched = trainer.build_scheduler(opt, n_batches=3000)
+    assert sched.end_factor == pytest.approx(0.002 / 0.02)
+    flat = SequenceTrainConfig(
+        dataset_keys=["nlp21"],
+        n_batch=1,
+        kernel=4,
+        stride=2,
+        hidden=8,
+        layers=1,
+        dropout=0.0,
+        ceb_hidden=16,
+        ceb_out=8,
+        cont_batch=8,
+        lr_end=0.02,
+    )
+    flat_opt = CtcTrainer(model, {}, torch.device("cpu"), flat).build_optimizer()
+    flat_sched = CtcTrainer(model, {}, torch.device("cpu"), flat).build_scheduler(
+        flat_opt, n_batches=3000
+    )
+    assert flat.lr_end == 0.02
+    assert flat_sched.end_factor == pytest.approx(1.0)

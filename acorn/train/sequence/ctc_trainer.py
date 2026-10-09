@@ -18,7 +18,6 @@ from acorn.utils.amp import amp_ctx
 if TYPE_CHECKING:
     from acorn.train.sequence.config import SequenceTrainConfig
 
-LR_END = 0.002
 WEIGHT_DECAY = 1e-5
 ADAM_EPS = 0.1
 GRAD_CLIP_NORM = 5.0
@@ -66,7 +65,7 @@ class CtcTrainer:
         return torch.optim.lr_scheduler.LinearLR(
             optimizer,
             start_factor=1.0,
-            end_factor=LR_END / enc_lr,
+            end_factor=self.config.lr_end / enc_lr,
             total_iters=max(n_batches, 1),
         )
 
@@ -129,12 +128,24 @@ class CtcTrainer:
             alpha=adv.alpha,
         )
 
-    def _log_step(self, history: list[dict], step: int, losses: dict, cers: dict | None) -> None:
+    def _log_step(
+        self,
+        history: list[dict],
+        step: int,
+        losses: dict,
+        cers: dict | None,
+        ctc: dict | None = None,
+        infonce: dict | None = None,
+    ) -> None:
         record = {
             "phase": "ctc_step",
             "step": step,
             "losses": {k: float(v) for k, v in losses.items()},
         }
+        if ctc is not None:
+            record["ctc"] = {k: float(v) for k, v in ctc.items()}
+        if infonce is not None:
+            record["infonce"] = {k: float(v) for k, v in infonce.items()}
         if cers is not None:
             record["cer"] = {k: float(v) for k, v in cers.items()}
         history.append(record)
@@ -164,6 +175,8 @@ class CtcTrainer:
             loaders.append(_cycle(loader))
 
         last_losses = {k: 0.0 for k in session_keys}
+        last_ctc = {k: 0.0 for k in session_keys}
+        last_infonce = {k: 0.0 for k in session_keys}
         last_cers: dict[str, float] | None = None
         best_cer = float("inf")
         best_state = None
@@ -176,10 +189,12 @@ class CtcTrainer:
                 y = y.to(device)
                 x_len = x_len.to(device)
                 y_len = y_len.to(device)
-                loss, _ctc, _nce, triples = self._clean_step(
+                loss, ctc_loss, nce_loss, triples = self._clean_step(
                     x, y, x_len, y_len, key, optimizer, ctc_criterion, infonce_criterion
                 )
                 last_losses[key] = float(loss.item())
+                last_ctc[key] = float(ctc_loss.item())
+                last_infonce[key] = float(nce_loss.item())
                 self._adversarial_step(
                     x, y, x_len, y_len, key, optimizer, ctc_criterion, infonce_criterion, triples
                 )
@@ -215,7 +230,14 @@ class CtcTrainer:
                     )
                 model.train()
 
-            self._log_step(history, step, last_losses, last_cers if do_eval else None)
+            self._log_step(
+                history,
+                step,
+                last_losses,
+                last_cers if do_eval else None,
+                ctc=last_ctc,
+                infonce=last_infonce,
+            )
 
         if best_state is not None:
             model.load_state_dict(best_state)

@@ -30,7 +30,7 @@ jobs:
       - name: Pre-commit
         run: uv run --no-sync pre-commit run --all-files --show-diff-on-failure
       - name: Pytest
-        run: uv run --no-sync pytest -q
+        run: uv run --no-sync pytest -q -n auto
 
   docs:
     runs-on: ubuntu-latest

@@ -36,6 +36,10 @@ class SequenceTrainConfig(BaseModel):
         description="Device policy: auto, cpu, or cuda.",
     )
     enc_lr: float = Field(default=0.02, description="Joint CTC+InfoNCE Adam learning rate.")
+    lr_end: float = Field(
+        default=0.002,
+        description="LinearLR end learning rate over n_batch steps.",
+    )
     n_batch: int = Field(default=20000, description="Training steps (paper default 20000).")
     batch_size: int = Field(default=16, description="Trial minibatch size.")
     kernel: int = Field(default=32, description="Unfolder kernel width.")

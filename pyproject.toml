@@ -58,6 +58,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
+    "pytest-xdist>=3.8.0",
     "ruff==0.16.9",
     "pre-commit>=3.0",
     "mypy>=1.8,<3",
@@ -93,7 +94,7 @@ acorn = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q -p no:dandi"
+addopts = "-q -p no:dandi -n auto"
 markers = [
     "gpu: tests that require a CUDA GPU",
     "lab: real docker image builds (set ACORN_LAB=1)",

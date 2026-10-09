@@ -233,15 +233,31 @@ def test_frozen_hypers_perich_single():
 
 def test_frozen_hypers_perich_multi():
     src = _src(_NB_DIR / "demo_perich_multi.ipynb")
-    assert "PERICH_KEYS" in src
+    assert "PERICH_KEYS" not in src
+    assert "SESSION_KEYS" in src
+    assert "perich_c_co_1" in src
+    assert "perich_j_co_1" in src
+    assert "perich_t_co_1" in src
+    assert "perich_m_co_1" in src
+    assert "perich_c_rt_1" not in src
+    assert "perich_m_rt_1" not in src
     assert "PERICH_TRAIN_KW" in src
     assert "n_batch=10000" in src
     assert "n_batch=40000" not in src
-    assert "noise_std = 0.5" in src
-    assert "attack_eps = 0.2" in src
+    assert "noise_std = 0.75" in src
+    assert "attack_eps = 0.5" in src
+    assert "attack_eps = 0.25" not in src
+    assert "attack_eps = 0.1" not in src
+    assert "plot_session_condition_bars" in src
+    assert "plot_condition_bars" not in src
+    assert "mean_condition_scores" not in src
+    assert "Mean holdout" not in src
+    assert "mean_eval_by_perich_task" not in src
     md = _markdown(_NB_DIR / "demo_perich_multi.ipynb")
     assert "adversarial contrastive training" in md.lower()
     assert "cluster" not in md.lower()
+    assert "attack_eps=0.5" in md
+    assert "noise_std=0.75" in md
 
 
 def test_frozen_hypers_hippo_single():
@@ -280,7 +296,7 @@ def test_frozen_hypers_sequence_multi():
     assert "batch_size=16" in src
     assert "assume_yes=True" in src
     assert "SEQUENCE_KEYS" in src
-    assert "COMPARE_BASELINE" in src
+    assert "COMPARE_BASELINE" not in src
     assert "enabled=True" in src
     assert "enabled=False" in src
     assert "RESUME_DIR = None" in src
@@ -290,11 +306,29 @@ def test_frozen_hypers_sequence_multi():
     assert "R²" in first
     assert "character error" in first.lower() or "CER" in first
     md = _markdown(_NB_DIR / name)
-    assert "without adversarial training" in md.lower()
+    assert "without adversarial training" in src
     assert "CEBRA" not in md
     assert '["nlp21", "nlp10"]' not in src
     assert "DRYAD_CLIENT_ID" in src
     assert "docs/data.md" in src
+    nb = _load(_NB_DIR / name)
+    plot_cells = [
+        cell
+        for cell in nb["cells"]
+        if cell.get("cell_type") == "code"
+        and "plot_grouped_bars(" in "".join(cell.get("source", []))
+    ]
+    assert plot_cells
+    mime = [key for out in plot_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
+    assert "image/png" in mime
+    plot_text = "".join(
+        "".join(out.get("text") or [])
+        if isinstance(out.get("text"), list)
+        else (out.get("text") or "")
+        for out in plot_cells[0].get("outputs") or []
+    )
+    assert "cer_mean 0.24923812146058966" in plot_text
+    assert "cer_mean without adversarial training 0.3926111984410526" in plot_text
 
 
 def test_macaque_encoder_settings():
@@ -487,7 +521,9 @@ def test_nlp21_notebooks_have_no_run_gates():
         assert "IPython.display" not in src
         assert "png.is_file()" not in src
         assert "DRYAD_CLIENT_ID" in src
-    assert "plot_grouped_bars" in train
+    assert "plot_nlp21_greedy_reports" in train
+    assert "show_nlp21_example_tables" in train
+    assert "plot_grouped_bars" not in train
     assert "save_run" not in train
     assert "plot_nlp21_lm_scores" not in train
     assert "rescore_export" not in train
@@ -939,6 +975,125 @@ def test_plot_nlp21_rescore_reports(monkeypatch):
         is None
     )
     assert len(shown[-1].axes[0].lines) == 1
+
+
+def test_prediction_html_matches_draft_alignment():
+    from examples.notebooks.nb_lib import prediction_html
+
+    html = prediction_html(
+        "each is still glorified as a national hero.",
+        "each is still glorified as a antional hero.",
+    )
+    assert html.startswith("E|A|C|H|-|I|S|-|S|T|I|L|L|-|G|L|O|R|I|F|I<br>")
+    assert ">A</span>" in html
+    assert ">*</span>" in html
+    assert html.endswith("|H|E|R<br>O|.")
+    extra = prediction_html("ab", "a b")
+    assert ">-</span>" in extra
+    missed = prediction_html("a b", "ab")
+    assert ">-</span>" in missed
+
+
+def test_plot_nlp21_greedy_reports(monkeypatch, capsys):
+    pytest.importorskip("matplotlib")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from examples.notebooks.nb_lib import plot_nlp21_greedy_reports
+
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+    reports = {
+        "ACORN": {
+            "wer": 0.1,
+            "cer": 0.05,
+            "wer_by_sentence": [0.0, 0.2],
+            "cer_by_sentence": [0.0, 0.1],
+        },
+        "without adversarial training": {
+            "wer": 0.3,
+            "cer": 0.2,
+            "wer_by_sentence": [0.2, 0.4],
+            "cer_by_sentence": [0.1, 0.3],
+        },
+    }
+    assert plot_nlp21_greedy_reports(reports) is None
+    assert len(shown[-1].axes) == 1
+    assert shown[-1].axes[0].get_title() == "CER"
+    assert len(shown[-1].axes[0].lines) == 2
+    printed = capsys.readouterr().out
+    assert "ACORN CER:" in printed
+    assert "WER" not in printed
+
+
+def test_show_nlp21_example_tables(monkeypatch):
+    from types import SimpleNamespace
+
+    from examples.notebooks.nb_lib import show_nlp21_example_tables
+
+    htmls: list[str] = []
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_html", htmls.append)
+    monkeypatch.setattr(
+        "examples.notebooks.nb_lib.greedy_sentence_report",
+        lambda result, session_key="nlp21": {
+            "decoded": ["ok", "ax", "bad", "worse"],
+            "transcripts": ["ok", "ab", "cab", "word"],
+            "cer_by_sentence": [0.0, 0.5, 0.33, 0.8],
+            "wer_by_sentence": [0.0, 1.0, 1.0, 1.0],
+            "wer": 0.75,
+            "cer": 0.4,
+            "task_key": "nlp",
+        },
+    )
+    assert show_nlp21_example_tables(SimpleNamespace(), n=1, n_seen=2) is None
+    html = htmls[-1]
+    assert html.count("<h3>Seen</h3>") == 1
+    assert html.count("<h3>Unseen</h3>") == 1
+    assert "0.000" in html
+    assert ">ok</td>" in html
+    assert "0.330" in html
+    assert "text-align:left" in html
+    assert "width:52%" in html
+    assert "width:42%" in html
+    assert "|" in html.split("Prediction")[-1]
+
+
+def test_greedy_sentence_report_from_export():
+    torch = pytest.importorskip("torch")
+    from types import SimpleNamespace
+
+    from examples.notebooks.nb_lib import greedy_sentence_report
+
+    vocab = ["<BLANK>", ">", "a", "t"]
+    logits = torch.zeros(2, 4)
+    logits[0, 2] = 5.0
+    logits[1, 3] = 5.0
+    result = SimpleNamespace(
+        plots={
+            "export": {
+                "sessions": {
+                    "nlp21": {
+                        "vocab": vocab,
+                        "blank_index": 0,
+                        "task_key": "nlp",
+                        "logits": [logits],
+                        "transcripts": ["at"],
+                    }
+                }
+            }
+        }
+    )
+    report = greedy_sentence_report(result)
+    assert report["decoded"] == ["at"]
+    assert report["cer_by_sentence"] == [0.0]
+    assert report["cer"] == 0.0
 
 
 def test_rescore_sequence_result_requires_export():

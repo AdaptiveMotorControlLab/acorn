@@ -303,6 +303,16 @@ def _show_figure(fig) -> None:
     plt.close(fig)
 
 
+def _show_html(html: str) -> None:
+    try:
+        from IPython.display import HTML
+        from IPython.display import display as ipython_display
+    except ImportError:
+        print(html)
+        return
+    ipython_display(HTML(html))
+
+
 def _finite(value: Any) -> bool:
     try:
         number = float(value)
@@ -318,6 +328,88 @@ def _bar_height(value: float, *, bar_bottom: float, clamp_min: float | None) -> 
     if clamp_min is not None:
         value = max(value, clamp_min)
     return value - bar_bottom
+
+
+def _loss_clamp_bounds(
+    series: list[list[float]], *, warmup: float = 0.05
+) -> tuple[float, float] | None:
+    """Y-limits from the post-warmup tail so the first-step spike does not dominate."""
+    vals: list[float] = []
+    for raw in series:
+        if not raw:
+            continue
+        start = min(max(int(len(raw) * warmup), 1), max(len(raw) - 1, 0))
+        vals.extend(raw[start:])
+    if not vals:
+        return None
+    lo = float(min(vals))
+    hi = float(max(vals))
+    pad = 0.08 * (hi - lo) if hi > lo else max(abs(hi) * 0.08, 0.05)
+    return max(0.0, lo - pad), hi + pad
+
+
+def plot_sequence_train_losses(
+    histories: dict[str, list[dict[str, Any]]],
+    *,
+    title: str = "Training loss",
+    session_key: str | None = None,
+    window: int = 51,
+):
+    """Smoothed CTC and InfoNCE curves from ``TrainResult.history`` (after training)."""
+    plt = _pyplot()
+    fig, axes = plt.subplots(1, 2, figsize=(8.0, 4.0), sharex=True)
+    drawn: list[tuple[object, str, list[int], list[float]]] = []
+    ctc_series: list[list[float]] = []
+    nce_series: list[list[float]] = []
+    for name, rows in histories.items():
+        steps: list[int] = []
+        ctc: list[float] = []
+        infonce: list[float] = []
+        for row in rows or []:
+            if row.get("phase") != "ctc_step":
+                continue
+            ctc_map = row.get("ctc") or {}
+            nce_map = row.get("infonce") or {}
+            if session_key is not None:
+                if session_key not in ctc_map or session_key not in nce_map:
+                    continue
+                ctc_val = ctc_map[session_key]
+                nce_val = nce_map[session_key]
+            else:
+                if not ctc_map or not nce_map:
+                    continue
+                ctc_val = sum(float(v) for v in ctc_map.values()) / len(ctc_map)
+                nce_val = sum(float(v) for v in nce_map.values()) / len(nce_map)
+            steps.append(int(row["step"]))
+            ctc.append(float(ctc_val))
+            infonce.append(float(nce_val))
+        ctc_s = _smooth_sentence_errors(ctc, window=window)
+        nce_s = _smooth_sentence_errors(infonce, window=window)
+        ctc_series.append(ctc_s)
+        nce_series.append(nce_s)
+        drawn.append((axes[0], name, steps, ctc_s))
+        drawn.append((axes[1], name, steps, nce_s))
+    bounds = {axes[0]: _loss_clamp_bounds(ctc_series), axes[1]: _loss_clamp_bounds(nce_series)}
+    for ax, name, steps, ys in drawn:
+        lo_hi = bounds.get(ax)
+        if lo_hi is not None:
+            lo, hi = lo_hi
+            ys = np.clip(np.asarray(ys, dtype=float), lo, hi).tolist()
+        ax.plot(steps, ys, label=name)
+    for ax in (axes[0], axes[1]):
+        lo_hi = bounds.get(ax)
+        if lo_hi is not None:
+            ax.set_ylim(*lo_hi)
+    axes[0].set_title("CTC")
+    axes[1].set_title("InfoNCE")
+    axes[0].set_xlabel("step")
+    axes[1].set_xlabel("step")
+    axes[0].set_ylabel("loss")
+    axes[0].legend()
+    axes[1].legend()
+    fig.suptitle(title)
+    fig.tight_layout()
+    _show_figure(fig)
 
 
 def plot_grouped_bars(
@@ -394,7 +486,9 @@ def plot_error_over_sentences(
     """Side-by-side error curves vs sentence index."""
     plt = _pyplot()
     names = list(series)
-    fig, axes = plt.subplots(1, len(metrics), figsize=(14, 5), squeeze=False)
+    fig, axes = plt.subplots(
+        1, len(metrics), figsize=(max(6.0, 7.0 * len(metrics)), 5), squeeze=False
+    )
     for ax, metric in zip(axes[0], metrics, strict=True):
         key = metric.lower()
         for name in names:
@@ -427,6 +521,223 @@ def plot_nlp21_rescore_reports(reports: dict[str, dict[str, Any]]):
 def plot_nlp21_rescore_report(report: dict[str, Any], *, label: str = "this run"):
     """Draw WER/CER curves from a live ``rescore_sequence_result`` dict."""
     plot_nlp21_rescore_reports({label: report})
+
+
+_PRED_WRAP = 21
+_PRED_MISMATCH = "#d62728"
+_NLP21_N_SEEN_FALLBACK = 109
+
+
+def _export_bundle(result: Any, session_key: str = "nlp21") -> dict[str, Any]:
+    export = (getattr(result, "plots", None) or {}).get("export") or {}
+    sessions = export.get("sessions") or {}
+    bundle = sessions.get(session_key)
+    if not bundle:
+        raise ValueError(f"TrainResult has no {session_key} export")
+    return bundle
+
+
+def _ids_to_text(ids: list[int], vocab: list[str]) -> str:
+    parts: list[str] = []
+    for idx in ids:
+        if 0 <= idx < len(vocab) and vocab[idx] != "<BLANK>":
+            parts.append(vocab[idx])
+    return "".join(parts)
+
+
+def _pretty_nlp(text: str) -> str:
+    from acorn.lm.normalize import normalize_nlp
+
+    return normalize_nlp(text).lower()
+
+
+def _nlp21_n_seen() -> int:
+    from acorn.data.sequence.loaders.nlp21 import (
+        _SEED,
+        _find_dir,
+        _nlp21_sentences_with_borders,
+    )
+    from acorn.utils.constants import DATA_DIR
+
+    try:
+        seed, _ = _nlp21_sentences_with_borders(
+            _find_dir(DATA_DIR / "nlp21", _SEED), train=False, valid=True
+        )
+    except (OSError, ValueError, FileNotFoundError):
+        return _NLP21_N_SEEN_FALLBACK
+    return len(seed) if seed else _NLP21_N_SEEN_FALLBACK
+
+
+def greedy_sentence_report(result: Any, *, session_key: str = "nlp21") -> dict[str, Any]:
+    """Greedy CTC per-sentence WER/CER from a sequence ``TrainResult`` export."""
+    import torch
+
+    from acorn.eval.sequence import greedy_decode
+    from acorn.lm.scoring import score_lm_metrics, sentence_error_rates
+
+    bundle = _export_bundle(result, session_key)
+    vocab = [str(tok) for tok in bundle["vocab"]]
+    blank = int(bundle["blank_index"])
+    transcripts = [str(text) for text in bundle["transcripts"] or ()]
+    hyps: list[str] = []
+    for logit in bundle["logits"]:
+        tensor = torch.as_tensor(logit).unsqueeze(0)
+        length = torch.tensor([tensor.shape[1]], dtype=torch.long)
+        decoded = greedy_decode(tensor, length, blank=blank)[0]
+        hyps.append(_ids_to_text(decoded, vocab))
+    if len(hyps) != len(transcripts):
+        raise ValueError(f"{session_key}: n_hyp={len(hyps)} != n_transcripts={len(transcripts)}")
+    task_key = str(bundle.get("task_key") or "nlp")
+    wer_list, cer_list = sentence_error_rates(hyps, transcripts, task_key)
+    wer, cer = score_lm_metrics(hyps, transcripts, task_key)
+    return {
+        "decoded": hyps,
+        "transcripts": transcripts,
+        "wer_by_sentence": wer_list,
+        "cer_by_sentence": cer_list,
+        "wer": wer,
+        "cer": cer,
+        "task_key": task_key,
+    }
+
+
+def plot_nlp21_greedy_reports(reports: dict[str, dict[str, Any]]):
+    """Draw greedy CER vs sentence index (WER lives in the LM notebook)."""
+    series: dict[str, dict[str, list[float]]] = {}
+    for name, report in reports.items():
+        cer_list = report.get("cer_by_sentence") or [float(report["cer"])]
+        series[name] = {
+            "cer": _smooth_sentence_errors([float(v) for v in cer_list]),
+        }
+    plot_error_over_sentences(series, metrics=("CER",))
+    for name, report in reports.items():
+        print(f"{name} CER:", report.get("cer"))
+
+
+def _align_hyp_tokens(ref: str, hyp: str) -> list[tuple[str, str]]:
+    """LCS tokens: match, extra hyp char, or missed ref char."""
+    n, m = len(ref), len(hyp)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        dp[i][0] = i
+    for j in range(1, m + 1):
+        dp[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if ref[i - 1] == hyp[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1)
+    out: list[tuple[str, str]] = []
+    i, j = n, m
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and ref[i - 1] == hyp[j - 1] and dp[i][j] == dp[i - 1][j - 1]:
+            out.append((hyp[j - 1], "match"))
+            i -= 1
+            j -= 1
+        elif i > 0 and (j == 0 or dp[i][j] == dp[i - 1][j] + 1):
+            out.append((ref[i - 1], "delete"))
+            i -= 1
+        else:
+            out.append((hyp[j - 1], "insert"))
+            j -= 1
+    out.reverse()
+    return out
+
+
+def prediction_html(ref: str, hyp: str, *, width: int = _PRED_WRAP) -> str:
+    """Uppercase greedy prediction; spaces as ``-`` so mismatches can go red."""
+    tokens = _align_hyp_tokens(_pretty_nlp(ref), _pretty_nlp(hyp))
+    if not tokens:
+        return ""
+    shown_cells = []
+    for ch, kind in tokens:
+        if ch == " ":
+            shown = "-"
+        elif kind == "delete":
+            shown = "*"
+        else:
+            shown = ch.upper()
+        if kind == "match":
+            shown_cells.append(shown)
+        else:
+            shown_cells.append(f'<span style="color:{_PRED_MISMATCH}">{shown}</span>')
+    lines: list[str] = []
+    i = 0
+    while i < len(shown_cells):
+        take = width
+        if i + width < len(shown_cells) and len(shown_cells) - (i + width) == 1:
+            take = width + 1
+        lines.append("|".join(shown_cells[i : i + take]))
+        i += take
+    return "<br>".join(lines)
+
+
+def _escape(text: str) -> str:
+    return (
+        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    )
+
+
+def _examples_table_html(title: str, rows: list[dict[str, Any]]) -> str:
+    cer = 'style="text-align:left;vertical-align:top;width:4.5em"'
+    gt = 'style="text-align:left;vertical-align:top;width:42%"'
+    pred = (
+        'style="text-align:left;vertical-align:top;width:52%;'
+        'font-family:monospace;line-height:1.45"'
+    )
+    parts = [
+        f"<h3>{_escape(title)}</h3>",
+        '<table style="text-align:left;vertical-align:top;width:100%;table-layout:fixed">',
+        "<thead>"
+        f"<tr><th {cer}>CER</th><th {gt}>Ground Truth</th>"
+        f"<th {pred}>Prediction</th></tr></thead>",
+        "<tbody>",
+    ]
+    for row in rows:
+        parts.append(
+            "<tr>"
+            f"<td {cer}>{float(row['cer']):.3f}</td>"
+            f"<td {gt}>{_escape(str(row['gt']))}</td>"
+            f"<td {pred}>{row['pred_html']}</td>"
+            "</tr>"
+        )
+    parts.append("</tbody></table>")
+    return "".join(parts)
+
+
+def show_nlp21_example_tables(
+    result: Any,
+    *,
+    n: int = 20,
+    n_seen: int | None = None,
+    session_key: str = "nlp21",
+):
+    """Lowest-CER greedy sentences on the seen holdout, then the unseen days."""
+    report = greedy_sentence_report(result, session_key=session_key)
+    cers = [float(v) for v in report["cer_by_sentence"]]
+    refs = report["transcripts"]
+    hyps = report["decoded"]
+    split = n_seen if n_seen is not None else min(_nlp21_n_seen(), len(cers))
+    split = max(0, min(int(split), len(cers)))
+
+    def rows_for(indices: list[int]) -> list[dict[str, Any]]:
+        picked = sorted(indices, key=lambda i: (cers[i], i))[:n]
+        out: list[dict[str, Any]] = []
+        for i in picked:
+            out.append(
+                {
+                    "cer": cers[i],
+                    "gt": _pretty_nlp(refs[i]),
+                    "pred_html": prediction_html(refs[i], hyps[i]),
+                }
+            )
+        return out
+
+    html = _examples_table_html("Seen", rows_for(list(range(split)))) + _examples_table_html(
+        "Unseen", rows_for(list(range(split, len(cers))))
+    )
+    _show_html(html)
 
 
 def plot_condition_bars(

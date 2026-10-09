@@ -37,7 +37,13 @@ def test_nlp21_notebook_trains_two_fits():
     src = _src(_NB)
     assert src.count("train_model(") == 2
     assert "nlp21" in src
-    assert "20000" in src
+    assert "n_batch=3000" in src
+    assert "20000" not in src
+    assert "hidden=512" in src
+    assert "layers=2" in src
+    assert "bidir=False" in src
+    assert "lr_end=0.02" in src
+    assert "periodic_eval_every=100" in src
     assert "batch_size=16" in src
     assert "AdvConfig(enabled=False)" in src
     assert "n_batch=4" not in src
@@ -60,7 +66,10 @@ def test_nlp21_notebook_trains_two_fits():
     assert _NOTEBOOK_ARGS not in src
     assert "run_line_magic" not in src
     assert "prepare_demo" in src
-    assert "plot_grouped_bars" in src
+    assert "plot_nlp21_greedy_reports" in src
+    assert "show_nlp21_example_tables" in src
+    assert "plot_sequence_train_losses" in src
+    assert "plot_grouped_bars" not in src
     assert "plot_nlp21_lm_scores" not in src
     assert "rescore_sequence_result" not in src
     assert "rescore_export" not in src
@@ -74,11 +83,38 @@ def test_nlp21_notebook_trains_two_fits():
         cell
         for cell in nb["cells"]
         if cell.get("cell_type") == "code"
-        and "plot_grouped_bars" in "".join(cell.get("source", []))
+        and "plot_nlp21_greedy_reports" in "".join(cell.get("source", []))
     ]
     assert plot_cells
     mime = [key for out in plot_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
     assert "image/png" in mime
+    plot_text = "".join(
+        "".join(out.get("text") or [])
+        if isinstance(out.get("text"), list)
+        else (out.get("text") or "")
+        for out in plot_cells[0].get("outputs") or []
+    )
+    assert "ACORN CER:" in plot_text
+    assert "WER/CER" not in plot_text
+    example_cells = [
+        cell
+        for cell in nb["cells"]
+        if cell.get("cell_type") == "code"
+        and "show_nlp21_example_tables" in "".join(cell.get("source", []))
+    ]
+    assert example_cells
+    html = [key for out in example_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
+    assert "text/html" in html
+    html_blob = "".join(
+        "".join((out.get("data") or {}).get("text/html") or [])
+        if isinstance((out.get("data") or {}).get("text/html"), list)
+        else ((out.get("data") or {}).get("text/html") or "")
+        for out in example_cells[0].get("outputs") or []
+    )
+    assert "text-align:left" in html_blob
+    assert "|" in html_blob
+    assert "width:52%" in html_blob
+    assert "width:42%" in html_blob
 
 
 def test_nlp21_lm_notebook_loads_pretrained_and_rescores():
