@@ -135,7 +135,8 @@ def test_export_plot_data_returns_payload(tmp_path, monkeypatch):
     assert payload["manifest"]["showcase_len"] == 40
     assert int(payload["day0"]["showcase_trial_idx"]) == EMG_SHOWCASE["jango"]["day0"][0]
     assert int(payload["dayk"]["showcase_trial_idx"]) == EMG_SHOWCASE["jango"]["dayk"][0]
-    assert len(payload["manifest"]["plot_channel_display"]) == 2
+    assert payload["manifest"]["plot_channel_display"] == ["FCR"]
+    assert len(payload["manifest"]["plot_channel_display"]) == 1
 
 
 def test_export_plot_data_pop_single_channel_window(tmp_path, monkeypatch):

@@ -22,8 +22,8 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         panel="A",
         title="Isometric wrist",
         label_names=tuple(JANGO_LABEL_NAMES),
-        plot_channels=("EMG_EDCr", "EMG_FCR"),
-        plot_channel_display=("EDCr", "FCR"),
+        plot_channels=("EMG_FCR",),
+        plot_channel_display=("FCR",),
         dayk_override=19,
     ),
     "mihili_co": DatasetSpec(

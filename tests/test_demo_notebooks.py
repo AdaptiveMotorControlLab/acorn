@@ -18,7 +18,6 @@ _TRAINING = (
     "demo_hippo_single.ipynb",
     "demo_hippo_multi.ipynb",
     "demo_macaque_multi.ipynb",
-    "demo_macaque_multi_baseline.ipynb",
     "demo_macaque_iwj.ipynb",
     "demo_nlp21.ipynb",
     "demo_sequence_multi.ipynb",
@@ -26,7 +25,6 @@ _TRAINING = (
 
 _MACAQUE = (
     "demo_macaque_multi.ipynb",
-    "demo_macaque_multi_baseline.ipynb",
     "demo_macaque_iwj.ipynb",
 )
 
@@ -335,20 +333,14 @@ def test_macaque_encoder_settings():
     budgets = {
         "demo_macaque_iwj.ipynb": 2500,
         "demo_macaque_multi.ipynb": 10000,
-        "demo_macaque_multi_baseline.ipynb": 10000,
     }
     for name, budget in budgets.items():
         source = _code_src(_NB_DIR / name)
         assert f"n_batch={budget}" in source, name
         assert f"n_batch={budget * 2}" not in source, name
         assert "n_batch=30000" not in source, name
-        if "baseline" in name:
-            assert "MACAQUE_TRAIN_KW" not in source, name
-            assert "mlp_decoder=True" in source, name
-            assert "enabled=False" in source, name
-        else:
-            assert "MACAQUE_TRAIN_KW" in source, name
-            assert "enabled=True" in source or "MACAQUE_TRAIN_KW" in source, name
+        assert "MACAQUE_TRAIN_KW" in source, name
+        assert "enabled=True" in source or "MACAQUE_TRAIN_KW" in source, name
         configs = _train_configs(source)
         assert configs, name
         for cfg in configs:
@@ -371,23 +363,20 @@ def test_macaque_encoder_settings():
         else:
             for paper in ("IW-J", "CO-M", "RT-M", "PG-P"):
                 assert paper in md, name
-            if "baseline" in name:
-                assert "CEBRA" not in md
 
 
 def test_macaque_adv_flags_and_baseline_is_not_cebra():
     adv_multi = _src(_NB_DIR / "demo_macaque_multi.ipynb")
     adv_iwj = _src(_NB_DIR / "demo_macaque_iwj.ipynb")
-    base_multi = _src(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
     assert "MACAQUE_TRAIN_KW" in adv_multi
     assert "MACAQUE_TRAIN_KW" in adv_iwj
     assert "COMPARE_BASELINE" in adv_multi
     assert "COMPARE_BASELINE" in adv_iwj
     assert "mlp_decoder=True" in adv_multi
     assert "mlp_decoder=True" in adv_iwj
-    assert "enabled=False" in base_multi
+    assert "enabled=False" in adv_multi
     assert "AdvConfig(enabled=False" in adv_iwj
-    assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_multi_baseline.ipynb")
+    assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_multi.ipynb")
     assert "CEBRA" not in _markdown(_NB_DIR / "demo_macaque_iwj.ipynb")
     assert '"mihili_co"' in adv_multi
     assert '"mihili_rt"' in adv_multi
@@ -406,7 +395,6 @@ def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
         "demo_hippo_single.ipynb",
         "demo_macaque_iwj.ipynb",
         "demo_macaque_multi.ipynb",
-        "demo_macaque_multi_baseline.ipynb",
     )
     for name in names:
         source = _code_src(_NB_DIR / name)
@@ -735,6 +723,56 @@ def test_plot_grouped_bars_bar_bottom_and_clamp(monkeypatch):
     assert attack.get_height() == pytest.approx(-1.0)
 
 
+def test_iwj_emg_ylim_includes_dayk_predicted(monkeypatch):
+    pytest.importorskip("matplotlib")
+    import matplotlib
+    import numpy as np
+
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from examples.notebooks.nb_lib import plot_behavior_traces
+
+    shown = []
+
+    def _capture(fig):
+        shown.append(fig)
+        plt.close(fig)
+
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
+
+    t = np.linspace(0.0, 1.0, 20)
+    day0 = np.column_stack([0.2 + 0.8 * t])
+    dayk_actual = np.column_stack([0.15 + 0.05 * t])
+    dayk_pred = np.column_stack([-0.04 + 0.01 * t])
+    payload = {
+        "manifest": {
+            "plot_type": "emg",
+            "plot_channel_indices": [0],
+            "plot_channel_display": ["FCR"],
+            "showcase_len": 20,
+            "bin_size": 0.05,
+        },
+        "day0": {
+            "actual_trials": [day0],
+            "pred_trials": [day0],
+            "showcase_trial_idx": 0,
+            "showcase_start": 0,
+        },
+        "dayk": {
+            "actual_trials": [dayk_actual],
+            "pred_trials": [dayk_pred],
+            "showcase_trial_idx": 0,
+            "showcase_start": 0,
+        },
+    }
+    assert plot_behavior_traces({"jango": payload}, title_prefix="ACORN ") is None
+    lo, hi = shown[-1].axes[1].get_ylim()
+    assert lo < float(dayk_pred.min())
+    assert hi > float(day0.max())
+    assert shown[-1].axes[0].get_ylim() == shown[-1].axes[1].get_ylim()
+
+
 def test_mean_eval_by_perich_task_groups_paper_tasks():
     from examples.notebooks.nb_lib import mean_eval_by_perich_task
 
@@ -841,10 +879,11 @@ def test_rtm_reach_plot_uses_capped_holdout_trials(monkeypatch):
     monkeypatch.setattr("examples.notebooks.nb_lib._show_figure", _capture)
 
     rng = np.random.default_rng(0)
-    holdout = [rng.normal(size=(12, 2)) for _ in range(10)]
+    holdout = [rng.normal(size=(12, 2)) for _ in range(30)]
     holdout_pred = [a + 4.0 for a in holdout]
     holdout_pred[3] = holdout[3].copy()
     holdout_pred[7] = holdout[7].copy()
+    holdout_pred[12] = holdout[12].copy()
     all_actual = holdout + holdout
     all_pred = holdout_pred + holdout_pred
 
@@ -870,7 +909,19 @@ def test_rtm_reach_plot_uses_capped_holdout_trials(monkeypatch):
         "dayk": _day(indices=[3, 7, 0, 1, 2]),
     }
     assert plot_behavior_traces({"mihili_rt": rtm}) is None
-    assert len(shown[-1].axes[0].lines) == 10
+    ax0 = shown[-1].axes[0]
+    assert len(ax0.lines) == 2
+
+    def _xy(line):
+        return np.column_stack(
+            [
+                np.asarray(line.get_xdata(), dtype=float),
+                np.asarray(line.get_ydata(), dtype=float),
+            ]
+        )
+
+    np.testing.assert_allclose(_xy(ax0.lines[0]), holdout[3])
+    np.testing.assert_allclose(_xy(ax0.lines[1]), holdout_pred[3])
 
     rtm_fallback = {
         "manifest": {
@@ -882,10 +933,9 @@ def test_rtm_reach_plot_uses_capped_holdout_trials(monkeypatch):
         "dayk": _day(),
     }
     assert plot_behavior_traces({"mihili_rt": rtm_fallback}) is None
-    from acorn.eval.plot_config import RTM_TRIAL_INDICES
-
-    n_ok = sum(1 for i in RTM_TRIAL_INDICES["day0"] if 0 <= i < len(holdout))
-    assert len(shown[-1].axes[0].lines) == 2 * n_ok
+    ax0 = shown[-1].axes[0]
+    assert len(ax0.lines) == 2
+    np.testing.assert_allclose(_xy(ax0.lines[0]), holdout[12])
 
     com = {
         "manifest": {

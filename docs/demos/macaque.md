@@ -13,11 +13,8 @@ What you get: ACORN on IW-J (Day-0 vs Day-K R²).
 
 ## [demo_macaque_multi.ipynb](/examples/notebooks/demo_macaque_multi.ipynb)
 
-What you get: one encoder on IW-J, CO-M, RT-M, and PG-P.
-
-## [demo_macaque_multi_baseline.ipynb](/examples/notebooks/demo_macaque_multi_baseline.ipynb)
-
-What you get: the same four datasets without adversarial training.
+What you get: one encoder on IW-J, CO-M, RT-M, and PG-P. The same notebook
+also trains the no-adversarial comparison.
 
 The macaque motor training scripts use `offset36_gru`.
 

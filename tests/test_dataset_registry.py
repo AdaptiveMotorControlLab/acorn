@@ -106,8 +106,8 @@ def test_pop_plot_channels_single_emg():
     assert indices == [spec.label_names.index("EPM")]
     assert display == ["EPM"]
     jango = DATASET_REGISTRY["jango"]
-    assert jango.plot_channels == ("EMG_EDCr", "EMG_FCR")
-    assert len(jango.plot_channels) == 2
+    assert jango.plot_channels == ("EMG_FCR",)
+    assert len(jango.plot_channels) == 1
     from acorn.eval.plot_config import SHOWCASE_LEN, showcase_len_for, showcase_step_for
 
     assert showcase_len_for("jango") == SHOWCASE_LEN

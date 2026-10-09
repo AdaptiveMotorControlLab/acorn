@@ -278,6 +278,14 @@ def _pyplot():
         raise ImportError(
             "Plotting these demos needs matplotlib in the same environment as Acorn."
         ) from exc
+    plt.rcParams.update(
+        {
+            "savefig.transparent": True,
+            "savefig.facecolor": "none",
+            "figure.facecolor": (1.0, 1.0, 1.0, 0.0),
+            "axes.facecolor": "none",
+        }
+    )
     return plt
 
 
@@ -311,6 +319,194 @@ def _show_html(html: str) -> None:
         print(html)
         return
     ipython_display(HTML(html))
+
+
+_INK = "#3A3A3A"
+_MUTED = "#6A6A6A"
+_GRID = "#C8C8C8"
+_HALO = "#F7F7F5"
+_CORAL = "#E85D4C"
+_BLUE = "#3D7AEE"
+_VIOLET = "#7C6CF0"
+_TEAL = "#2A9D8F"
+_ORANGE = _CORAL
+_PURPLE = _VIOLET
+_FG = _INK
+_PALETTE = (_CORAL, _BLUE, _VIOLET, _TEAL)
+_MARK_ALPHA = 0.82
+_HATCH_EDGE = "#1A1A1A"
+_GROUP_SPAN = 0.74
+_INTRA_GAP = 0.034
+_MAX_BAR_WIDTH = 0.20
+
+
+def _halo():
+    from matplotlib import patheffects
+
+    return [patheffects.withStroke(linewidth=2.6, foreground=_HALO)]
+
+
+def _ink_text(artist):
+    if artist is None:
+        return
+    artist.set_color(_INK)
+    artist.set_path_effects(_halo())
+
+
+def _theme_axes(ax, *, grid=True):
+    ax.set_facecolor("none")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(_MUTED)
+    ax.spines["bottom"].set_color(_MUTED)
+    ax.spines["left"].set_linewidth(0.7)
+    ax.spines["bottom"].set_linewidth(0.7)
+    ax.tick_params(length=3.2, width=0.6, colors=_INK)
+    _ink_text(ax.xaxis.label)
+    _ink_text(ax.yaxis.label)
+    _ink_text(ax.title)
+    ax.title.set_ha("left")
+    if grid:
+        ax.yaxis.grid(True, color=_GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+
+
+def _theme_figure(fig, axes):
+    fig.patch.set_facecolor((1.0, 1.0, 1.0, 0.0))
+    fig.patch.set_alpha(0.0)
+    for ax in np.atleast_1d(axes).ravel():
+        _theme_axes(ax)
+
+
+def _ink_figure(fig):
+    for ax in fig.axes:
+        _ink_text(ax.title)
+        _ink_text(ax.xaxis.label)
+        _ink_text(ax.yaxis.label)
+        for label in (*ax.get_xticklabels(), *ax.get_yticklabels()):
+            _ink_text(label)
+        legend = ax.get_legend()
+        if legend is not None:
+            for text in legend.get_texts():
+                _ink_text(text)
+    if fig._suptitle is not None:
+        _ink_text(fig._suptitle)
+
+
+def _set_title(ax, text, *, pad=34):
+    ax.set_title(text, pad=pad, color=_INK)
+    ax.title.set_ha("left")
+    ax.title.set_x(0.0)
+    _ink_text(ax.title)
+
+
+def _legend_label(name: str) -> str:
+    return name.replace("without adversarial training", "no-adv").replace(
+        "Without adversarial training", "no-adv"
+    )
+
+
+def _outside_legend(ax, *, ncol: int | None = None, fontsize=None):
+    from matplotlib.patches import Patch
+
+    handles, labels = ax.get_legend_handles_labels()
+    if not handles:
+        return None
+    labels = [_legend_label(label) for label in labels]
+    if ncol is None:
+        ncol = min(len(labels), 6)
+    swatches = []
+    for i, label in enumerate(labels):
+        color = _color_for_name(label, i)
+        hatch = _hatch_for_name(label)
+        swatches.append(
+            Patch(
+                facecolor=color,
+                edgecolor=_HATCH_EDGE if hatch else color,
+                hatch=hatch,
+                linewidth=0.7,
+                alpha=_MARK_ALPHA,
+            )
+        )
+    kwargs: dict[str, Any] = {
+        "frameon": False,
+        "loc": "lower left",
+        "bbox_to_anchor": (0.0, 1.02),
+        "ncol": ncol,
+        "borderaxespad": 0.0,
+        "handlelength": 1.15,
+        "handleheight": 0.85,
+        "columnspacing": 1.25,
+        "handletextpad": 0.4,
+        "labelcolor": _INK,
+    }
+    if fontsize is not None:
+        kwargs["fontsize"] = fontsize
+    elif max(len(label) for label in labels) >= 18:
+        kwargs["fontsize"] = 8.5
+    plt = _pyplot()
+    with plt.rc_context({"hatch.color": _HATCH_EDGE, "hatch.linewidth": 1.25}):
+        legend = ax.legend(swatches, labels, **kwargs)
+    if legend is not None:
+        for text in legend.get_texts():
+            _ink_text(text)
+    return legend
+
+
+def _is_no_adv(name: str) -> bool:
+    key = name.lower()
+    return "without" in key or "no-adv" in key or "no adv" in key
+
+
+def _color_for_name(name: str, index: int) -> str:
+    key = name.lower()
+    if "predicted" in key or key.endswith(" pred"):
+        return _BLUE
+    if "actual" in key:
+        return _CORAL
+    if "clean" in key:
+        return _CORAL
+    if "noise" in key:
+        return _BLUE
+    if "attack" in key or key.endswith("l2") or "l2 " in key:
+        return _VIOLET
+    if "day-0" in key:
+        return _CORAL
+    if "day-k" in key:
+        return _BLUE
+    if "cebra" in key:
+        return _BLUE
+    if _is_no_adv(name):
+        return _BLUE
+    if "acorn" in key:
+        return _CORAL
+    return _PALETTE[index % len(_PALETTE)]
+
+
+def _hatch_for_name(name: str) -> str | None:
+    return "///" if _is_no_adv(name) else None
+
+
+def _bar_offsets(n_series: int) -> tuple[np.ndarray, float]:
+    n = max(int(n_series), 1)
+    width = min(_MAX_BAR_WIDTH, (_GROUP_SPAN - (n - 1) * _INTRA_GAP) / n)
+    span = n * width + (n - 1) * _INTRA_GAP
+    start = -span / 2.0 + width / 2.0
+    offsets = start + np.arange(n, dtype=float) * (width + _INTRA_GAP)
+    return offsets, width
+
+
+def _plot_line(ax, xs, ys, *, label=None, color=None, **kwargs):
+    kw: dict[str, Any] = {
+        "solid_capstyle": "butt",
+        "solid_joinstyle": "miter",
+        "lw": 2.0,
+        "alpha": _MARK_ALPHA,
+    }
+    if color is not None:
+        kw["color"] = color
+    kw.update(kwargs)
+    return ax.plot(xs, ys, label=label, **kw)
 
 
 def _finite(value: Any) -> bool:
@@ -357,7 +553,7 @@ def plot_sequence_train_losses(
 ):
     """Smoothed CTC and InfoNCE curves from ``TrainResult.history`` (after training)."""
     plt = _pyplot()
-    fig, axes = plt.subplots(1, 2, figsize=(8.0, 4.0), sharex=True)
+    fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.8), sharex=True)
     drawn: list[tuple[object, str, list[int], list[float]]] = []
     ctc_series: list[list[float]] = []
     nce_series: list[list[float]] = []
@@ -395,20 +591,33 @@ def plot_sequence_train_losses(
         if lo_hi is not None:
             lo, hi = lo_hi
             ys = np.clip(np.asarray(ys, dtype=float), lo, hi).tolist()
-        ax.plot(steps, ys, label=name)
+        _plot_line(
+            ax,
+            steps,
+            ys,
+            label=name,
+            color=_color_for_name(name, 0),
+            linestyle="--" if _is_no_adv(name) else "-",
+        )
+    all_steps = [step for _ax, _name, steps, _ys in drawn for step in steps]
     for ax in (axes[0], axes[1]):
         lo_hi = bounds.get(ax)
         if lo_hi is not None:
             ax.set_ylim(*lo_hi)
-    axes[0].set_title("CTC")
-    axes[1].set_title("InfoNCE")
-    axes[0].set_xlabel("step")
-    axes[1].set_xlabel("step")
+        if all_steps:
+            lo_x, hi_x = float(min(all_steps)), float(max(all_steps))
+            ax.set_xlim(lo_x, hi_x)
+            if hi_x <= 3000.5:
+                ax.set_xticks([0, 1000, 2000, 3000])
+        ax.set_xlabel("step")
+        _outside_legend(ax)
+    _set_title(axes[0], "CTC")
+    _set_title(axes[1], "InfoNCE")
     axes[0].set_ylabel("loss")
-    axes[0].legend()
-    axes[1].legend()
-    fig.suptitle(title)
-    fig.tight_layout()
+    fig.suptitle(title, color=_INK, x=0.01, ha="left")
+    _theme_figure(fig, axes)
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.93))
+    _ink_figure(fig)
     _show_figure(fig)
 
 
@@ -431,36 +640,49 @@ def plot_grouped_bars(
     n_groups = max(len(ticks), 1)
     n_series = max(len(series), 1)
     x = np.arange(n_groups, dtype=float)
-    width = min(0.8 / n_series, 0.35)
-    fig, ax = plt.subplots(figsize=(max(6.0, 1.4 * n_groups), 4.0))
-    for i, name in enumerate(series):
-        heights = [
-            _bar_height(
-                float(groups.get(tick, {}).get(name, float("nan"))),
-                bar_bottom=bar_bottom,
-                clamp_min=clamp_min,
+    offsets, width = _bar_offsets(n_series)
+    fig, ax = plt.subplots(figsize=(max(6.4, 1.55 * n_groups + 2.5), 4.55))
+    with plt.rc_context({"hatch.color": _HATCH_EDGE, "hatch.linewidth": 1.25}):
+        for i, name in enumerate(series):
+            heights = [
+                _bar_height(
+                    float(groups.get(tick, {}).get(name, float("nan"))),
+                    bar_bottom=bar_bottom,
+                    clamp_min=clamp_min,
+                )
+                for tick in ticks
+            ]
+            color = _color_for_name(name, i)
+            hatch = _hatch_for_name(name)
+            ax.bar(
+                x + offsets[i],
+                heights,
+                width,
+                bottom=bar_bottom,
+                label=name,
+                color=color,
+                edgecolor=_HATCH_EDGE if hatch else color,
+                linewidth=0.35 if hatch else 0.0,
+                hatch=hatch,
+                alpha=_MARK_ALPHA,
+                zorder=2,
             )
-            for tick in ticks
-        ]
-        ax.bar(
-            x + (i - (n_series - 1) / 2) * width,
-            heights,
-            width,
-            bottom=bar_bottom,
-            label=name,
-        )
     ax.set_xticks(x)
     ax.set_xticklabels(
         ticks, rotation=30 if n_groups > 4 else 0, ha="right" if n_groups > 4 else "center"
     )
+    pad = 0.58
+    ax.set_xlim(-pad, n_groups - 1 + pad)
     ax.set_ylabel(ylabel)
-    ax.set_title(title)
-    ax.legend()
-    ax.axhline(0.0, color="black", linewidth=0.6)
+    _set_title(ax, title)
+    ax.axhline(0.0, color=_MUTED, linewidth=0.7, zorder=3)
     if bar_bottom != 0.0:
         _ymin, ymax = ax.get_ylim()
         ax.set_ylim(bar_bottom, ymax)
+    _theme_figure(fig, ax)
+    _outside_legend(ax)
     fig.tight_layout()
+    _ink_figure(fig)
     _show_figure(fig)
 
 
@@ -491,15 +713,24 @@ def plot_error_over_sentences(
     )
     for ax, metric in zip(axes[0], metrics, strict=True):
         key = metric.lower()
-        for name in names:
+        for i, name in enumerate(names):
             values = [float(v) for v in (series.get(name) or {}).get(key) or ()]
             if values:
-                ax.plot(values, label=name)
-        ax.set_title(metric)
+                _plot_line(
+                    ax,
+                    range(len(values)),
+                    values,
+                    label=name,
+                    color=_color_for_name(name, i),
+                    linestyle="--" if _is_no_adv(name) else "-",
+                )
+        _set_title(ax, metric)
         ax.set_ylabel(metric)
         ax.set_xlabel(xlabel)
-        ax.legend()
+        _outside_legend(ax)
+    _theme_figure(fig, axes)
     fig.tight_layout()
+    _ink_figure(fig)
     _show_figure(fig)
 
 
@@ -833,7 +1064,13 @@ def plot_acorn_vs_no_adv(
             row[f"{NO_ADV_LABEL} {DAY0_LABEL}"] = other[name][DAY0_LABEL]
             row[f"{NO_ADV_LABEL} {DAYK_LABEL}"] = other[name][DAYK_LABEL]
         groups[name] = row
-    return plot_grouped_bars(groups, title=title)
+    order = [
+        f"ACORN {DAY0_LABEL}",
+        f"{NO_ADV_LABEL} {DAY0_LABEL}",
+        f"ACORN {DAYK_LABEL}",
+        f"{NO_ADV_LABEL} {DAYK_LABEL}",
+    ]
+    return plot_grouped_bars(groups, title=title, series_order=order)
 
 
 def plot_behavior_traces(plots: dict[str, Any] | None, *, title_prefix: str = ""):
@@ -904,11 +1141,29 @@ def _plot_one_behavior(payload: dict[str, Any], name: str, title_prefix: str, pl
     return _plot_reach_days(payload, manifest, heading, plt)
 
 
+def _fit_shared_emg_ylim(axes, *, extra_low: float = 0.18) -> None:
+    ys: list[np.ndarray] = []
+    for ax in np.atleast_1d(axes).ravel():
+        for line in ax.lines:
+            data = np.asarray(line.get_ydata(), dtype=float)
+            data = data[np.isfinite(data)]
+            if data.size:
+                ys.append(data)
+    if not ys:
+        return
+    vals = np.concatenate(ys)
+    lo, hi = float(vals.min()), float(vals.max())
+    span = hi - lo if hi > lo else max(abs(hi), 1.0)
+    lo_pad = max(extra_low * span, 0.10)
+    for ax in np.atleast_1d(axes).ravel():
+        ax.set_ylim(lo - lo_pad, hi + 0.04 * span)
+
+
 def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: str, plt):
     channels = list(manifest.get("plot_channel_indices") or [0])
     display = list(manifest.get("plot_channel_display") or [str(i) for i in channels])
     showcase_len = int(manifest.get("showcase_len") or 40)
-    fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True, sharey=True)
     for ax, tag, subtitle in (
         (axes[0], "day0", DAY0_LABEL),
         (axes[1], "dayk", DAYK_LABEL),
@@ -931,41 +1186,78 @@ def _plot_emg_days(payload: dict[str, Any], manifest: dict[str, Any], heading: s
             if ch >= actual.shape[1]:
                 continue
             label = display[i] if i < len(display) else str(ch)
-            ax.plot(t, actual[start:end, ch], label=f"{label} actual", linewidth=1.2)
+            _plot_line(
+                ax,
+                t,
+                actual[start:end, ch],
+                label=f"{label} actual",
+                color=_CORAL,
+                lw=1.3,
+            )
             if pred is not None and ch < pred.shape[1]:
-                ax.plot(
+                _plot_line(
+                    ax,
                     t,
                     pred[start:end, ch],
                     label=f"{label} predicted",
-                    linewidth=1.0,
+                    color=_BLUE,
+                    lw=1.1,
                     linestyle="--",
                 )
         ax.set_ylabel("EMG")
         bin_size = float(manifest.get("bin_size") or 0.05)
         sec = int(manifest.get("showcase_len") or 40) * bin_size
-        ax.set_title(f"{heading} — {subtitle} ({sec:g} s showcase)")
-        ax.legend(fontsize=8, ncol=2)
+        _set_title(ax, f"{heading} — {subtitle} ({sec:g} s showcase)", pad=28)
+        _outside_legend(ax, ncol=2, fontsize=8)
+    if "IW-J" in heading:
+        _fit_shared_emg_ylim(axes)
     axes[-1].set_xlabel("time (s)")
+    _theme_figure(fig, axes)
     fig.tight_layout()
+    _ink_figure(fig)
     _show_figure(fig)
 
 
-def _target_dir_array(day: dict[str, Any], using_all: bool):
-    raw = day.get("all_target_dirs") if using_all else day.get("target_dirs")
-    if raw is None:
-        return None
-    arr = np.asarray(raw, dtype=float).reshape(-1)
-    return arr if arr.size else None
+def _reach_match_error(actual: Any, pred: Any, dims: list[int]) -> float:
+    a = np.asarray(actual, dtype=float)
+    p = np.asarray(pred, dtype=float)
+    if a.ndim != 2 or p.ndim != 2 or a.shape[1] <= max(dims) or p.shape[1] <= max(dims):
+        return float("inf")
+    n = min(a.shape[0], p.shape[0])
+    if n < 2:
+        return float("inf")
+    diff = a[:n, dims] - p[:n, dims]
+    return float(np.mean(diff * diff))
 
 
-def _rtm_plot_indices(day: dict[str, Any], actuals: list[Any], tag: str):
+def _closest_rtm_index(
+    actuals: list[Any], preds: list[Any], indices: list[int], dims: list[int]
+) -> list[int]:
+    best_i: int | None = None
+    best_err = float("inf")
+    for i in indices:
+        if i >= len(preds):
+            continue
+        err = _reach_match_error(actuals[i], preds[i], dims)
+        if err < best_err:
+            best_err = err
+            best_i = i
+    if best_i is None:
+        return indices[:1]
+    return [best_i]
+
+
+def _rtm_plot_indices(
+    day: dict[str, Any], actuals: list[Any], preds: list[Any], tag: str, dims: list[int]
+):
     from acorn.eval.plot_config import RTM_TRIAL_INDICES
 
     raw = day.get("plot_trial_indices")
     if raw is None:
         raw = RTM_TRIAL_INDICES.get(tag, ())
-    indices = [int(i) for i in np.asarray(raw).reshape(-1).tolist()]
-    return [i for i in indices if 0 <= i < len(actuals)]
+    raw_idx = [int(v) for v in np.asarray(raw).reshape(-1).tolist()]
+    indices = [i for i in raw_idx if 0 <= i < len(actuals)]
+    return _closest_rtm_index(actuals, preds, indices, dims)
 
 
 def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading: str, plt):
@@ -975,57 +1267,55 @@ def _plot_reach_days(payload: dict[str, Any], manifest: dict[str, Any], heading:
     dataset_key = str(manifest.get("dataset_key") or "")
     is_com = dataset_key == "mihili_co"
     is_rtm = dataset_key == "mihili_rt"
-    cmap = plt.get_cmap("hsv")
     fig, axes = plt.subplots(1, 2, figsize=(8, 4), sharex=True, sharey=True)
     for ax, tag, subtitle in (
         (axes[0], "day0", DAY0_LABEL),
         (axes[1], "dayk", DAYK_LABEL),
     ):
         day = payload.get(tag) or {}
-        using_all = day.get("all_actual_trials") is not None
         if is_rtm:
             actuals = _trial_list(day, "actual_trials") or _trial_list(day, "all_actual_trials")
             preds = _trial_list(day, "pred_trials") or _trial_list(day, "all_pred_trials")
-            show_idx = _rtm_plot_indices(day, actuals, tag)
+            show_idx = _rtm_plot_indices(day, actuals, preds, tag, dims)
         else:
             actuals = _trial_list(day, "all_actual_trials") or _trial_list(day, "actual_trials")
             preds = _trial_list(day, "all_pred_trials") or _trial_list(day, "pred_trials")
             cap = COM_N_SHOW if is_com else REACH_N_SHOW
             show_idx = list(range(min(cap, len(actuals))))
-        dirs = _target_dir_array(day, using_all) if is_com else None
-        n_show = len(show_idx)
         for i in show_idx:
             actual = np.asarray(actuals[i])
             if actual.ndim != 2 or actual.shape[1] <= max(dims):
                 continue
             if is_com:
-                if dirs is not None and i < dirs.size and np.isfinite(dirs[i]):
-                    color = cmap((float(dirs[i]) % 360.0) / 360.0)
-                else:
-                    color = cmap(i / max(n_show, 1))
-                actual_color, pred_color = color, color
+                actual_color, pred_color = _CORAL, _CORAL
             else:
-                actual_color, pred_color = "black", "tab:blue"
-            ax.plot(
+                actual_color, pred_color = _CORAL, _BLUE
+            _plot_line(
+                ax,
                 actual[:, dims[0]],
                 actual[:, dims[1]],
                 color=actual_color,
-                alpha=0.35,
-                linewidth=0.8,
+                alpha=0.4,
+                lw=0.8,
             )
             if i < len(preds):
                 pred = np.asarray(preds[i])
                 if pred.ndim == 2 and pred.shape[1] > max(dims):
-                    ax.plot(
+                    _plot_line(
+                        ax,
                         pred[:, dims[0]],
                         pred[:, dims[1]],
                         color=pred_color,
-                        alpha=0.6,
-                        linewidth=0.8,
+                        alpha=0.65,
+                        lw=0.8,
                     )
-        ax.set_title(f"{heading} — {subtitle}")
+        _set_title(ax, f"{heading} — {subtitle}", pad=16)
         ax.set_xlabel("x")
         ax.set_aspect("equal", adjustable="box")
     axes[0].set_ylabel("y")
+    _theme_figure(fig, axes)
+    for ax in axes:
+        _theme_axes(ax, grid=False)
     fig.tight_layout()
+    _ink_figure(fig)
     _show_figure(fig)

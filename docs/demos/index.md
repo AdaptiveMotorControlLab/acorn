@@ -12,7 +12,6 @@ Notebooks are the tutorial path.
 | [demo_hippo_multi.ipynb](/examples/notebooks/demo_hippo_multi.ipynb) | Figshare | Yes |
 | [demo_macaque_iwj.ipynb](/examples/notebooks/demo_macaque_iwj.ipynb) | Google Drive | Yes |
 | [demo_macaque_multi.ipynb](/examples/notebooks/demo_macaque_multi.ipynb) | Google Drive | Yes |
-| [demo_macaque_multi_baseline.ipynb](/examples/notebooks/demo_macaque_multi_baseline.ipynb) | Google Drive | Yes |
 | [demo_sequence_multi.ipynb](/examples/notebooks/demo_sequence_multi.ipynb) | Dryad (Speech45 is ~11 GB) | Yes |
 
 Set `RESUME_DIR` to a folder written by `examples/save_run.py` to skip
