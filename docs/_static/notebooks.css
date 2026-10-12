@@ -1,3 +1,9 @@
+.navbar-brand img,
+.navbar-brand-box img {
+  height: 2.25rem;
+  width: auto;
+  max-height: 2.25rem;
+}
 div.cell {
   margin: 1.25rem 0;
 }
