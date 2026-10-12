@@ -83,8 +83,8 @@ html_theme_options = {
     "header_links_before_dropdown": 5,
     "navbar_align": "left",
     "navbar_persistent": ["search-button-field"],
-    "show_nav_level": 1,
-    "navigation_depth": 2,
+    "show_nav_level": 3,
+    "navigation_depth": 4,
     "show_toc_level": 2,
     "logo": {"text": "Acorn"},
     "icon_links": [
@@ -301,9 +301,58 @@ dryad
 :hidden:
 :maxdepth: 1
 
-"""
-    + "\n".join(f"notebooks/{name}" for name in _DEMO_NOTEBOOKS)
-    + "\n```\n",
+reaching
+hippocampus
+macaque
+handwriting
+multi-session
+scripts
+```
+""",
+    "demos/reaching": """
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+Perich — one session <notebooks/demo_perich_single>
+Perich — four sessions <notebooks/demo_perich_multi>
+```
+""",
+    "demos/hippocampus": """
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+Hippocampus — one rat <notebooks/demo_hippo_single>
+Hippocampus — four rats <notebooks/demo_hippo_multi>
+```
+""",
+    "demos/macaque": """
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+IW-J <notebooks/demo_macaque_iwj>
+Four motor datasets <notebooks/demo_macaque_multi>
+```
+""",
+    "demos/handwriting": """
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+NLP21 brain-to-text <notebooks/demo_nlp21>
+NLP21 language-model scores <notebooks/demo_nlp21_lm>
+```
+""",
+    "demos/multi-session": """
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+Four brain-to-text corpora <notebooks/demo_sequence_multi>
+```
+""",
     "api/index": """
 ```{toctree}
 :hidden:
@@ -429,6 +478,10 @@ def _pydantic_field_docs(app, what, name, obj, options, lines):
 def _notebook_chrome(app, doctree, docname):
     if not docname.startswith("demos/notebooks/"):
         return
+    for img in doctree.findall(nodes.image):
+        classes = img.get("classes", [])
+        if "dark-light" not in classes:
+            img["classes"] = [*classes, "dark-light"]
     stem = docname.rsplit("/", 1)[-1]
     chunks: list[str] = []
     if _ACORN_COLAB:

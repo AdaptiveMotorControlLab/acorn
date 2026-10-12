@@ -135,6 +135,7 @@ def test_nlp21_lm_notebook_loads_pretrained_and_rescores():
     assert "nlp21-acorn-noadv" in src
     assert "infer_and_rescore" in src
     assert "plot_nlp21_rescore_reports" in src
+    assert "show_nlp21_lm_example_tables" in src
     assert "plot_nlp21_lm_scores" not in src
     assert "rescore_export" not in src
     assert "demo_nlp21_lm.json" not in src
@@ -166,6 +167,31 @@ def test_nlp21_lm_notebook_loads_pretrained_and_rescores():
         for out in plot_cells[0].get("outputs") or []
     )
     assert "WER/CER:" in text
+    example_cells = [
+        cell
+        for cell in nb["cells"]
+        if cell.get("cell_type") == "code"
+        and "show_nlp21_lm_example_tables" in "".join(cell.get("source", []))
+    ]
+    assert example_cells
+    assert "".join(example_cells[0].get("source") or []) == (
+        "from examples.notebooks.nb_lib import show_nlp21_lm_example_tables\n"
+        "\n"
+        'show_nlp21_lm_example_tables(reports["ACORN"], n=20, n_seen=109)'
+    )
+    html = [key for out in example_cells[0].get("outputs") or [] for key in (out.get("data") or {})]
+    assert "text/html" in html
+    html_blob = "".join(
+        "".join((out.get("data") or {}).get("text/html") or [])
+        if isinstance((out.get("data") or {}).get("text/html"), list)
+        else ((out.get("data") or {}).get("text/html") or "")
+        for out in example_cells[0].get("outputs") or []
+    )
+    assert "text-align:left" in html_blob
+    assert ">WER</th>" in html_blob
+    assert "|" not in html_blob.split("Prediction")[-1]
+    assert "width:52%" in html_blob
+    assert "width:42%" in html_blob
 
 
 def test_notebooks_are_nbformat4_ruff_source_lines():

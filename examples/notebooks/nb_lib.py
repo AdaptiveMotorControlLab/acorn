@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -170,19 +171,21 @@ def score_clean_noise_adv(
     x_by_key: dict[str, Any],
     y_by_key: dict[str, Any],
     *,
-    noise_std: float,
+    noise_std: float | None = None,
     attack_eps: float,
 ) -> dict[str, dict[str, float]]:
-    """Clean holdout R² plus Gaussian-noise and 10-step L2-attack R²."""
+    """Clean holdout R² plus 10-step L2-attack R², and Gaussian-noise R² when asked."""
     from examples.eval_adv import score_result_adv
     from examples.eval_noise import score_result_noise
 
     clean = {key: float(row["r2_holdout"]) for key, row in per_dataset_rows(result.metrics).items()}
-    noise_raw = score_result_noise(result, x_by_key, y_by_key, [noise_std])
-    noise = {key: float(values[noise_std]) for key, values in noise_raw.items()}
+    out: dict[str, dict[str, float]] = {"clean": clean}
+    if noise_std is not None:
+        noise_raw = score_result_noise(result, x_by_key, y_by_key, [noise_std])
+        out["noise"] = {key: float(values[noise_std]) for key, values in noise_raw.items()}
     adv_raw = score_result_adv(result, x_by_key, y_by_key, epsilon=attack_eps)
-    adv = {key: float(value) for key, value in adv_raw.items()}
-    return {"clean": clean, "noise": noise, "adv": adv}
+    out["adv"] = {key: float(value) for key, value in adv_raw.items()}
+    return out
 
 
 _MISSING_DEMO_EVAL_MSG = (
@@ -845,8 +848,8 @@ def plot_nlp21_greedy_reports(reports: dict[str, dict[str, Any]]):
         print(f"{name} CER:", report.get("cer"))
 
 
-def _align_hyp_tokens(ref: str, hyp: str) -> list[tuple[str, str]]:
-    """LCS tokens: match, extra hyp char, or missed ref char."""
+def _edit_align(ref: Sequence[str], hyp: Sequence[str]) -> list[tuple[str, str]]:
+    """Insert/delete alignment: match, extra hyp token, or missed ref token."""
     n, m = len(ref), len(hyp)
     dp = [[0] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
@@ -874,6 +877,11 @@ def _align_hyp_tokens(ref: str, hyp: str) -> list[tuple[str, str]]:
             j -= 1
     out.reverse()
     return out
+
+
+def _align_hyp_tokens(ref: str, hyp: str) -> list[tuple[str, str]]:
+    """LCS tokens: match, extra hyp char, or missed ref char."""
+    return _edit_align(list(ref), list(hyp))
 
 
 def prediction_html(ref: str, hyp: str, *, width: int = _PRED_WRAP) -> str:
@@ -904,14 +912,38 @@ def prediction_html(ref: str, hyp: str, *, width: int = _PRED_WRAP) -> str:
     return "<br>".join(lines)
 
 
+def lm_prediction_html(ref: str, hyp: str) -> str:
+    """Uppercase word-level prediction; substitutions and extras in red."""
+    from acorn.lm.normalize import words
+
+    ref_words = [w.lower() for w in words(ref, "nlp")]
+    hyp_words = [w.lower() for w in words(hyp, "nlp")]
+    parts: list[str] = []
+    for word, kind in _edit_align(ref_words, hyp_words):
+        if kind == "delete":
+            continue
+        shown = _escape(word.upper())
+        if kind == "match":
+            parts.append(shown)
+        else:
+            parts.append(f'<span style="color:{_PRED_MISMATCH}">{shown}</span>')
+    return " ".join(parts)
+
+
 def _escape(text: str) -> str:
     return (
         text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     )
 
 
-def _examples_table_html(title: str, rows: list[dict[str, Any]]) -> str:
-    cer = 'style="text-align:left;vertical-align:top;width:4.5em"'
+def _examples_table_html(
+    title: str,
+    rows: list[dict[str, Any]],
+    *,
+    metric: str = "CER",
+    score_key: str = "cer",
+) -> str:
+    score = 'style="text-align:left;vertical-align:top;width:4.5em"'
     gt = 'style="text-align:left;vertical-align:top;width:42%"'
     pred = (
         'style="text-align:left;vertical-align:top;width:52%;'
@@ -921,14 +953,14 @@ def _examples_table_html(title: str, rows: list[dict[str, Any]]) -> str:
         f"<h3>{_escape(title)}</h3>",
         '<table style="text-align:left;vertical-align:top;width:100%;table-layout:fixed">',
         "<thead>"
-        f"<tr><th {cer}>CER</th><th {gt}>Ground Truth</th>"
+        f"<tr><th {score}>{_escape(metric)}</th><th {gt}>Ground Truth</th>"
         f"<th {pred}>Prediction</th></tr></thead>",
         "<tbody>",
     ]
     for row in rows:
         parts.append(
             "<tr>"
-            f"<td {cer}>{float(row['cer']):.3f}</td>"
+            f"<td {score}>{float(row[score_key]):.3f}</td>"
             f"<td {gt}>{_escape(str(row['gt']))}</td>"
             f"<td {pred}>{row['pred_html']}</td>"
             "</tr>"
@@ -967,6 +999,44 @@ def show_nlp21_example_tables(
 
     html = _examples_table_html("Seen", rows_for(list(range(split)))) + _examples_table_html(
         "Unseen", rows_for(list(range(split, len(cers))))
+    )
+    _show_html(html)
+
+
+def show_nlp21_lm_example_tables(
+    report: dict[str, Any],
+    *,
+    n: int = 20,
+    n_seen: int | None = None,
+):
+    """First ``n`` LM sentences on the seen holdout, then the unseen days, by WER."""
+    wers = [float(v) for v in report["lm_wer_by_sentence"]]
+    refs = [str(t) for t in report["transcripts"]]
+    hyps = [str(t) for t in report["decoded"]]
+    if not (len(wers) == len(refs) == len(hyps)):
+        raise ValueError(
+            f"LM report length mismatch: n_wer={len(wers)} n_ref={len(refs)} n_hyp={len(hyps)}"
+        )
+    split = n_seen if n_seen is not None else min(_nlp21_n_seen(), len(wers))
+    split = max(0, min(int(split), len(wers)))
+
+    def rows_for(indices: list[int]) -> list[dict[str, Any]]:
+        picked = sorted(indices[:n], key=lambda i: (wers[i], i))
+        out: list[dict[str, Any]] = []
+        for i in picked:
+            out.append(
+                {
+                    "wer": wers[i],
+                    "gt": _pretty_nlp(refs[i]),
+                    "pred_html": lm_prediction_html(refs[i], hyps[i]),
+                }
+            )
+        return out
+
+    html = _examples_table_html(
+        "Seen", rows_for(list(range(split))), metric="WER", score_key="wer"
+    ) + _examples_table_html(
+        "Unseen", rows_for(list(range(split, len(wers)))), metric="WER", score_key="wer"
     )
     _show_html(html)
 

@@ -19,7 +19,7 @@ training and plot saved metrics. Dryad notebooks need
 `DRYAD_CLIENT_ID` / `DRYAD_CLIENT_SECRET`; see [Datasets](../data.md)
 (Dryad section).
 
-- [Reaching](reaching.md) — Perich / paper task M-RT
+- [Reaching](reaching.md) — Perich / four center-out first days
 - [Hippocampus](hippocampus.md) — four rats
 - [Macaque](macaque.md) — IW-J, CO-M, RT-M, PG-P
 - [Handwriting](handwriting.md) — NLP21 train and LM scores

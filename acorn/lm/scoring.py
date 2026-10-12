@@ -21,13 +21,14 @@ def score_ngram_metrics(
     nbest: NBest,
     refs_raw: list[str],
     task_key: str,
+    detach_punct: bool = True,
 ) -> tuple[float, float]:
     hyps_norm = [normalize_text(first_best_text(trial), task_key) for trial in nbest.trials]
     refs_norm = [normalize_text(t, task_key) for t in refs_raw]
     ngram_char_cer = char_cer(hyps_norm, refs_norm)
     ngram_wer = wer(
-        [words(t, task_key) for t in hyps_norm],
-        [words(t, task_key) for t in refs_norm],
+        [words(t, task_key, detach_punct=detach_punct) for t in hyps_norm],
+        [words(t, task_key, detach_punct=detach_punct) for t in refs_norm],
     )
     return ngram_wer, ngram_char_cer
 
@@ -36,13 +37,14 @@ def score_lm_metrics(
     decoded: list[str],
     refs_raw: list[str],
     task_key: str,
+    detach_punct: bool = True,
 ) -> tuple[float, float]:
     hyps_norm = [normalize_text(t, task_key) for t in decoded]
     refs_norm = [normalize_text(t, task_key) for t in refs_raw]
     lm_char_cer = char_cer(hyps_norm, refs_norm)
     lm_wer = wer(
-        [words(t, task_key) for t in hyps_norm],
-        [words(t, task_key) for t in refs_norm],
+        [words(t, task_key, detach_punct=detach_punct) for t in hyps_norm],
+        [words(t, task_key, detach_punct=detach_punct) for t in refs_norm],
     )
     return lm_wer, lm_char_cer
 
@@ -51,6 +53,7 @@ def sentence_error_rates(
     decoded: list[str],
     refs_raw: list[str],
     task_key: str,
+    detach_punct: bool = True,
 ) -> tuple[list[float], list[float]]:
     """Per-sentence word and character error rates after the same normalize as corpus scores."""
     hyps_norm = [normalize_text(t, task_key) for t in decoded]
@@ -58,8 +61,8 @@ def sentence_error_rates(
     wer_list: list[float] = []
     cer_list: list[float] = []
     for hyp, ref in zip(hyps_norm, refs_norm, strict=True):
-        hyp_w = words(hyp, task_key)
-        ref_w = words(ref, task_key)
+        hyp_w = words(hyp, task_key, detach_punct=detach_punct)
+        ref_w = words(ref, task_key, detach_punct=detach_punct)
         wer_list.append(0.0 if not ref_w else edit_distance(hyp_w, ref_w) / len(ref_w))
         hyp_c = list(hyp)
         ref_c = list(ref)

@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Scripts
 
 Python files under `examples/` are the how-to catalog. There is no selector

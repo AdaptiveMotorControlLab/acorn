@@ -21,6 +21,7 @@ def rescore(
     assume_yes: bool = False,
     session_key: str | None = None,
     host_ram_bytes: int | None = None,
+    detach_punct: bool = False,
 ) -> dict[str, Any]:
     """Wrap ``acorn.lm.rescore_export``."""
     return rescore_export(
@@ -28,6 +29,7 @@ def rescore(
         assume_yes=assume_yes,
         session_key=session_key,
         host_ram_bytes=host_ram_bytes,
+        detach_punct=detach_punct,
     )
 
 

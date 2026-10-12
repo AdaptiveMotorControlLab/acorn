@@ -60,6 +60,7 @@ def _session_report(
     assume_yes: bool,
     host_ram_bytes: int | None,
     export_dir: Path | None = None,
+    detach_punct: bool = True,
 ) -> dict[str, Any]:
     preset = original_preset(session.task_key)
     gold = discover_transcripts(export_dir, session) if export_dir is not None else None
@@ -86,7 +87,9 @@ def _session_report(
             host_ram_bytes=host_ram_bytes,
         )
         nbest = load_nbest(nbest_path)
-        ngram_wer, ngram_char_cer = score_ngram_metrics(nbest, gold, session.task_key)
+        ngram_wer, ngram_char_cer = score_ngram_metrics(
+            nbest, gold, session.task_key, detach_punct=detach_punct
+        )
         run_neural_rescore(
             nbest_path,
             rescored_path,
@@ -99,9 +102,11 @@ def _session_report(
             raise ValueError(
                 f"{session.session_key}: neural decoded {len(decoded)} != gold {len(gold)}"
             )
-        lm_wer, lm_char_cer = score_lm_metrics(decoded, gold, session.task_key)
+        lm_wer, lm_char_cer = score_lm_metrics(
+            decoded, gold, session.task_key, detach_punct=detach_punct
+        )
         lm_wer_by_sentence, lm_cer_by_sentence = sentence_error_rates(
-            decoded, gold, session.task_key
+            decoded, gold, session.task_key, detach_punct=detach_punct
         )
 
     paper_comparable, comparability = comparability_for(preset, neural_ran=True)
@@ -117,6 +122,8 @@ def _session_report(
         "lm_char_cer": lm_char_cer,
         "lm_wer_by_sentence": lm_wer_by_sentence,
         "lm_cer_by_sentence": lm_cer_by_sentence,
+        "decoded": decoded,
+        "transcripts": [str(t) for t in gold],
     }
 
 
@@ -135,6 +142,8 @@ def _metrics_payload(sessions: list[dict[str, Any]]) -> dict[str, Any]:
         payload["lm_cer_by_sentence"] = [
             v for s in sessions for v in s.get("lm_cer_by_sentence") or []
         ]
+        payload["decoded"] = [v for s in sessions for v in s.get("decoded") or []]
+        payload["transcripts"] = [v for s in sessions for v in s.get("transcripts") or []]
     return payload
 
 
@@ -143,6 +152,7 @@ def rescore_session_exports(
     *,
     assume_yes: bool = False,
     host_ram_bytes: int | None = None,
+    detach_punct: bool = True,
 ) -> dict[str, Any]:
     """Rescore in-memory session exports. Does not write persistent metrics files."""
     require_docker()
@@ -153,6 +163,7 @@ def rescore_session_exports(
             session,
             assume_yes=assume_yes,
             host_ram_bytes=host_ram_bytes,
+            detach_punct=detach_punct,
         )
         for session in exports
     ]
@@ -165,6 +176,7 @@ def rescore_export(
     assume_yes: bool = False,
     session_key: str | None = None,
     host_ram_bytes: int | None = None,
+    detach_punct: bool = True,
 ) -> dict[str, Any]:
     """Rescore a v1.1 export directory.
 
@@ -182,6 +194,10 @@ def rescore_export(
         Restrict to one session in the manifest.
     host_ram_bytes : int, optional
         Override detected host RAM for the 90% cap check.
+    detach_punct : bool, optional
+        If True (default), NLP WER splits ``.`` ``,`` ``?`` ``!`` ``;``
+        ``:`` into their own words. Scripts under ``examples/`` other than
+        notebooks pass False.
 
     Returns
     -------
@@ -218,6 +234,7 @@ def rescore_export(
             assume_yes=assume_yes,
             host_ram_bytes=host_ram_bytes,
             export_dir=export_dir,
+            detach_punct=detach_punct,
         )
         for key in keys
     ]

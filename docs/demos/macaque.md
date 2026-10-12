@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Macaque
 
 Motor EMG and reach. Paper names in prose: IW-J, CO-M, RT-M, PG-P. Registry

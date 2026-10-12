@@ -213,20 +213,31 @@ def test_time_bin_notebooks_have_resume_and_save_flags():
 
 def test_frozen_hypers_perich_single():
     src = _src(_NB_DIR / "demo_perich_single.ipynb")
-    assert "dataset_keys=[DATASET_KEY]" in src or '"perich_m_rt_3"' in src
-    assert "perich_m_rt_3" in src
+    assert "SESSION_KEYS" in src
+    assert "perich_c_co_1" in src
+    assert "perich_j_co_1" in src
+    assert "perich_t_co_1" in src
+    assert "perich_m_co_1" in src
+    assert "perich_m_rt_3" not in src
     assert "PERICH_TRAIN_KW" in src
     assert "n_batch=2500" in src
-    assert "n_batch=5000" in src
-    assert 'recipe="offset36_cebra"' in src
-    assert "ceb_hidden=512" in src
-    assert 'decoder_adv="off"' in src
-    assert "mlp_decoder=True" in src
+    assert "n_batch=5000" not in src
+    assert "n_batch=10000" not in src
+    assert 'recipe="offset36_cebra"' not in src
+    assert "ceb_hidden=512" not in src
+    assert "mlp_decoder=True" not in src
     assert "enabled=False" in src
     assert 'style="cluster_pgd"' in src
-    assert "noise_std = 0.75" in src
-    assert "attack_eps = 0.5" in src
-    assert "clamp_min=-1.0" in src
+    assert "attack_eps = 1.0" in src
+    assert "plot_session_condition_bars" in src
+    assert "plot_condition_bars" not in src
+    assert src.count("plot_session_condition_bars(") == 2
+    assert '"adv": eval_acorn["adv"]' in src
+    assert '"adv": eval_noadv["adv"]' in src
+    md = _markdown(_NB_DIR / "demo_perich_single.ipynb")
+    assert "CEBRA" not in md
+    assert "attack_eps=1.0" in md
+    assert "cluster" not in md.lower()
 
 
 def test_frozen_hypers_perich_multi():
@@ -283,6 +294,14 @@ def test_frozen_hypers_hippo_multi():
     assert "offset=1" in src
     assert 'style="bin"' in src
     assert "zscore=True" in src
+    assert "attack_eps = 0.2" in src
+    assert "noise_std" not in src
+    assert "score_clean_noise_adv" in src
+    assert '("clean", "adv")' in src
+    md = _markdown(_NB_DIR / "demo_hippo_multi.ipynb")
+    assert "Gaussian noise" not in md
+    assert "noise_std" not in md
+    assert "attack_eps=0.2" in md
 
 
 def test_frozen_hypers_sequence_multi():
@@ -405,6 +424,13 @@ def test_cebra_no_adv_notebooks_mlp_zscore_off_acorn_keeps_gru():
             assert "PERICH_TRAIN_KW" in source, name
             assert baseline, name
             assert not acorn, name
+            for cfg in baseline:
+                assert cfg.get("mlp_decoder") is not True, name
+                assert cfg.get("zscore") is not True, name
+                assert cfg.get("enabled") is False, name
+                assert cfg.get("style") == "cluster_pgd", name
+                assert cfg.get("eps") == 0.5, name
+            continue
         elif name in {"demo_macaque_iwj.ipynb", "demo_macaque_multi.ipynb"}:
             assert "MACAQUE_TRAIN_KW" in source, name
             assert baseline, name
@@ -520,6 +546,7 @@ def test_nlp21_notebooks_have_no_run_gates():
     assert "nlp21-acorn-noadv" in lm
     assert "infer_and_rescore" in lm
     assert "plot_nlp21_rescore_reports" in lm
+    assert "show_nlp21_lm_example_tables" in lm
     assert "plot_nlp21_lm_scores" not in lm
     assert "rescore_export" not in lm
     assert "demo_nlp21_lm.json" not in lm
@@ -1113,6 +1140,74 @@ def test_show_nlp21_example_tables(monkeypatch):
     assert "width:52%" in html
     assert "width:42%" in html
     assert "|" in html.split("Prediction")[-1]
+
+
+def test_lm_prediction_html_is_word_level():
+    from examples.notebooks.nb_lib import lm_prediction_html
+
+    html = lm_prediction_html(
+        "everything looks so different in the morning",
+        "everything is so different in the early",
+    )
+    assert html.startswith("EVERYTHING ")
+    assert ">IS</span>" in html
+    assert "SO DIFFERENT IN THE" in html
+    assert ">EARLY</span>" in html
+    assert "|" not in html
+    assert html.count("span") == 4
+
+
+def test_lm_prediction_html_spaces_punctuation():
+    from examples.notebooks.nb_lib import lm_prediction_html
+
+    figures = lm_prediction_html(
+        "what does the camping couple do to this set of figures?",
+        "what does the damping couple do to this set of figures.",
+    )
+    assert ">DAMPING</span>" in figures
+    assert "FIGURES" in figures
+    assert ">FIGURES</span>" not in figures
+    assert ">.</span>" in figures
+    assert "FIGURES." not in figures
+    desert = lm_prediction_html("revulsion in the desert", "revulsion in the desert.")
+    assert "DESERT ." in desert or "DESERT <span" in desert
+    assert ">.</span>" in desert
+    assert "DESERT." not in desert
+    match = lm_prediction_html("she was a terrible woman.", "she was a terrible woman.")
+    assert match == "SHE WAS A TERRIBLE WOMAN ."
+
+
+def test_show_nlp21_lm_example_tables(monkeypatch):
+    from examples.notebooks.nb_lib import show_nlp21_lm_example_tables
+
+    htmls: list[str] = []
+    monkeypatch.setattr("examples.notebooks.nb_lib._show_html", htmls.append)
+    assert (
+        show_nlp21_lm_example_tables(
+            {
+                "decoded": ["ax", "ok", "worse", "bad"],
+                "transcripts": ["ab", "ok", "word", "cab"],
+                "lm_wer_by_sentence": [0.5, 0.0, 0.8, 0.33],
+                "lm_cer_by_sentence": [0.5, 0.0, 0.8, 0.33],
+            },
+            n=2,
+            n_seen=2,
+        )
+        is None
+    )
+    html = htmls[-1]
+    assert html.count("<h3>Seen</h3>") == 1
+    assert html.count("<h3>Unseen</h3>") == 1
+    assert ">WER</th>" in html
+    assert "CER" not in html
+    seen_html, unseen_html = html.split("<h3>Unseen</h3>", 1)
+    assert seen_html.index("0.000") < seen_html.index("0.500")
+    assert unseen_html.index("0.330") < unseen_html.index("0.800")
+    assert ">ok</td>" in seen_html
+    assert "|" not in html.split("Prediction")[-1]
+    assert "text-align:left" in html
+    assert "width:52%" in html
+    assert "width:42%" in html
 
 
 def test_greedy_sentence_report_from_export():

@@ -30,12 +30,30 @@ def test_amp_ctx_cuda_requests_bf16(monkeypatch):
         return nullcontext()
 
     monkeypatch.setattr(torch, "autocast", _fake_autocast)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _device: (8, 0))
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: True)
     amp_ctx(torch.device("cuda"))
     assert called == {
         "device_type": "cuda",
         "dtype": torch.bfloat16,
         "enabled": True,
     }
+
+
+def test_amp_ctx_pre_ampere_cuda_is_disabled(monkeypatch):
+    called: dict = {}
+
+    def _fake_autocast(device_type, dtype=None, enabled=True, **kwargs):
+        called["enabled"] = enabled
+        return nullcontext()
+
+    monkeypatch.setattr(torch, "autocast", _fake_autocast)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _device: (7, 5))
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: False)
+    amp_ctx(torch.device("cuda"))
+    assert called["enabled"] is False
 
 
 @pytest.mark.gpu

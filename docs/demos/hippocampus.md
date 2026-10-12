@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Hippocampus
 
 Rat position. Keys: `hippo_achilles`, `hippo_buddy`, `hippo_cicero`,

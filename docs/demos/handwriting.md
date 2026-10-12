@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Handwriting
 
 NLP21 handwriting. Training reports greedy CER. Language-model rescoring

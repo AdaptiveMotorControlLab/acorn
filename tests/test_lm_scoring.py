@@ -36,7 +36,7 @@ def test_ngram_metrics_use_first_best():
     nbest.trials[0] = list(reversed(nbest.trials[0]))
     wer_if_resorted, _ = score_ngram_metrics(nbest, ["she>was~"], "nlp")
     assert wer_first == 0.0
-    assert wer_if_resorted == 1.0
+    assert wer_if_resorted == 2 / 3
 
 
 def test_sentence_error_rates_match_normalized_tokens():
@@ -47,8 +47,42 @@ def test_sentence_error_rates_match_normalized_tokens():
     )
     assert wer_list[0] == 0.0
     assert cer_list[0] == 0.0
-    assert wer_list[1] == 1.0
+    assert wer_list[1] == 2 / 3
     assert cer_list[1] > 0.0
+    glued, _ = sentence_error_rates(
+        ["they were."],
+        ["she>was~"],
+        "nlp",
+        detach_punct=False,
+    )
+    assert glued == [1.0]
+
+
+def test_nlp_words_treat_punctuation_as_own_tokens():
+    from acorn.lm.normalize import words
+
+    assert words("figures?", "nlp") == ["figures", "?"]
+    assert words("cases, say, for musical instruments?", "nlp") == [
+        "cases",
+        ",",
+        "say",
+        ",",
+        "for",
+        "musical",
+        "instruments",
+        "?",
+    ]
+    assert words("revulsion in the desert.", "nlp") == [
+        "revulsion",
+        "in",
+        "the",
+        "desert",
+        ".",
+    ]
+    assert words("don't speak", "nlp") == ["don't", "speak"]
+    assert words("she>was~", "nlp") == ["she", "was", "."]
+    assert words("figures?", "nlp", detach_punct=False) == ["figures?"]
+    assert words("she>was~", "nlp", detach_punct=False) == ["she", "was."]
 
 
 def test_mix_alpha_one_ignores_ngram():
