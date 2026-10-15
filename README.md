@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/_static/logo.png" alt="ACORN" width="520">
-</p>
-
 # Acorn
 
 Brain-computer interfaces decode movement or language from neural activity.

@@ -79,8 +79,6 @@ html_css_files = ["notebooks.css"]
 html_copy_source = True
 templates_path = ["_templates"]
 html_title = "Acorn"
-html_logo = "_static/logo.png"
-html_favicon = "_static/favicon.ico"
 html_theme_options = {
     "header_links_before_dropdown": 5,
     "navbar_align": "left",
@@ -88,7 +86,7 @@ html_theme_options = {
     "show_nav_level": 3,
     "navigation_depth": 4,
     "show_toc_level": 2,
-    "logo": {"alt_text": "ACORN"},
+    "logo": {"text": "Acorn"},
     "icon_links": [
         {
             "name": "GitHub",
