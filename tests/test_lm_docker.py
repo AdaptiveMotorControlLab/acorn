@@ -1,4 +1,4 @@
-"""P-05: Kaldi argv has no --gpus; neural --gpus only after NVIDIA probe."""
+"""Docker argv for the language-model stage: Kaldi never gets a GPU, the neural step only when visible."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ from pathlib import Path
 import pytest
 
 from acorn.lm.docker_run import (
+    _gpus_flag,
     _neural_use_gpus,
+    _visible_gpu_devices,
     build_kaldi_image,
-    docker_has_nvidia_runtime,
     docker_kaldi_args,
     docker_neural_args,
     effective_memory_gib,
@@ -83,17 +84,11 @@ def test_neural_args_gpus_only_when_requested(tmp_path):
     assert with_gpu[with_gpu.index("--gpus") + 1] == "all"
 
 
-def test_hf_cache_dir_expands_user(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("HF_HOME", "~/hf-cache")
-    got = hf_cache_dir()
-    assert got == (tmp_path / "hf-cache").resolve()
-    assert "~" not in str(got)
-
-
-def test_neural_hf_home_tilde_bind_is_writable(monkeypatch, tmp_path):
+def test_hf_home_tilde_is_expanded_and_bound_writable(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("HF_HOME", "~/hf")
+    expected = (tmp_path / "hf").resolve()
+    assert hf_cache_dir() == expected
     nbest = tmp_path / "nbest.json"
     nbest.write_text("{}")
     cmd = docker_neural_args(
@@ -103,8 +98,7 @@ def test_neural_hf_home_tilde_bind_is_writable(monkeypatch, tmp_path):
         gpus=False,
         host_ram_bytes=72 * 1024**3,
     )
-    expected = f"{(tmp_path / 'hf').resolve()}:/hf"
-    assert expected in cmd
+    assert f"{expected}:/hf" in cmd
     assert ":/hf:ro" not in " ".join(cmd)
 
 
@@ -123,21 +117,39 @@ def test_speech_neural_args_include_8bit(tmp_path):
     assert "--gpus" in cmd
 
 
-def test_neural_skips_gpus_when_cuda_visible_devices_empty(monkeypatch):
-    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
-    assert _neural_use_gpus(True) is False
-    monkeypatch.delenv("CUDA_VISIBLE_DEVICES")
+def test_gpu_selection_follows_cuda_visible_devices(monkeypatch):
+    assert _gpus_flag(None) == "all"
+    assert _gpus_flag("1") == "device=1"
+    assert _gpus_flag("0,2") == '"device=0,2"'
+
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    assert _visible_gpu_devices() is None
     assert _neural_use_gpus(True) is True
+    for raw, expected in (
+        ("1", "1"),
+        (" 0, 2 ", "0,2"),
+        ("GPU-c65fd041-9bfc-58c8-0782-30dfa5aac1c3", "GPU-c65fd041-9bfc-58c8-0782-30dfa5aac1c3"),
+        ("", None),  # an empty value hides every GPU
+    ):
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", raw)
+        assert _visible_gpu_devices() == expected
+    assert _neural_use_gpus(True) is False
 
 
-def test_run_neural_omits_gpus_when_cuda_hidden(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    ("visible", "expected_gpus"),
+    [("", None), ("1", "device=1")],  # hidden GPUs -> no flag; one kept GPU -> only that one
+)
+def test_run_neural_rescore_passes_only_the_gpus_the_caller_kept(
+    monkeypatch, tmp_path, visible, expected_gpus
+):
     captured: list[list[str]] = []
 
     def fake_run(cmd, **_kwargs):
         captured.append(list(cmd))
         return subprocess.CompletedProcess(cmd, 0)
 
-    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
     monkeypatch.setattr("acorn.lm.docker_run.docker_has_nvidia_runtime", lambda: True)
     monkeypatch.setattr("acorn.lm.docker_run._run_docker", fake_run)
     nbest = tmp_path / "nbest.json"
@@ -149,8 +161,11 @@ def test_run_neural_omits_gpus_when_cuda_hidden(monkeypatch, tmp_path):
         host_ram_bytes=72 * 1024**3,
         hf_home=tmp_path / "hf",
     )
-    assert captured
-    assert "--gpus" not in captured[0]
+    cmd = captured[0]
+    if expected_gpus is None:
+        assert "--gpus" not in cmd
+    else:
+        assert cmd[cmd.index("--gpus") + 1] == expected_gpus
 
 
 def test_memory_cap_ninety_percent_host():
@@ -267,13 +282,22 @@ def test_neural_worker_omits_hf_cache_dir(monkeypatch, tmp_path):
     assert "cache_dir" not in seen["kwargs"]
 
 
-def test_docker_info_daemon_down_is_not_nvidia(monkeypatch):
+def test_container_logs_are_captured_not_printed_and_surface_on_failure(monkeypatch, tmp_path):
+    seen: list[dict] = []
+
+    def fake_run(cmd, *args, **kwargs):
+        seen.append(kwargs)
+        if cmd[:2] == ["docker", "info"]:
+            return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+        raise subprocess.CalledProcessError(2, cmd, stderr=b"decode_worker: out of memory")
+
     monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: "/usr/bin/docker")
-
-    def boom(*args, **kwargs):
-        raise subprocess.CalledProcessError(1, ["docker", "info"])
-
-    monkeypatch.setattr("acorn.lm.docker_run.subprocess.run", boom)
-    with pytest.raises(LmPrerequisiteError, match="daemon") as exc:
-        docker_has_nvidia_runtime()
-    assert "NVIDIA" not in str(exc.value)
+    monkeypatch.setattr("acorn.lm.docker_run.subprocess.run", fake_run)
+    job, tlg = tmp_path / "job", tmp_path / "tlg"
+    job.mkdir()
+    tlg.mkdir()
+    with pytest.raises(LmPrerequisiteError, match="out of memory"):
+        run_kaldi_decode(
+            job, tlg, tmp_path / "nbest.json", original_preset("nlp"), host_ram_bytes=72 * 1024**3
+        )
+    assert seen[-1].get("capture_output") is True  # a notebook shows no Kaldi log lines

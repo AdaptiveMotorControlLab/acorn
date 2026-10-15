@@ -1,5 +1,6 @@
 """Windowed R^2 evaluation sanity checks (CPU, synthetic)."""
 
+import pytest
 import torch
 import torch.nn as nn
 
@@ -16,22 +17,14 @@ class _IdentityDecoder(nn.Module):
         return embs
 
 
-def test_evaluate_r2_perfect_predictor():
+@pytest.mark.parametrize("window_size", [64, 128])
+def test_evaluate_r2_perfect_predictor(window_size):
     enc = _IdentityEncoder()
     dec = _IdentityDecoder()
-    # Labels equal neural features → identity encode/decode ⇒ R² = 1.
+    # Labels equal neural features -> identity encode/decode => R^2 = 1.
     x = torch.randn(512, 3)
     y = x.clone()
-    r2 = evaluate_r2(enc, dec, x, y, device=torch.device("cpu"), window_size=128)
-    assert abs(r2 - 1.0) < 1e-5
-
-
-def test_evaluate_r2_window_64():
-    enc = _IdentityEncoder()
-    dec = _IdentityDecoder()
-    x = torch.randn(256, 3)
-    y = x.clone()
-    r2 = evaluate_r2(enc, dec, x, y, device=torch.device("cpu"), window_size=64)
+    r2 = evaluate_r2(enc, dec, x, y, device=torch.device("cpu"), window_size=window_size)
     assert abs(r2 - 1.0) < 1e-5
 
 

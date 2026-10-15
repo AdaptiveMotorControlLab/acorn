@@ -1,4 +1,4 @@
-"""Tiny CPU lock of eval-time L2 attack vs cluster multi_under_adv math."""
+"""The test-time l2 attack: parity with the frozen reference, and the perturbation budget."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import torch
 import torch.nn as nn
 
 from acorn.eval.adv import l2_attack_eval
-from tests.reference_macorn_adv import reference_l2_attack_eval
+from tests.reference_acorn_adv import reference_l2_attack_eval
 
 
 class _IdEnc(nn.Module):
@@ -28,7 +28,7 @@ class _IdDec(nn.Module):
         return predictions, y
 
 
-def test_l2_attack_eval_matches_cluster_multi_under_adv():
+def test_l2_attack_eval_matches_the_frozen_reference():
     torch.manual_seed(0)
     x = torch.randn(4, 3)
     y = torch.randn(4, 3)
@@ -62,3 +62,37 @@ def test_l2_attack_eval_matches_cluster_multi_under_adv():
     torch.testing.assert_close(got, expect)
     assert not torch.allclose(got, x)
     assert not got.requires_grad
+
+
+def test_l2_attack_eval_stays_inside_the_epsilon_ball():
+    torch.manual_seed(1)
+    x = torch.randn(5, 3)
+    y = torch.randn(5, 3)
+    epsilon = 0.3
+    got = l2_attack_eval(
+        x.clone(),
+        y,
+        _IdEnc(),
+        _IdDec(),
+        "s",
+        epsilon=epsilon,
+        num_steps=4,
+        device=torch.device("cpu"),
+    )
+    radii = (got - x).norm(dim=1)
+    assert float(radii.max()) <= epsilon + 1e-5
+    assert float(radii.max()) > 0
+
+
+def test_l2_attack_eval_with_zero_epsilon_returns_the_input():
+    x = torch.randn(4, 3)
+    out = l2_attack_eval(
+        x.clone(),
+        torch.randn(4, 3),
+        _IdEnc(),
+        _IdDec(),
+        "s",
+        epsilon=0.0,
+        device=torch.device("cpu"),
+    )
+    torch.testing.assert_close(out, x)

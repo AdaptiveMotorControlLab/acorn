@@ -1,10 +1,10 @@
-"""Frozen CEBRA-main-time Solver.step + amp_ctx (cluster tree, not vendored True body)."""
+"""Frozen copy of the CEBRA ``Solver.step`` and ``amp_ctx`` this repo started from."""
 
 from __future__ import annotations
 
 import torch
 
-import cebra.data
+from acorn._vendor import cebra
 
 
 def amp_ctx(device):

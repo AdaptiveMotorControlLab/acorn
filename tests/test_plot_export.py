@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 import torch
 import torch.nn as nn
 
@@ -14,7 +15,7 @@ from acorn.eval.plot_export import (
     _day_npz_payload,
     export_plot_data,
 )
-from examples.save_run import save_day_npz
+from acorn.io import save_day_npz
 
 
 class _IdentityEncoder(nn.Module):
@@ -87,94 +88,64 @@ def test_save_day_npz_roundtrip(tmp_path):
         0,
         1,
     )
-    path = tmp_path / "day0.npz"
+    path = tmp_path / "seen.npz"
     save_day_npz(path, payload)
     loaded = np.load(path, allow_pickle=True)
     assert float(loaded["r2_overall"]) == 0.5
     assert int(loaded["showcase_trial_idx"]) == 0
 
 
-def test_export_plot_data_returns_payload(tmp_path, monkeypatch):
-    n_labels = 7
-    trial = (torch.randn(256, n_labels), torch.randn(256, n_labels))
-    train_trials = [trial, trial]
-    test_trials = [trial]
-
-    def _fake_trials(*_a, **_k):
-        x = torch.cat([t[0] for t in train_trials + test_trials])
-        y = torch.cat([t[1] for t in train_trials + test_trials])
-        return train_trials, test_trials, x, y, x, y
-
-    monkeypatch.setattr("acorn.eval.plot_export.load_day_trials", _fake_trials)
+def _patch_export(monkeypatch, train_trials, test_trials, collect=None):
+    """Replace the data access of ``export_plot_data`` with in-memory trials."""
     monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_with_test_trials",
-        lambda *_a, **_k: None,
+        "acorn.eval.plot_export.load_day_trials",
+        lambda *_a, **_k: (train_trials, test_trials, None, None, None, None),
     )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_all_trials",
-        lambda *_a, **_k: None,
-    )
-    loader = _FakeLoader([], [])
-    payload = export_plot_data(
-        _IdentityEncoder(),
-        _IdentityDecoder(),
-        loader,
-        "jango",
-        "Jango_ISO_2015_raw",
-        dayk_idx=1,
-        device=torch.device("cpu"),
-        xds_smooth=False,
-        train_day=0,
-    )
-    assert payload["manifest"]["dataset_key"] == "jango"
-    assert payload["manifest"]["plot_type"] == "emg"
-    assert "actual_trials" in payload["day0"]
-    assert "actual_trials" in payload["dayk"]
-    assert not (tmp_path / "manifest.json").exists()
-    assert not list(tmp_path.iterdir())
-    assert payload["manifest"]["showcase_len"] == 40
-    assert int(payload["day0"]["showcase_trial_idx"]) == EMG_SHOWCASE["jango"]["day0"][0]
-    assert int(payload["dayk"]["showcase_trial_idx"]) == EMG_SHOWCASE["jango"]["dayk"][0]
-    assert payload["manifest"]["plot_channel_display"] == ["FCR"]
-    assert len(payload["manifest"]["plot_channel_display"]) == 1
+    if collect is not None:
+        monkeypatch.setattr("acorn.eval.plot_export.collect_stream_trial_predictions", collect)
+    for aligner in ("_align_target_dirs_with_test_trials", "_align_target_dirs_all_trials"):
+        monkeypatch.setattr(f"acorn.eval.plot_export.{aligner}", lambda *_a, **_k: None)
 
 
-def test_export_plot_data_pop_single_channel_window(tmp_path, monkeypatch):
-    n_labels = 11
-    trial = (torch.randn(256, n_labels), torch.randn(256, n_labels))
-
-    def _fake_trials(*_a, **_k):
-        return [trial], [trial], trial[0], trial[1], trial[0], trial[1]
-
-    monkeypatch.setattr("acorn.eval.plot_export.load_day_trials", _fake_trials)
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_with_test_trials",
-        lambda *_a, **_k: None,
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_all_trials",
-        lambda *_a, **_k: None,
-    )
-    payload = export_plot_data(
+def _export(key, dataset_name, *, xds_smooth=False, **kwargs):
+    return export_plot_data(
         _IdentityEncoder(),
         _IdentityDecoder(),
         _FakeLoader([], []),
-        "pop",
-        "Pop_PG_2021",
-        dayk_idx=1,
+        key,
+        dataset_name,
+        unseen_day_idx=1,
         device=torch.device("cpu"),
-        xds_smooth=True,
+        xds_smooth=xds_smooth,
         train_day=0,
+        **kwargs,
     )
-    assert payload["manifest"]["dataset_key"] == "pop"
-    assert payload["manifest"]["plot_channel_display"] == ["EPM"]
-    assert len(payload["manifest"]["plot_channel_indices"]) == 1
-    assert payload["manifest"]["showcase_len"] == 50
-    assert int(payload["day0"]["showcase_len"]) == 50
-    assert int(payload["day0"]["showcase_trial_idx"]) == EMG_SHOWCASE["pop"]["day0"][0]
-    assert int(payload["day0"]["showcase_start"]) == EMG_SHOWCASE["pop"]["day0"][1]
-    assert int(payload["dayk"]["showcase_trial_idx"]) == EMG_SHOWCASE["pop"]["dayk"][0]
-    assert not (tmp_path / "manifest.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("key", "dataset_name", "n_labels", "channel", "showcase_len"),
+    [
+        ("iw_j", "Jango_ISO_2015_raw", 7, "FCR", 40),
+        ("pg_p", "Pop_PG_2021", 11, "EPM", 50),
+    ],
+)
+def test_export_plot_data_returns_the_emg_showcase_payload(
+    monkeypatch, key, dataset_name, n_labels, channel, showcase_len
+):
+    trial = (torch.randn(256, n_labels), torch.randn(256, n_labels))
+    _patch_export(monkeypatch, [trial, trial], [trial])
+    payload = _export(key, dataset_name)
+    manifest = payload["manifest"]
+    assert manifest["dataset_key"] == key
+    assert manifest["plot_type"] == "emg"
+    assert manifest["plot_channel_display"] == [channel]
+    assert len(manifest["plot_channel_indices"]) == 1
+    assert manifest["showcase_len"] == showcase_len
+    for split in ("seen", "unseen"):
+        assert "actual_trials" in payload[split]
+        assert int(payload[split]["showcase_trial_idx"]) == EMG_SHOWCASE[key][split][0]
+    assert int(payload["seen"]["showcase_len"]) == showcase_len
+    assert int(payload["seen"]["showcase_start"]) == EMG_SHOWCASE[key]["seen"][1]
 
 
 def test_export_plot_data_forwards_window_size(monkeypatch):
@@ -187,63 +158,11 @@ def test_export_plot_data_forwards_window_size(monkeypatch):
         actuals = [torch.zeros(256, n_labels).numpy() for _ in trials]
         return preds, actuals, 0.0, torch.zeros(n_labels).numpy()
 
-    monkeypatch.setattr("acorn.eval.plot_export.collect_stream_trial_predictions", _fake_collect)
-    monkeypatch.setattr(
-        "acorn.eval.plot_export.load_day_trials",
-        lambda *_a, **_k: (
-            [(torch.zeros(256, 7), torch.zeros(256, 7))],
-            [(torch.zeros(256, 7), torch.zeros(256, 7))],
-            None,
-            None,
-            None,
-            None,
-        ),
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_with_test_trials",
-        lambda *_a, **_k: None,
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_all_trials",
-        lambda *_a, **_k: None,
-    )
-    export_plot_data(
-        _IdentityEncoder(),
-        _IdentityDecoder(),
-        _FakeLoader([], []),
-        "jango",
-        "Jango_ISO_2015_raw",
-        dayk_idx=1,
-        device=torch.device("cpu"),
-        xds_smooth=False,
-        train_day=0,
-        window_size=64,
-    )
+    trial = (torch.zeros(256, 7), torch.zeros(256, 7))
+    _patch_export(monkeypatch, [trial], [trial], collect=_fake_collect)
+    _export("iw_j", "Jango_ISO_2015_raw", window_size=64)
     assert seen
     assert all(value == 64 for value in seen)
-
-
-def test_export_mihili_rt_stores_fixed_plot_trial_indices(monkeypatch):
-    train_trials = [_cursor_trial(0.0), _cursor_trial(1.0)]
-    test_trials = [_cursor_trial(float(i)) for i in range(8)]
-    _patch_reach_export(monkeypatch, train_trials, test_trials)
-    payload = export_plot_data(
-        _IdentityEncoder(),
-        _IdentityDecoder(),
-        _FakeLoader([], []),
-        "mihili_rt",
-        "Mihili_RT_2013_2014_raw",
-        dayk_idx=1,
-        device=torch.device("cpu"),
-        xds_smooth=False,
-        train_day=0,
-    )
-    idx = [int(i) for i in payload["day0"]["plot_trial_indices"]]
-    assert idx == list(RTM_TRIAL_INDICES["day0"])
-    assert [int(i) for i in payload["dayk"]["plot_trial_indices"]] == list(
-        RTM_TRIAL_INDICES["dayk"]
-    )
-    assert "plot_trial_indices" not in payload["manifest"]
 
 
 def _fake_rtm_collect(encoder, decoder, trials, device, window_size=256):
@@ -253,25 +172,6 @@ def _fake_rtm_collect(encoder, decoder, trials, device, window_size=256):
     return preds, actuals, 0.1, np.zeros(n_labels)
 
 
-def _patch_reach_export(monkeypatch, train_trials, test_trials):
-    monkeypatch.setattr(
-        "acorn.eval.plot_export.load_day_trials",
-        lambda *_a, **_k: (train_trials, test_trials, None, None, None, None),
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export.collect_stream_trial_predictions",
-        _fake_rtm_collect,
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_with_test_trials",
-        lambda *_a, **_k: None,
-    )
-    monkeypatch.setattr(
-        "acorn.eval.plot_export._align_target_dirs_all_trials",
-        lambda *_a, **_k: None,
-    )
-
-
 def _cursor_trial(offset: float):
     n_labels = 6
     y = torch.arange(32, dtype=torch.float32).unsqueeze(1).repeat(1, n_labels) + offset
@@ -279,20 +179,18 @@ def _cursor_trial(offset: float):
     return x, y
 
 
-def test_export_mihili_co_omits_plot_trial_indices(monkeypatch):
+def test_export_stores_fixed_plot_trial_indices_for_rt_m_only(monkeypatch):
     train_trials = [_cursor_trial(0.0), _cursor_trial(1.0)]
     test_trials = [_cursor_trial(float(i)) for i in range(8)]
-    _patch_reach_export(monkeypatch, train_trials, test_trials)
-    payload = export_plot_data(
-        _IdentityEncoder(),
-        _IdentityDecoder(),
-        _FakeLoader([], []),
-        "mihili_co",
-        "Mihili_CO_2014_raw",
-        dayk_idx=1,
-        device=torch.device("cpu"),
-        xds_smooth=False,
-        train_day=0,
+    _patch_export(monkeypatch, train_trials, test_trials, collect=_fake_rtm_collect)
+
+    rt_m = _export("rt_m", "Mihili_RT_2013_2014_raw")
+    assert [int(i) for i in rt_m["seen"]["plot_trial_indices"]] == list(RTM_TRIAL_INDICES["seen"])
+    assert [int(i) for i in rt_m["unseen"]["plot_trial_indices"]] == list(
+        RTM_TRIAL_INDICES["unseen"]
     )
-    assert "plot_trial_indices" not in payload["day0"]
-    assert "plot_trial_indices" not in payload["dayk"]
+    assert "plot_trial_indices" not in rt_m["manifest"]
+
+    co_m = _export("co_m", "Mihili_CO_2014_raw")
+    assert "plot_trial_indices" not in co_m["seen"]
+    assert "plot_trial_indices" not in co_m["unseen"]

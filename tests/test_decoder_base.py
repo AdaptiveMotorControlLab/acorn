@@ -33,7 +33,7 @@ def test_sample_embedding_windows_matches_stacked_slices():
 def test_forward_skips_pack_when_lengths_constant():
     torch.manual_seed(0)
     dec = BaseGRUDecoder(
-        ceb_out=4,
+        embedding_dim=4,
         hidden=8,
         layers=1,
         dropout=0.0,
@@ -54,7 +54,7 @@ def test_forward_skips_pack_when_lengths_constant():
 def test_forward_still_packs_variable_lengths():
     torch.manual_seed(0)
     dec = BaseGRUDecoder(
-        ceb_out=4,
+        embedding_dim=4,
         hidden=8,
         layers=1,
         dropout=0.0,
@@ -62,17 +62,25 @@ def test_forward_still_packs_variable_lengths():
         window_size=8,
         device=torch.device("cpu"),
     )
+    dec.eval()
     embs = torch.randn(2, 8, 4)
     lengths = torch.tensor([8, 5])
-    out = dec.forward(embs, lengths)
-    assert out.shape[0] == 2
-    assert out.shape[-1] == 2
+    with torch.no_grad():
+        out = dec.forward(embs, lengths)
+        assert out.shape == (2, 8, 2)
+        # each row equals decoding that window alone at its own length ...
+        assert torch.allclose(out[0], dec.forward(embs[:1], None)[0], atol=1e-5)
+        assert torch.allclose(out[1, :5], dec.forward(embs[1:, :5], None)[0], atol=1e-5)
+        # ... so the padded tail of the short window cannot influence its output
+        scrambled = embs.clone()
+        scrambled[1, 5:] = torch.randn(3, 4)
+        assert torch.allclose(dec.forward(scrambled, lengths)[1, :5], out[1, :5], atol=1e-5)
 
 
 def test_score_matches_per_window_loop():
     torch.manual_seed(0)
     dec = BaseGRUDecoder(
-        ceb_out=4,
+        embedding_dim=4,
         hidden=8,
         layers=1,
         dropout=0.0,

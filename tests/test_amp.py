@@ -13,7 +13,7 @@ from tests.conftest import requires_cuda
 
 def test_amp_ctx_cpu_is_disabled():
     ctx = amp_ctx(torch.device("cpu"))
-    assert ctx._enabled is False
+    assert isinstance(ctx, nullcontext)
     x = torch.ones(2, dtype=torch.float32)
     with ctx:
         y = x + x
@@ -45,15 +45,17 @@ def test_amp_ctx_pre_ampere_cuda_is_disabled(monkeypatch):
     called: dict = {}
 
     def _fake_autocast(device_type, dtype=None, enabled=True, **kwargs):
-        called["enabled"] = enabled
+        called["autocast"] = True
         return nullcontext()
 
     monkeypatch.setattr(torch, "autocast", _fake_autocast)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _device: (7, 5))
     monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda: False)
-    amp_ctx(torch.device("cuda"))
-    assert called["enabled"] is False
+    ctx = amp_ctx(torch.device("cuda"))
+    # No bf16: ``amp_ctx`` returns a plain ``nullcontext`` and never requests autocast.
+    assert isinstance(ctx, nullcontext)
+    assert "autocast" not in called
 
 
 @pytest.mark.gpu

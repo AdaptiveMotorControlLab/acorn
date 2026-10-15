@@ -73,17 +73,17 @@ def test_emg_preprocessing_drops_bad_channels_and_clips():
     np.testing.assert_allclose(out[1], expected[1])
 
 
-def test_unit_names_jango_vs_other_are_pinned(isolated_loader):
-    jango = isolated_loader.get_all_unit_names("Jango_ISO_2015_raw")
+def test_unit_names_iw_j_vs_other_are_pinned(isolated_loader):
+    iw_j_names = isolated_loader.get_all_unit_names("Jango_ISO_2015_raw")
     other = isolated_loader.get_all_unit_names("Mihili_CO_2014_raw")
-    assert len(jango) == 96
+    assert len(iw_j_names) == 96
     assert len(other) == 96
-    assert jango[0] == "elec93" and jango[-1] == "elec9"
+    assert iw_j_names[0] == "elec93" and iw_j_names[-1] == "elec9"
     assert other[0] == "elec78" and other[-1] == "elec9"
-    assert _names_hash(jango) == _JANGO_HASH
+    assert _names_hash(iw_j_names) == _JANGO_HASH
     assert _names_hash(other) == _OTHER_HASH
     # startswith("Jango") is the branch, not exact dataset-name equality.
-    assert isolated_loader.get_all_unit_names("JangoX") == jango
+    assert isolated_loader.get_all_unit_names("JangoX") == iw_j_names
     assert isolated_loader.get_all_unit_names("Pop_PG_2021") == other
 
 
@@ -144,36 +144,22 @@ def test_parse_session_date(isolated_loader):
         isolated_loader.parse_session_date("no_date_here.mat")
 
 
-def test_loader_mismatch_raises(tmp_path):
+def test_loader_is_a_singleton_per_data_root(tmp_path):
     DatasetLoader.reset()
-    DatasetLoader(data_root_dir=str(tmp_path / "a"), cache_dir=str(tmp_path / "ca"))
-    with pytest.raises(RuntimeError) as exc_info:
-        DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(tmp_path / "ca"))
-    msg = str(exc_info.value)
-    assert "data_root_dir" in msg
-    assert "DatasetLoader.reset()" in msg
-    assert "ACORN_DATA_DIR" in msg
-    DatasetLoader.reset()
-
-
-def test_loader_reset_allows_new_root(tmp_path):
-    DatasetLoader.reset()
-    first = DatasetLoader(data_root_dir=str(tmp_path / "a"), cache_dir=str(tmp_path / "c"))
-    DatasetLoader.reset()
-    second = DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(tmp_path / "c"))
-    assert first is not second
-    assert second.data_root_dir == str((tmp_path / "b").resolve())
-    DatasetLoader.reset()
-
-
-def test_loader_equivalent_normalized_paths_same_instance(tmp_path):
-    DatasetLoader.reset()
-    root = tmp_path / "data"
-    cache = tmp_path / "cache"
-    first = DatasetLoader(data_root_dir=str(root), cache_dir=str(cache))
-    second = DatasetLoader(data_root_dir=str(root / "."), cache_dir=str(cache))
-    assert first is second
-    DatasetLoader.reset()
+    try:
+        root, cache = tmp_path / "a", tmp_path / "cache"
+        first = DatasetLoader(data_root_dir=str(root), cache_dir=str(cache))
+        # an equivalent normalized path is the same root
+        assert DatasetLoader(data_root_dir=str(root / "."), cache_dir=str(cache)) is first
+        # a different root is refused until the singleton is reset
+        with pytest.raises(RuntimeError, match="data_root_dir"):
+            DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(cache))
+        DatasetLoader.reset()
+        second = DatasetLoader(data_root_dir=str(tmp_path / "b"), cache_dir=str(cache))
+        assert second is not first
+        assert second.data_root_dir == str((tmp_path / "b").resolve())
+    finally:
+        DatasetLoader.reset()
 
 
 def test_download_from_drive_decline_skips_gdown(isolated_loader, monkeypatch):

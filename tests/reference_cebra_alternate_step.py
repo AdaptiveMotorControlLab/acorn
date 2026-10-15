@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import torch
 
-import cebra.data
-from cebra.solver.base import _l2_normalize, _proj_l2_ball, _rand_radius_like
+from acorn._vendor import cebra
+from acorn._vendor.cebra.solver.base import _l2_normalize, _proj_l2_ball, _rand_radius_like
 
 
 def reference_alternate_step(solver, batch: cebra.data.Batch) -> dict:

@@ -4,12 +4,18 @@ import pytest
 import torch
 
 from acorn.train.adversarial import (
-    l2_adv_cebra,
+    init_adv_noise,
+    l2_adversarial_step,
     l2_normalize,
     min_l2_distance_data,
+    pgd_step,
     proj_l2_ball,
 )
-from tests.conftest import device_params
+from tests.reference_acorn_time_bin_pgd import (
+    reference_oneshot_init,
+    reference_time_bin_init,
+    reference_time_bin_step,
+)
 
 
 def test_l2_normalize_unit_norm():
@@ -19,21 +25,15 @@ def test_l2_normalize_unit_norm():
     assert torch.allclose(norms, torch.ones(8), atol=1e-5)
 
 
-def test_proj_l2_ball_inside_unchanged():
-    orig = torch.zeros(4, 5)
-    adv = torch.ones(4, 5) * 0.01
-    out = proj_l2_ball(adv, orig, epsilon=1.0)
-    assert torch.allclose(out, adv, atol=1e-6)
+def test_proj_l2_ball_keeps_inside_points_and_clips_outside_ones_to_the_radius():
+    orig = torch.zeros(3, 10)
+    inside = torch.full((3, 10), 0.01)
+    assert torch.allclose(proj_l2_ball(inside, orig, epsilon=1.0), inside, atol=1e-6)
 
-
-def test_proj_l2_ball_clips_to_eps():
-    orig = torch.zeros(2, 10)
-    adv = torch.ones(2, 10) * 10.0
+    outside = torch.full((3, 10), 10.0)
     eps = 0.5
-    out = proj_l2_ball(adv, orig, epsilon=eps)
-    delta = (out - orig).reshape(2, -1)
-    norms = delta.norm(p=2, dim=1)
-    assert torch.allclose(norms, torch.full((2,), eps), atol=1e-5)
+    delta = proj_l2_ball(outside, orig, epsilon=eps) - orig
+    assert torch.allclose(delta.norm(p=2, dim=1), torch.full((3,), eps), atol=1e-5)
 
 
 def test_min_l2_distance_data_two_points():
@@ -50,27 +50,27 @@ class _FakeBatch:
 
 
 class _FakeModel:
-    def __init__(self, device: torch.device):
-        self.w = torch.nn.Parameter(torch.ones(1, device=device), requires_grad=True)
+    def __init__(self):
+        self.w = torch.nn.Parameter(torch.ones(1), requires_grad=True)
+        self.encoded: list[torch.Tensor] = []
 
-    def encode_cebra_windows(self, x, session_name):
+    def encode_windows(self, x, session_name):
+        self.encoded.append(x.detach().clone())
         return x.reshape(x.size(0), -1).mean(dim=1, keepdim=True) * self.w
 
 
-@pytest.mark.parametrize("device", device_params)
-def test_l2_adv_cebra_calls_clip_grad_fn(device):
+def test_l2_adversarial_step_calls_clip_grad_fn():
     called: list[int] = []
-    x = torch.randn(2, 3, 4, device=device)
-    model = _FakeModel(device)
+    model = _FakeModel()
     opt = torch.optim.SGD([model.w], lr=0.1)
 
     def _crit(r, p, n):
         return (r + p + n).pow(2).mean(), None, None
 
-    l2_adv_cebra(
+    l2_adversarial_step(
         model,
         opt,
-        _FakeBatch(x),
+        _FakeBatch(torch.randn(2, 3, 4)),
         "s",
         _crit,
         0.1,
@@ -79,66 +79,44 @@ def test_l2_adv_cebra_calls_clip_grad_fn(device):
         clip_grad_fn=lambda: called.append(1),
     )
     assert called == [1]
-    assert model.w.device.type == device.type
 
 
-@pytest.mark.parametrize("device", device_params)
-def test_l2_adv_cebra_encodes_pos_neg_once_per_pgd(device):
-    x = torch.randn(2, 3, 4, device=device)
-    model = _FakeModel(device)
-    n_calls = {"n": 0}
-    raw_encode = model.encode_cebra_windows
-
-    def _count_encode(inp, session_name):
-        n_calls["n"] += 1
-        return raw_encode(inp, session_name)
-
-    model.encode_cebra_windows = _count_encode
+@pytest.mark.parametrize("style", ["global", "channel", "time_bin", "oneshot"])
+def test_l2_adversarial_step_trains_on_the_perturbed_window(style):
+    """The final loss is computed on a perturbed reference window that stays inside the budget."""
+    eps = 0.1
+    x = torch.randn(2, 3, 4)
+    model = _FakeModel()
+    before = model.w.detach().clone()
     opt = torch.optim.SGD([model.w], lr=0.1)
 
     def _crit(r, p, n):
         return (r + p + n).pow(2).mean(), None, None
 
-    adv_steps = 10
-    l2_adv_cebra(
-        model,
-        opt,
-        _FakeBatch(x),
-        "s",
-        _crit,
-        0.1,
-        adv_steps,
-        adv_style="global",
-    )
-    # Inner loop: 2 (cached p/n) + adv_steps (r_adv). Train step: r_adv+p+n.
-    assert n_calls["n"] == adv_steps + 5
+    loss = l2_adversarial_step(model, opt, _FakeBatch(x), "s", _crit, eps, 3, adv_style=style)
+    assert torch.isfinite(loss)
+    assert not torch.equal(model.w.detach(), before)
+    # the last three encoder calls are (perturbed reference, positive, negative)
+    perturbed, positive, negative = model.encoded[-3:]
+    assert torch.equal(positive, x) and torch.equal(negative, x)
+    delta = perturbed - x
+    assert delta.abs().max() > 0  # the reference really is perturbed
+    assert delta.abs().max() <= eps + 1e-6  # every l2 ball has radius eps
 
 
-@pytest.mark.parametrize("device", device_params)
-def test_l2_adv_cebra_oneshot_skips_inner_encodes(device):
-    x = torch.randn(2, 3, 4, device=device)
-    model = _FakeModel(device)
-    n_calls = {"n": 0}
-    raw_encode = model.encode_cebra_windows
+def test_random_noise_and_time_bin_perturbations_match_the_frozen_reference():
+    reference = torch.randn(2, 5, 7)
+    torch.manual_seed(0)
+    oneshot = init_adv_noise(reference, 0.5, "oneshot", reference.device)
+    torch.manual_seed(0)
+    torch.testing.assert_close(oneshot, reference_oneshot_init(reference, 0.5))
 
-    def _count_encode(inp, session_name):
-        n_calls["n"] += 1
-        return raw_encode(inp, session_name)
+    torch.manual_seed(0)
+    time_bin = init_adv_noise(reference, 0.5, "time_bin", reference.device)
+    torch.manual_seed(0)
+    torch.testing.assert_close(time_bin, reference_time_bin_init(reference, 0.5))
 
-    model.encode_cebra_windows = _count_encode
-    opt = torch.optim.SGD([model.w], lr=0.1)
-
-    def _crit(r, p, n):
-        return (r + p + n).pow(2).mean(), None, None
-
-    l2_adv_cebra(
-        model,
-        opt,
-        _FakeBatch(x),
-        "s",
-        _crit,
-        0.1,
-        10,
-        adv_style="oneshot",
-    )
-    assert n_calls["n"] == 3
+    grad = torch.randn_like(reference)
+    stepped = pgd_step(time_bin.clone(), grad, reference, 0.5, 0.1, "time_bin")
+    expected = reference_time_bin_step(time_bin.clone(), grad, reference, 0.5, 0.1)
+    torch.testing.assert_close(stepped, expected)

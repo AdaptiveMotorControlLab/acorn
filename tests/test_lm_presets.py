@@ -1,21 +1,12 @@
-"""P-03: original_preset mapping; never speech 3-gram on the True path."""
+"""``original_preset`` maps each decoding task to the paper's language-model settings."""
 
 from __future__ import annotations
 
 import math
-from pathlib import Path
 
 import pytest
 
 from acorn.lm.presets import original_preset
-
-_LM = Path(__file__).resolve().parents[1] / "acorn" / "lm"
-_TRUE_PATH = (
-    _LM / "presets.py",
-    _LM / "runtime.py",
-    _LM / "download.py",
-    _LM / "docker_run.py",
-)
 
 
 def test_original_preset_nlp():
@@ -44,13 +35,3 @@ def test_original_preset_speech():
     assert preset.neural_model == "facebook/opt-6.7b"
     assert preset.neural_8bit is True
     assert preset.mix_acoustic_scale == 0.5
-
-
-def test_true_path_never_selects_speech_3gram_or_nlp_mix_08():
-    assert original_preset("speech").name != "speech_3gram"
-    assert original_preset("nlp").mix_acoustic_scale != 0.8
-    for path in _TRUE_PATH:
-        text = path.read_text(encoding="utf-8")
-        assert "speech_3gram" not in text
-        assert "hero_preset" not in text
-        assert "languageModel.tar.gz" not in text

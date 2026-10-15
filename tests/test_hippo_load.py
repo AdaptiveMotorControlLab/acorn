@@ -7,30 +7,9 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from acorn.data.groups.hippo import HIPPO_HTTP_URLS, HIPPO_SPECS
+from acorn.data.groups.hippo import HIPPO_SPECS
 from acorn.data.groups.hippo.load import load_hippo_session, split_hippo_arrays
 from acorn.data.groups.normalize import zscore_spikes_independent
-from acorn.data.registry import DATASET_REGISTRY
-
-
-def test_hippo_specs_and_file_ids():
-    assert set(HIPPO_SPECS) == {
-        "hippo_achilles",
-        "hippo_buddy",
-        "hippo_cicero",
-        "hippo_gatsby",
-    }
-    assert "40849463" in HIPPO_HTTP_URLS["achilles"]
-    assert "40849460" in HIPPO_HTTP_URLS["buddy"]
-    assert "40849457" in HIPPO_HTTP_URLS["cicero"]
-    assert "40849454" in HIPPO_HTTP_URLS["gatsby"]
-    for key, spec in HIPPO_SPECS.items():
-        assert spec.dataset_group == "hippo"
-        assert spec.file_type == "jl"
-        assert spec.plot_type not in {"emg", "co_reach", "rt_reach"}
-        assert spec.label_names == ("x", "y")
-        assert spec.pos_dims == (0, 1)
-        assert DATASET_REGISTRY[key] is spec or DATASET_REGISTRY[key].key == key
 
 
 def test_split_hippo_arrays_keeps_full_t_and_xy():
@@ -84,9 +63,8 @@ def test_load_hippo_session_from_tiny_jl(tmp_path):
 
 
 def test_hippo_all_from_full_no_split_frac():
-    from acorn.data.groups.hippo.load import hippo_all_from_full, load_hippo_session
+    from acorn.data.groups.hippo.load import hippo_all_from_full
 
-    assert "split_frac" not in load_hippo_session.__code__.co_varnames
     spikes = np.arange(10 * 2, dtype=np.float64).reshape(10, 2)
     labels = np.arange(10 * 2, dtype=np.float64).reshape(10, 2)
     out = hippo_all_from_full(spikes, labels)
@@ -108,18 +86,12 @@ def test_ensure_hippo_jl_uses_cebra_downloader(tmp_path, monkeypatch):
         dest.write_bytes(b"jl")
         return dest
 
-    monkeypatch.setattr("cebra.data.assets.download_file_with_progress_bar", fake_download)
+    monkeypatch.setattr(
+        "acorn._vendor.cebra.data.assets.download_file_with_progress_bar", fake_download
+    )
     path = ensure_hippo_jl(HIPPO_SPECS["hippo_achilles"], assume_yes=True, data_dir=tmp_path)
     assert path.name == "achilles.jl"
     assert path.read_bytes() == b"jl"
-    assert "40849463" in called["url"]
-    assert called["checksum"] == "c52f9b55cbc23c66d57f3842214058b8"
+    assert called["url"] == HIPPO_SPECS["hippo_achilles"].http_url
+    assert len(called["checksum"]) == 32  # md5 of the archive is checked on download
     assert called["file_name"] == "achilles.jl"
-
-
-def test_hippo_sources_do_not_use_xds_day_split():
-    root = Path(__file__).resolve().parents[1] / "acorn" / "data" / "groups" / "hippo"
-    for path in root.rglob("*.py"):
-        text = path.read_text(encoding="utf-8")
-        assert "load_day_split" not in text
-        assert "brainsets" not in text

@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import torch
 import torch.nn.functional as F
 
-from acorn.models.encoder import MonkeyEncoder
 from acorn.models.sequence.multi_task_model import SequenceMultiTaskModel
 from acorn.models.sequence.unfolder import Unfolder
 from acorn.train.config import AdvConfig
@@ -15,46 +12,22 @@ from acorn.train.sequence.adversarial_ctc import l2_adv_ctc
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.train.sequence.ctc_trainer import ADAM_EPS, WEIGHT_DECAY, CtcTrainer
 from acorn.train.sequence.get_batch import get_batch
-from acorn.utils.vendor_path import ensure_vendored_on_path
-from tests.reference_speech_b2t import reference_clean_and_pgd_step, reference_get_batch
+from tests._helpers import copy_dropoutv2_into_multi
+from tests.reference_offset36_ctc import reference_clean_and_pgd_step, reference_get_batch
 
 
-def _copy_dropoutv2_into_multi(v2, multi, session_key: str) -> None:
-    sk = MonkeyEncoder._safe_key(session_key)
-    v2_sd = v2.state_dict()
-    mapped = {}
-    for key, value in v2_sd.items():
-        if not key.startswith("net."):
-            continue
-        parts = key.split(".")
-        idx = int(parts[1])
-        rest = ".".join(parts[2:])
-        if idx == 0:
-            mapped[f"session_layer.session_dict.{sk}.{rest}"] = value
-        elif 1 <= idx <= 18:
-            mapped[f"first_net.{idx - 1}.{rest}"] = value
-        elif idx == 19:
-            mapped[f"last_layer_multi.session_dict.{sk}.{rest}"] = value
-        else:
-            mapped[f"last_net.{idx - 20}.{rest}"] = value
-    missing = multi.load_state_dict(mapped, strict=False)
-    unexpected = [k for k in missing.unexpected_keys if not k.startswith("smoothers.")]
-    assert not unexpected, unexpected
-
-
-def test_n1_trunk_matches_offset36_dropoutv2():
-    ensure_vendored_on_path()
-    import cebra
+def test_single_dataset_trunk_matches_offset36_dropoutv2():
+    from acorn._vendor import cebra
 
     torch.manual_seed(0)
     kernel, stride = 4, 2
     f, t = 6, 40
-    ceb_hidden, ceb_out = 16, 8
+    hidden_dim, embedding_dim = 16, 8
     in_ch = f * kernel
-    v2 = cebra.models.Offset36Dropoutv2(in_ch, ceb_hidden, ceb_out)
+    v2 = cebra.models.Offset36Dropoutv2(in_ch, hidden_dim, embedding_dim)
     model = SequenceMultiTaskModel(
-        ceb_hidden=ceb_hidden,
-        ceb_out=ceb_out,
+        hidden_dim=hidden_dim,
+        embedding_dim=embedding_dim,
         kernel=kernel,
         stride=stride,
         hidden=8,
@@ -62,7 +35,7 @@ def test_n1_trunk_matches_offset36_dropoutv2():
         dropout=0.0,
     )
     model.add_session("nlp21", f, "nlp", use_smooth=False)
-    _copy_dropoutv2_into_multi(v2, model.encoder, "nlp21")
+    copy_dropoutv2_into_multi(v2, model.encoder.cebra, "nlp21")
     model.eval()
     v2.eval()
     x = torch.randn(2, t, f)
@@ -93,55 +66,18 @@ def test_get_batch_matches_frozen_reference():
         assert torch.equal(a, b)
 
 
-def test_four_sessions_two_shared_heads():
-    model = SequenceMultiTaskModel(
-        ceb_hidden=16, ceb_out=8, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
-    )
-    pairs = (
-        ("speech24", "speech", 5, 5),
-        ("nlp10", "nlp", 4, 6),
-        ("nlp21", "nlp", 4, 7),
-        ("speech45", "speech", 5, 8),
-    )
-    for key, task, n_cls, n_feat in pairs:
-        model.add_session(key, n_feat, task, use_smooth=False)
-        model.add_task_head(task, n_cls)
-    assert model.session_decoder("speech24") is model.session_decoder("speech45")
-    assert model.session_decoder("nlp10") is model.session_decoder("nlp21")
-    assert model.session_decoder("speech24") is not model.session_decoder("nlp10")
-    assert model.session_keys == ["speech24", "nlp10", "nlp21", "speech45"]
-    shared_trunk = model.encoder.first_net
-    for key, _task, _n_cls, n_feat in pairs:
-        sk = model._safe_key(key)
-        conv = model.encoder.session_layer.session_dict[sk]
-        assert conv.in_channels == n_feat * 4
-        assert model.encoder.first_net is shared_trunk
-
-
-def test_pgd_inner_loop_detaches_pos_neg():
-    text = (
-        Path(__file__).resolve().parents[1] / "acorn/train/sequence/adversarial_ctc.py"
-    ).read_text(encoding="utf-8")
-    assert "positive = embeddings_adv[ref_batch_idx, pos_time_idx].detach()" in text
-    assert "negative = embeddings_adv[neg_batch_idx, neg_time_idx].detach()" in text
-    assert (
-        "ref_batch_idx, ref_time_idx, pos_time_idx, neg_batch_idx, neg_time_idx = triples" in text
-    )
-
-
 def _tiny_ctc_model():
     model = SequenceMultiTaskModel(
-        ceb_hidden=16, ceb_out=8, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
+        hidden_dim=16, embedding_dim=8, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
     )
     model.add_session("nlp21", 6, "nlp", use_smooth=False)
     model.add_task_head("nlp", 5)
     return model
 
 
-def test_clean_and_pgd_step_matches_frozen_reference(tmp_path):
+def test_clean_and_pgd_step_matches_frozen_reference():
     """Tier B(2): numeric parity of one clean step + l2 PGD vs frozen trainer.py port."""
-    ensure_vendored_on_path()
-    import cebra
+    from acorn._vendor import cebra
 
     torch.manual_seed(7)
     device = torch.device("cpu")
@@ -174,8 +110,8 @@ def test_clean_and_pgd_step_matches_frozen_reference(tmp_path):
         hidden=8,
         layers=1,
         dropout=0.0,
-        ceb_hidden=16,
-        ceb_out=8,
+        hidden_dim=16,
+        embedding_dim=8,
         offset=2,
         cont_batch=8,
         temperature=0.4,

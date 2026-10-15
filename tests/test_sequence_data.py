@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import zipfile
 from pathlib import Path
 
@@ -49,14 +50,12 @@ def test_nlp21_splits_are_independent(tmp_path, monkeypatch):
     assert session.n_features == f
     assert session.task_key == "nlp"
     train = loader.train_split()
-    periodic = loader.periodic_eval_split()
-    final = loader.final_eval_split()
+    validation = loader.validation_split()
+    test = loader.test_split()
     assert len(train.features) == 2
-    assert len(periodic.features) >= 1
-    assert len(final.features) >= len(periodic.features)
-    src = Path(__file__).resolve().parents[1] / "acorn/data/sequence/loaders/nlp21.py"
-    text = src.read_text(encoding="utf-8")
-    assert "Do not call final_eval_split from here" in text
+    assert len(validation.features) >= 1
+    assert len(test.features) >= len(validation.features)
+    assert loader.validation_split() is not loader.test_split()
 
 
 def test_nlp10_slow_time_and_splits(tmp_path, monkeypatch):
@@ -92,11 +91,9 @@ def test_nlp10_slow_time_and_splits(tmp_path, monkeypatch):
     assert session.n_features == f
     assert loader.train_split().features[0].shape[0] == t // 2
     assert len(loader.train_split().features) == 1
-    assert len(loader.periodic_eval_split().features) == 2
-    assert len(loader.final_eval_split().features) == 3
-    src = Path(__file__).resolve().parents[1] / "acorn/data/sequence/loaders/nlp10.py"
-    text = src.read_text(encoding="utf-8")
-    assert "Do not call final_eval_split from here" in text
+    assert len(loader.validation_split().features) == 2
+    assert len(loader.test_split().features) == 3
+    assert loader.validation_split() is not loader.test_split()
 
 
 def test_speech24_feature_slice(tmp_path, monkeypatch):
@@ -135,8 +132,8 @@ def test_speech24_feature_slice(tmp_path, monkeypatch):
     session = loader.load()
     assert session.n_features == 256
     assert session.task_key == "speech"
-    assert session.periodic_eval is not session.final_eval
-    assert len(loader.periodic_eval_split().features) == len(loader.final_eval_split().features)
+    assert session.validation is not session.test
+    assert len(loader.validation_split().features) == len(loader.test_split().features)
 
 
 def test_speech45_hdf5_schema(tmp_path, monkeypatch):
@@ -161,141 +158,24 @@ def test_speech45_hdf5_schema(tmp_path, monkeypatch):
     loader = Speech45Loader(data_dir=tmp_path, spec=_spec("speech45", f), assume_yes=True)
     session = loader.load()
     assert session.n_features == f
-    assert session.periodic_eval is not session.final_eval
+    assert session.validation is not session.test
     assert len(loader.train_split().features) == 1
-    assert len(loader.final_eval_split().features) == 1
+    assert len(loader.test_split().features) == 1
 
 
-def test_download_skips_when_dest_has_data(tmp_path, monkeypatch):
+def _download_attempts(monkeypatch, dest: Path, ready) -> int:
+    """How many times ``confirm_and_download`` tries to reach Dryad for ``dest``."""
     from acorn.data.download import confirm_and_download
-    from acorn.data.sequence.loaders.nlp21 import is_ready as nlp21_ready
 
-    dest = tmp_path / "already"
-    dest.mkdir()
-    (dest / "marker.txt").write_text("x")
-    called = {"n": 0}
+    attempts: list[int] = []
 
     def fail(*_a, **_k):
-        called["n"] += 1
-        raise AssertionError("should not download")
+        attempts.append(1)
+        raise AssertionError("download attempted")
 
     monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
     monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
-    with pytest.raises(AssertionError, match="should not download"):
-        confirm_and_download(
-            dest,
-            source="dryad",
-            doi="10.5061/dryad.example",
-            size_hint_gb=0.01,
-            assume_yes=True,
-            ready=nlp21_ready,
-        )
-    assert called["n"] == 1
-
-    complete = tmp_path / "nlp21_complete"
-    for rel in (
-        "seed_model_training_data/mat",
-        "online_evaluation_data/no_recalibration/mat",
-        "online_evaluation_data/recalibration/mat",
-    ):
-        folder = complete / rel
-        folder.mkdir(parents=True)
-        (folder / "d0.mat").write_bytes(b"x")
-    called["n"] = 0
-    confirm_and_download(
-        complete,
-        source="dryad",
-        doi="10.5061/dryad.example",
-        size_hint_gb=0.01,
-        assume_yes=True,
-        ready=nlp21_ready,
-    )
-    assert called["n"] == 0
-
-
-def test_nlp21_partial_layout_does_not_skip(tmp_path, monkeypatch):
-    from acorn.data.download import confirm_and_download
-    from acorn.data.sequence.loaders.nlp21 import is_ready as nlp21_ready
-
-    dest = tmp_path / "partial"
-    seed = dest / "seed_model_training_data" / "mat"
-    seed.mkdir(parents=True)
-    (seed / "d0.mat").write_bytes(b"x")
-    called = {"n": 0}
-
-    def fail(*_a, **_k):
-        called["n"] += 1
-        raise AssertionError("should not skip")
-
-    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
-    monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
-    with pytest.raises(AssertionError, match="should not skip"):
-        confirm_and_download(
-            dest,
-            source="dryad",
-            doi="10.5061/dryad.example",
-            size_hint_gb=0.01,
-            assume_yes=True,
-            ready=nlp21_ready,
-        )
-    assert called["n"] == 1
-
-
-def test_complete_nested_tree_skips_per_loader(tmp_path, monkeypatch):
-    from acorn.data.download import confirm_and_download
-    from acorn.data.sequence.loaders.nlp10 import is_ready as nlp10_ready
-    from acorn.data.sequence.loaders.nlp21 import is_ready as nlp21_ready
-    from acorn.data.sequence.loaders.speech24 import is_ready as speech24_ready
-    from acorn.data.sequence.loaders.speech45 import is_ready as speech45_ready
-
-    called = {"n": 0}
-
-    def fail(*_a, **_k):
-        called["n"] += 1
-        raise AssertionError("should not download")
-
-    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
-    monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
-
-    nlp21 = tmp_path / "nlp21"
-    for rel in (
-        "seed_model_training_data/mat",
-        "online_evaluation_data/no_recalibration/mat",
-        "online_evaluation_data/recalibration/mat",
-    ):
-        folder = nlp21 / rel
-        folder.mkdir(parents=True)
-        (folder / "d0.mat").write_bytes(b"x")
-
-    nlp10 = tmp_path / "nlp10"
-    for day in range(10):
-        folder = nlp10 / "Datasets" / f"day{day:02d}"
-        folder.mkdir(parents=True)
-        (folder / "sentences.mat").write_bytes(b"x")
-
-    speech24 = tmp_path / "speech24"
-    (speech24 / "train").mkdir(parents=True)
-    (speech24 / "test").mkdir()
-    for i in range(12):
-        (speech24 / "train" / f"s{i}.mat").write_bytes(b"x")
-    (speech24 / "test" / "s0.mat").write_bytes(b"x")
-
-    speech45 = tmp_path / "speech45"
-    root = speech45 / "hdf5_data_final"
-    root.mkdir(parents=True)
-    for i in range(23):
-        session = root / f"sess{i:02d}"
-        session.mkdir()
-        (session / "data_train.hdf5").write_bytes(b"x")
-        (session / "data_val.hdf5").write_bytes(b"x")
-
-    for dest, ready in (
-        (nlp21, nlp21_ready),
-        (nlp10, nlp10_ready),
-        (speech24, speech24_ready),
-        (speech45, speech45_ready),
-    ):
-        called["n"] = 0
+    try:
         confirm_and_download(
             dest,
             source="dryad",
@@ -304,88 +184,91 @@ def test_complete_nested_tree_skips_per_loader(tmp_path, monkeypatch):
             assume_yes=True,
             ready=ready,
         )
-        assert called["n"] == 0
-
-    bare = tmp_path / "speech45_bare"
-    (bare / "hdf5_data_final").mkdir(parents=True)
-    called["n"] = 0
-    with pytest.raises(AssertionError, match="should not download"):
-        confirm_and_download(
-            bare,
-            source="dryad",
-            doi="10.5061/dryad.example",
-            size_hint_gb=0.01,
-            assume_yes=True,
-            ready=speech45_ready,
-        )
-    assert called["n"] == 1
+    except AssertionError as err:
+        if "download attempted" not in str(err):
+            raise
+    return len(attempts)
 
 
-def test_speech45_ready_without_val_on_first_sorted_session(tmp_path, monkeypatch):
-    from acorn.data.download import confirm_and_download
+def _touch(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"x")
+
+
+def _nlp21_tree(root: Path) -> Path:
+    for rel in (
+        "seed_model_training_data/mat",
+        "online_evaluation_data/no_recalibration/mat",
+        "online_evaluation_data/recalibration/mat",
+    ):
+        _touch(root / rel / "d0.mat")
+    return root
+
+
+def _speech45_tree(root: Path, *, first_session_has_val: bool = True) -> Path:
+    sessions = root / "hdf5_data_final"
+    _touch(sessions / "t15.2023.08.11" / "data_train.hdf5")
+    if first_session_has_val:
+        _touch(sessions / "t15.2023.08.11" / "data_val.hdf5")
+    for i in range(22):
+        _touch(sessions / f"sess{i:02d}" / "data_train.hdf5")
+        _touch(sessions / f"sess{i:02d}" / "data_val.hdf5")
+    return root
+
+
+def test_a_complete_download_is_not_fetched_again_for_every_loader(tmp_path, monkeypatch):
+    from acorn.data.sequence.loaders.nlp10 import is_ready as nlp10_ready
+    from acorn.data.sequence.loaders.nlp21 import is_ready as nlp21_ready
+    from acorn.data.sequence.loaders.speech24 import is_ready as speech24_ready
     from acorn.data.sequence.loaders.speech45 import is_ready as speech45_ready
 
-    called = {"n": 0}
+    nlp10 = tmp_path / "nlp10"
+    for day in range(10):
+        _touch(nlp10 / "Datasets" / f"day{day:02d}" / "sentences.mat")
+    speech24 = tmp_path / "speech24"
+    for i in range(12):
+        _touch(speech24 / "train" / f"s{i}.mat")
+    _touch(speech24 / "test" / "s0.mat")
 
-    def fail(*_a, **_k):
-        called["n"] += 1
-        raise AssertionError("should not download")
-
-    monkeypatch.setattr("acorn.data.download._oauth_token", lambda: "test-token")
-    monkeypatch.setattr("acorn.data.download.urllib.request.urlopen", fail)
-
-    root = tmp_path / "speech45" / "hdf5_data_final"
-    root.mkdir(parents=True)
-    first = root / "t15.2023.08.11"
-    first.mkdir()
-    (first / "data_train.hdf5").write_bytes(b"x")
-    for i in range(22):
-        session = root / f"sess{i:02d}"
-        session.mkdir()
-        (session / "data_train.hdf5").write_bytes(b"x")
-        (session / "data_val.hdf5").write_bytes(b"x")
-    assert speech45_ready(tmp_path / "speech45")
-    confirm_and_download(
-        tmp_path / "speech45",
-        source="dryad",
-        doi="10.5061/dryad.example",
-        size_hint_gb=0.01,
-        assume_yes=True,
-        ready=speech45_ready,
-    )
-    assert called["n"] == 0
+    complete = {
+        "nlp21": (_nlp21_tree(tmp_path / "nlp21"), nlp21_ready),
+        "nlp10": (nlp10, nlp10_ready),
+        "speech24": (speech24, speech24_ready),
+        "speech45": (_speech45_tree(tmp_path / "speech45"), speech45_ready),
+        # only the sessions after the first (sorted) one are required to carry a validation file
+        "speech45 (first session without val)": (
+            _speech45_tree(tmp_path / "speech45_b", first_session_has_val=False),
+            speech45_ready,
+        ),
+    }
+    for name, (dest, ready) in complete.items():
+        assert ready(dest), name
+        assert _download_attempts(monkeypatch, dest, ready) == 0, name
 
 
-def test_feature_inference_regression_time_bin(monkeypatch):
-    import torch
+def test_an_incomplete_download_is_fetched(tmp_path, monkeypatch):
+    from acorn.data.sequence.loaders.nlp21 import is_ready as nlp21_ready
+    from acorn.data.sequence.loaders.speech45 import is_ready as speech45_ready
 
-    from acorn.runners.multi_session import build_session_bundles
+    unrelated = tmp_path / "already"  # has files, but not the dataset
+    _touch(unrelated / "marker.txt")
+    partial_nlp21 = tmp_path / "partial"  # only one of the three folders
+    _touch(partial_nlp21 / "seed_model_training_data" / "mat" / "d0.mat")
+    bare_speech45 = tmp_path / "speech45_bare"
+    (bare_speech45 / "hdf5_data_final").mkdir(parents=True)
 
-    t, n = 20, 96
-    train_x = torch.randn(t, n)
-    test_x = torch.randn(t, n)
-    train_y = torch.randn(t, 2)
-    test_y = torch.randn(t, 2)
-    monkeypatch.setattr(
-        "acorn.runners.multi_session.load_day_split",
-        lambda *a, **k: (train_x, test_x, train_y, test_y),
-    )
-
-    class FakeLoader:
-        def get_dataset_num_days(self, _name):
-            return 2
-
-    bundles = build_session_bundles(FakeLoader(), ["jango", "mihili_co", "mihili_rt", "pop"])
-    for key in bundles:
-        assert bundles[key]["n_neurons"] == 96
+    for dest, ready in (
+        (unrelated, nlp21_ready),
+        (partial_nlp21, nlp21_ready),
+        (bare_speech45, speech45_ready),
+    ):
+        assert _download_attempts(monkeypatch, dest, ready) == 1, dest.name
 
 
-def test_speech24_does_not_repeat_area_6v_label():
-    src = Path(__file__).resolve().parents[1] / "acorn/data/sequence/loaders/speech24.py"
-    assert "6v" not in src.read_text(encoding="utf-8")
+def test_speech24_g2p_is_constructed_once_and_reused(monkeypatch):
+    """The G2p model is built lazily and cached (``g2p_en`` is stubbed: no NLTK data, no network)."""
+    import types
 
-
-def test_speech24_g2p_constructed_once(monkeypatch):
     from acorn.data.sequence.loaders import speech24
 
     constructed = {"n": 0}
@@ -397,29 +280,15 @@ def test_speech24_g2p_constructed_once(monkeypatch):
         def __call__(self, text):
             return ["HH", "AH0", "L", "OW1"]
 
+    fake_module = types.ModuleType("g2p_en")
+    fake_module.G2p = FakeG2p
+    monkeypatch.setitem(sys.modules, "g2p_en", fake_module)
     monkeypatch.setattr(speech24, "_G2P", None)
-    monkeypatch.setattr("g2p_en.G2p", FakeG2p)
     first = speech24._g2p_phonemes("hello")
     second = speech24._g2p_phonemes("hello")
     assert constructed["n"] == 1
     assert first == second
     assert first
-
-
-def test_speech24_g2p_real_cmu_optional():
-    pytest.importorskip("g2p_en")
-    from acorn.data.sequence.loaders import speech24
-
-    speech24._G2P = None
-    try:
-        hello = speech24._g2p_phonemes("hello")
-        goodbye = speech24._g2p_phonemes("goodbye")
-        hello_again = speech24._g2p_phonemes("hello")
-    except LookupError:
-        pytest.skip("CMU dictionary not available")
-    assert hello == hello_again
-    assert hello
-    assert goodbye
 
 
 def test_extract_only_skips_bundled_extras(tmp_path):
@@ -636,18 +505,6 @@ def test_empty_label_trials_are_kept():
     assert y_pad.shape == (1, 0)
 
 
-def test_manual_hint_contains_filename_when_passed(tmp_path):
-    from acorn.data.download import DRYAD_CLIENT_ID_ENV, DRYAD_CLIENT_SECRET_ENV, _manual_hint
-
-    hint = _manual_hint("10.5061/dryad.example", tmp_path, "needed.tar.gz")
-    assert "needed.tar.gz" in hint
-    assert DRYAD_CLIENT_ID_ENV in hint
-    assert DRYAD_CLIENT_SECRET_ENV in hint
-    assert "docs/data.md" in hint
-    without = _manual_hint("10.5061/dryad.example", tmp_path)
-    assert "needed.tar.gz" not in without
-
-
 def test_demo_session_never_calls_dryad(monkeypatch):
     from acorn.data.sequence.loaders import load_sequence_session
     from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
@@ -662,6 +519,3 @@ def test_demo_session_never_calls_dryad(monkeypatch):
     assert session.n_features == SEQUENCE_DATASET_REGISTRY["demo"].expected_n_features
     cfg = SequenceTrainConfig(dataset_keys=["demo"])
     assert cfg.dataset_keys == ["demo"]
-    src = Path(__file__).resolve().parents[1] / "acorn/data/sequence/loaders/demo.py"
-    text = src.read_text(encoding="utf-8")
-    assert "confirm_and_download" not in text

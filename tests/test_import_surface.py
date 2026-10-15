@@ -1,4 +1,10 @@
-"""Fail-fast import surface used by CI collection (no training, no data)."""
+"""``import acorn`` works from any directory, with the vendored trees, and leaves ``sys.path`` alone.
+
+Run in a fresh interpreter started in an empty directory, so nothing is found through the
+repository checkout or the current working directory. The same interpreter checks that importing
+the package has no side effects: it neither starts Docker (``acorn.lm``) nor loads matplotlib
+(``acorn.viz`` is an optional extra).
+"""
 
 from __future__ import annotations
 
@@ -6,57 +12,56 @@ import subprocess
 import sys
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
+_PACKAGE = Path(__file__).resolve().parents[1] / "acorn"
+
+_PROGRAM = """
+import subprocess
+import sys
+
+before = list(sys.path)
+real_run = subprocess.run
 
 
-def test_import_acorn_and_cebra_helper():
-    import acorn
-    import cebra.helper
-    import cebra.io
-
-    assert acorn.__version__
-    assert hasattr(cebra.helper, "parse_version")
+def guarded_run(args, *a, **k):
+    first = args[0] if isinstance(args, (list, tuple)) and args else str(args).split()[0]
+    assert "docker" not in str(first), f"importing acorn invoked docker: {args}"
+    return real_run(args, *a, **k)
 
 
-def test_import_py7zr_for_dataset_archives():
-    import py7zr
+subprocess.run = guarded_run
 
-    assert hasattr(py7zr, "SevenZipFile")
+import acorn
+import acorn.lm
+import acorn.viz
+from acorn.lm import rescore_export
 
+assert callable(rescore_export)
+assert "matplotlib" not in sys.modules, "importing acorn.viz loaded matplotlib"
+subprocess.run = real_run
 
-def test_import_vendored_xds():
-    import acorn
-    import xds
+import acorn._vendor.cebra
+import acorn._vendor.xds
+import py7zr  # dataset archives
+from acorn._vendor.cebra.helper import parse_version
+from acorn._vendor.xds import lab_data
 
-    assert acorn.__version__
-    assert hasattr(xds, "lab_data")
-    assert xds.__file__ is not None
-    assert Path(xds.__file__).resolve().parent == _REPO_ROOT / "xds"
-
-
-def test_vendored_xds_import_from_non_repo_cwd(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    assert Path.cwd() == tmp_path
-
-    import acorn
-    import xds
-
-    assert acorn.__version__
-    assert hasattr(xds, "lab_data")
-    assert xds.__file__ is not None
+assert sys.path == before, f"importing acorn edited sys.path: {before} -> {sys.path}"
+assert acorn.__version__
+assert callable(lab_data) and callable(parse_version)
+print(acorn.__file__)
+print(acorn._vendor.xds.__file__)
+"""
 
 
-def test_xds_is_not_a_namespace_package_without_acorn():
-    """Repo-root-on-path ``import xds`` must be the loader, not PEP 420 over LICENSE/NOTICE."""
+def test_package_and_vendored_trees_import_from_an_empty_directory(tmp_path):
     proc = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "from xds import lab_data; import xds; assert xds.__file__; raise SystemExit(0)",
-        ],
-        cwd=_REPO_ROOT,
-        check=False,
+        [sys.executable, "-W", "ignore", "-c", _PROGRAM],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
+        check=False,
     )
-    assert proc.returncode == 0, proc.stderr
+    assert proc.returncode == 0, proc.stderr[-800:]
+    acorn_file, xds_file = (Path(line) for line in proc.stdout.split())
+    assert acorn_file.parent == _PACKAGE  # the checkout under test, not another install
+    assert xds_file.parent == _PACKAGE / "_vendor" / "xds"

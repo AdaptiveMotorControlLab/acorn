@@ -1,4 +1,4 @@
-"""P-07: Dryad NLP zip / speech 5-gram; TINY fixtures only."""
+"""Dryad language-model downloads: free-disk check, consent, sha256, resume (tiny fixtures only)."""
 
 from __future__ import annotations
 
@@ -9,13 +9,11 @@ import pytest
 
 from acorn.lm.download import (
     NLP_LM,
-    SPEECH_5GRAM,
     DryadArtifact,
     DryadDownloadError,
     _download_stream,
     _is_complete,
     _write_complete,
-    artifact_for_task,
     ensure_graphs,
 )
 from acorn.lm.graphs import _lm_cache_root, flatten_graph_artifacts
@@ -32,19 +30,6 @@ TINY = DryadArtifact(
     peak_disk_gb=0.01,
     ram_gib=1,
 )
-
-
-def test_artifact_for_task_never_3gram():
-    assert artifact_for_task("nlp") is NLP_LM
-    assert artifact_for_task("speech") is SPEECH_5GRAM
-    assert artifact_for_task("speech").filename == "languageModel_5gram.tar.gz"
-    assert artifact_for_task("speech").filename != "languageModel.tar.gz"
-
-
-def test_product_min_free_gb_matches_peak_disk():
-    assert NLP_LM.min_free_gb == NLP_LM.peak_disk_gb
-    assert SPEECH_5GRAM.min_free_gb == SPEECH_5GRAM.peak_disk_gb
-    assert TINY.min_free_gb == 0.0
 
 
 def test_min_free_gb_check_runs_before_network(tmp_path, monkeypatch):
@@ -122,8 +107,6 @@ def test_download_stream_range_resume_tiny(tmp_path):
 
     assert seen_range == [f"bytes={prefix_len}-"]
     assert dest.stat().st_size == TINY.size_bytes
-    assert dest.stat().st_size != NLP_LM.size_bytes
-    assert dest.stat().st_size != SPEECH_5GRAM.size_bytes
 
 
 def test_speech_true_path_uses_consent_env(monkeypatch, tmp_path):

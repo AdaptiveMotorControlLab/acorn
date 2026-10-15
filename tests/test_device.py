@@ -11,112 +11,53 @@ from acorn.utils.device import (
     resolve_device,
 )
 
-_NO_CUDA = (
-    "device='cuda' was requested but torch.cuda.is_available() is False. "
-    "Use device='cpu' or device='auto'."
+
+@pytest.mark.parametrize(
+    "requested, cuda_available, expected",
+    [
+        ("auto", True, torch.device("cuda:0")),
+        ("auto", False, torch.device("cpu")),
+        ("CPU", False, torch.device("cpu")),
+        ("cuda", True, torch.device("cuda:0")),
+        ("CUDA:0", True, torch.device("cuda:0")),
+        (torch.device("cuda:0"), True, torch.device("cuda:0")),
+    ],
 )
-_UNSUPPORTED_MPS = (
-    "Unsupported device 'mps'. Use 'auto', 'cpu', or 'cuda'. Acorn does not support mps."
+def test_resolve_device_maps_a_request_to_one_concrete_device(
+    monkeypatch, requested, cuda_available, expected
+):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
+    device = resolve_device(requested)
+    assert device == expected
+    assert device.index == expected.index
+
+
+@pytest.mark.parametrize(
+    "requested, cuda_available, keyword",
+    [
+        ("cuda", False, "cuda"),  # asked for a GPU on a CPU-only machine
+        ("cuda:1", True, "single GPU"),  # only device 0 is supported
+        ("cuda:1", False, "single GPU"),
+        (torch.device("cuda:1"), True, "single GPU"),
+        ("mps", True, "mps"),
+    ],
 )
-_REJECT_CUDA1 = (
-    "Unsupported device 'cuda:1'. Acorn uses a single GPU. Use 'auto', 'cpu', or 'cuda'."
-)
-
-
-def test_resolve_auto_cuda(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    device = resolve_device("auto")
-    assert device.type == "cuda"
-    assert device.index == 0
-
-
-def test_resolve_auto_cpu(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    device = resolve_device("auto")
-    assert device == torch.device("cpu")
-
-
-def test_resolve_cpu():
-    device = resolve_device("CPU")
-    assert device == torch.device("cpu")
-
-
-def test_resolve_cuda_unindexed(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    device = resolve_device("cuda")
-    assert device.type == "cuda"
-    assert device.index == 0
-    assert device == torch.device("cuda:0")
-
-
-def test_resolve_cuda_unavailable_raises(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    with pytest.raises(ValueError) as exc_info:
-        resolve_device("cuda")
-    assert str(exc_info.value) == _NO_CUDA
-
-
-def test_resolve_cuda0(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    device = resolve_device("CUDA:0")
-    assert device == torch.device("cuda:0")
-    assert device.index == 0
-
-
-def test_resolve_cuda1_rejected(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+def test_resolve_device_rejects_unsupported_requests(
+    monkeypatch, requested, cuda_available, keyword
+):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
-    with pytest.raises(ValueError) as exc_info:
-        resolve_device("cuda:1")
-    assert str(exc_info.value) == _REJECT_CUDA1
+    with pytest.raises(ValueError, match=keyword):
+        resolve_device(requested)
 
 
-def test_resolve_cuda1_when_cuda_unavailable(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    with pytest.raises(ValueError) as exc_info:
-        resolve_device("cuda:1")
-    assert str(exc_info.value) == _REJECT_CUDA1
-
-
-def test_resolve_mps_raises():
-    with pytest.raises(ValueError) as exc_info:
-        resolve_device("mps")
-    assert str(exc_info.value) == _UNSUPPORTED_MPS
-
-
-def test_resolve_torch_device_cuda0_passthrough(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    device = resolve_device(torch.device("cuda:0"))
-    assert device == torch.device("cuda:0")
-    assert device.index == 0
-
-
-def test_resolve_torch_device_cuda1_rejected(monkeypatch):
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
-    with pytest.raises(ValueError) as exc_info:
-        resolve_device(torch.device("cuda:1"))
-    assert "single GPU" in str(exc_info.value)
-
-
-def test_cebra_sklearn_device_indexed_is_string():
+def test_cebra_sklearn_device_adapter():
+    # a concrete index becomes the string sklearn expects; everything else passes through
     assert cebra_sklearn_device(torch.device("cuda:0")) == "cuda:0"
-
-
-def test_cebra_sklearn_device_unindexed_cuda_passthrough():
-    device = torch.device("cuda")
-    assert cebra_sklearn_device(device) is device
-
-
-def test_cebra_sklearn_device_cpu_passthrough():
-    device = torch.device("cpu")
-    assert cebra_sklearn_device(device) is device
-
-
-def test_cebra_sklearn_device_rejects_str():
-    with pytest.raises(TypeError) as exc_info:
+    for device in (torch.device("cuda"), torch.device("cpu")):
+        assert cebra_sklearn_device(device) is device
+    with pytest.raises(TypeError):
         cebra_sklearn_device("cuda:0")  # type: ignore[arg-type]
-    assert str(exc_info.value) == "cebra_sklearn_device requires a torch.device, not str"
 
 
 def test_activate_torch_device_set_device_iff_indexed(monkeypatch):

@@ -38,8 +38,8 @@ def _write_pack(pack: Path, cfg, model, metrics: dict) -> None:
 def _build_sequence(cfg: SequenceTrainConfig):
     spec = get_sequence_recipe(cfg.recipe)
     model = spec.build_multi(
-        ceb_hidden=cfg.ceb_hidden,
-        ceb_out=cfg.ceb_out,
+        hidden_dim=cfg.hidden_dim,
+        embedding_dim=cfg.embedding_dim,
         kernel=cfg.kernel,
         stride=cfg.stride,
         hidden=cfg.hidden,
@@ -61,7 +61,7 @@ def _build_sequence(cfg: SequenceTrainConfig):
 
 def _build_timebin(cfg: TrainConfig):
     spec = get_recipe(cfg.recipe)
-    model = spec.build_multi(ceb_hidden=cfg.ceb_hidden, ceb_out=cfg.ceb_out)
+    model = spec.build_multi(hidden_dim=cfg.hidden_dim, embedding_dim=cfg.embedding_dim)
     for key in cfg.dataset_keys:
         dataset = get_dataset(key)
         model.add_session(
@@ -95,13 +95,13 @@ def test_sequence_local_pack(tmp_path):
         layers=1,
         kernel=4,
         stride=2,
-        ceb_hidden=16,
-        ceb_out=8,
+        hidden_dim=16,
+        embedding_dim=8,
         dropout=0.0,
         n_batch=1,
         batch_size=2,
         seed=0,
-        adv=AdvConfig(enabled=True, eps=0.8, style="bin"),
+        adv=AdvConfig(enabled=True, eps=0.8, style="channel"),
         device="cpu",
     )
     torch.manual_seed(0)
@@ -120,10 +120,10 @@ def test_sequence_local_pack(tmp_path):
 
 def test_timebin_local_pack(tmp_path):
     cfg = TrainConfig(
-        dataset_keys=["jango"],
+        dataset_keys=["iw_j"],
         recipe="offset36_gru",
-        ceb_hidden=16,
-        ceb_out=8,
+        hidden_dim=16,
+        embedding_dim=8,
         n_batch=1,
         n_decoder_batches=1,
         seed=0,
@@ -132,14 +132,14 @@ def test_timebin_local_pack(tmp_path):
     )
     torch.manual_seed(0)
     model = _build_timebin(cfg)
-    pack = tmp_path / "jango-pack"
-    _write_pack(pack, cfg, model, {"r2_mean_holdout": 0.5, "recipe": "offset36_gru"})
+    pack = tmp_path / "iw_j-pack"
+    _write_pack(pack, cfg, model, {"r2_mean_seen_test": 0.5, "recipe": "offset36_gru"})
     result = load_pretrained(str(pack), device="cpu")
-    assert result.metrics["r2_mean_holdout"] == 0.5
+    assert result.metrics["r2_mean_seen_test"] == 0.5
     _assert_close_state(result.model, model)
-    x = torch.randn(1, 40, get_dataset("jango").expected_n_neurons)
-    embs, _out_len = result.model.encode(x, torch.tensor([40]), "jango")
-    assert embs.shape[-1] == cfg.ceb_out
+    x = torch.randn(1, 40, get_dataset("iw_j").expected_n_neurons)
+    embs, _out_len = result.model.encode(x, torch.tensor([40]), "iw_j")
+    assert embs.shape[-1] == cfg.embedding_dim
 
 
 def test_named_id_downloads_subdir(tmp_path, monkeypatch):
@@ -150,8 +150,8 @@ def test_named_id_downloads_subdir(tmp_path, monkeypatch):
         layers=1,
         kernel=4,
         stride=2,
-        ceb_hidden=16,
-        ceb_out=8,
+        hidden_dim=16,
+        embedding_dim=8,
         dropout=0.0,
         n_batch=1,
         batch_size=2,

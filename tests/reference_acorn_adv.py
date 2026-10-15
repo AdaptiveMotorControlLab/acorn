@@ -1,40 +1,14 @@
-"""Frozen cluster encoder-attack math (oneshot and cluster_pgd)."""
+"""Frozen reference of the test-time l2 PGD attack, kept to check ``acorn.eval.l2_attack_eval``.
+
+A verbatim, dependency-free copy of the attack as it was first implemented: ``num_steps``
+normalized-gradient steps of size ``2 * epsilon / num_steps``, each followed by a projection onto
+the per-sample l2 ball of radius ``epsilon``.
+"""
 
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
-
-
-def reference_oneshot_init(reference: torch.Tensor, eps: float) -> torch.Tensor:
-    x_adv = reference.clone().detach().permute(0, 2, 1)
-    noise = torch.randn_like(x_adv)
-    noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-    noise = noise / noise_norm
-    x_adv = x_adv + eps * noise
-    return x_adv.permute(0, 2, 1).detach()
-
-
-def reference_cluster_pgd_init(reference: torch.Tensor, eps: float) -> torch.Tensor:
-    x_adv = reference.clone().detach().permute(0, 2, 1)
-    noise = torch.randn_like(x_adv)
-    noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-    noise_normalized = noise / noise_norm
-    noise_normalized *= torch.rand((noise.shape[0], noise.shape[1], 1), device=noise.device) * eps
-    x_adv = x_adv + noise_normalized
-    return x_adv.permute(0, 2, 1).detach()
-
-
-def reference_cluster_pgd_step(x_adv, grad, reference, eps, alpha) -> torch.Tensor:
-    grad = grad.permute(0, 2, 1)
-    x_adv = x_adv.permute(0, 2, 1)
-    grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-    x_adv = (x_adv + alpha * (grad / grad_norm)).detach()
-    delta = x_adv - reference.permute(0, 2, 1)
-    delta_norm = delta.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-    scale = torch.clamp(eps / delta_norm, max=1.0)
-    delta = delta * scale
-    return (reference + delta.permute(0, 2, 1)).detach()
 
 
 def reference_l2_attack_eval(
@@ -48,7 +22,7 @@ def reference_l2_attack_eval(
     adv_norm: str = "l2",
     device=None,
 ):
-    """Cluster ``adv_utils.l2_attack_multi`` / ``multi_under_adv`` 10-step L2 (CPU)."""
+    """Frozen reference of the test-time l2 attack: PGD with one ball per sample (CPU)."""
     if epsilon <= 0:
         return x
     if device is None:

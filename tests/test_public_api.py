@@ -1,96 +1,102 @@
-"""Public package API + DATA_DIR override smoke tests."""
+"""The public API: exported names exist, registries agree with ``list_*``, ``ACORN_DATA_DIR`` works."""
+
+from __future__ import annotations
 
 import importlib
 from pathlib import Path
 
+import pytest
+
 import acorn
-from acorn import list_datasets, list_recipes
+from acorn import list_recipes
 from acorn.utils import constants as constants_mod
 
-
-def test_public_exports():
-    assert hasattr(acorn, "TrainConfig")
-    assert hasattr(acorn, "TrainResult")
-    assert hasattr(acorn, "AdvConfig")
-    assert hasattr(acorn, "train_model")
-    assert hasattr(acorn, "load_pretrained")
-    assert "load_pretrained" in acorn.__all__
-    assert "list_pretrained" not in acorn.__all__
-    assert hasattr(acorn, "SequenceTrainConfig")
-    assert hasattr(acorn, "DEFAULT_SEQUENCE_RECIPE")
-    assert acorn.DEFAULT_SEQUENCE_RECIPE == "offset36_ctc"
-    assert hasattr(acorn, "DATASET_REGISTRY")
-    assert hasattr(acorn, "RECIPE_REGISTRY")
-    assert hasattr(acorn, "SequenceTrainConfig")
-    assert hasattr(acorn, "DEFAULT_SEQUENCE_RECIPE")
-    assert acorn.DEFAULT_SEQUENCE_RECIPE == "offset36_ctc"
-    assert "TrainResult" in acorn.__all__
-    assert "train" not in acorn.__all__
-    assert "resolve_device" not in acorn.__all__
-    from acorn.data.registry import DATASETS
-    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
-
-    seq = [key for key, spec in SEQUENCE_DATASET_REGISTRY.items() if not spec.demo_only]
-    assert list_datasets() == sorted(set(DATASETS) | set(seq))
-    assert "perich_c_co_1" in list_datasets()
-    assert "hippo_achilles" in list_datasets()
-    assert "chewie_co" not in list_datasets()
-    assert "register_sequence_recipe" in acorn.__all__
-    assert "set_seed" in acorn.__all__
-    assert hasattr(acorn, "set_seed")
-    assert "get_logger" in acorn.__all__
-    assert "set_verbosity" in acorn.__all__
-    assert hasattr(acorn, "get_logger")
-    assert hasattr(acorn, "set_verbosity")
-    assert "get_sequence_dataset" in acorn.__all__
-    assert "SequenceDatasetSpec" in acorn.__all__
-    assert "SEQUENCE_DATASET_REGISTRY" in acorn.__all__
-    assert "offset36_gru" in list_recipes()
-    assert "offset36_gru_advdec" not in list_recipes()
-    assert "offset36_gru_advenc" not in list_recipes()
-    assert "offset36_ctc" in list_recipes()
-    assert "offset36_cebra" in list_recipes()
-    assert "offset36_ctc" in list_recipes()
-    assert isinstance(acorn.__version__, str)
-    assert acorn.__version__
+PUBLIC_NAMES = [
+    "AdvConfig",
+    "TrainConfig",
+    "SequenceTrainConfig",
+    "TrainResult",
+    "train_model",
+    "load_pretrained",
+    "save_run",
+    "load_run",
+    "list_datasets",
+    "list_recipes",
+    "set_seed",
+    "get_logger",
+    "set_verbosity",
+    "DATASET_REGISTRY",
+    "RECIPE_REGISTRY",
+    "SEQUENCE_DATASET_REGISTRY",
+    "get_sequence_dataset",
+    "SequenceDatasetSpec",
+    "register_sequence_recipe",
+    "DEFAULT_SEQUENCE_RECIPE",
+]
 
 
-def test_data_dir_env_override(monkeypatch):
-    monkeypatch.setenv("ACORN_DATA_DIR", "/tmp/custom_monkey_data")
-    importlib.reload(constants_mod)
-    assert str(constants_mod.DATA_DIR) == "/tmp/custom_monkey_data"
-    monkeypatch.delenv("ACORN_DATA_DIR", raising=False)
-    importlib.reload(constants_mod)
-    assert constants_mod.DATA_DIR == Path("./data")
+def test_public_names_are_exported():
+    missing = [name for name in PUBLIC_NAMES if name not in acorn.__all__]
+    assert not missing, f"not in acorn.__all__: {missing}"
 
 
-def test_import_acorn_does_not_mkdir_data_root(tmp_path, monkeypatch):
-    monkeypatch.delenv("ACORN_DATA_DIR", raising=False)
-    monkeypatch.chdir(tmp_path)
-    importlib.reload(constants_mod)
-    assert not Path("data").exists()
-    assert constants_mod.DATA_DIR == Path("./data")
+def test_every_name_in_all_resolves():
+    broken = [name for name in acorn.__all__ if getattr(acorn, name, None) is None]
+    assert not broken, f"names in acorn.__all__ that do not exist: {broken}"
 
 
-def test_submodule_exports_match_top_level():
-    import acorn.data as data
-    import acorn.eval.sequence as eval_sequence
-    import acorn.models as models
+def test_internal_helpers_are_not_exported():
+    for name in ("train", "resolve_device", "list_pretrained"):
+        assert name not in acorn.__all__
+
+
+def test_version_is_a_non_empty_string():
+    assert isinstance(acorn.__version__, str) and acorn.__version__
+
+
+def test_train_model_is_the_single_dispatcher():
+    from acorn.runners import train_model
+    from acorn.runners.dispatch import train_model as dispatcher
+
+    assert acorn.train_model is train_model is dispatcher
+
+
+def test_list_recipes_covers_both_families_and_hides_retired_names():
+    recipes = list_recipes()
+    assert recipes == sorted(recipes)
+    assert {"offset36_gru", "offset36_cebra", "offset36_ctc"} <= set(recipes)
+    assert not {"offset36_gru_advdec", "offset36_gru_advenc"} & set(recipes)
+    assert "offset36_ctc" in list_recipes(label_format="sequence")
+    assert "offset36_ctc" not in list_recipes(label_format="time_bin_aligned")
+    assert acorn.DEFAULT_SEQUENCE_RECIPE in recipes
+
+
+def test_submodules_reexport_the_training_api():
     import acorn.train as train
 
-    assert hasattr(models, "register_sequence_recipe")
-    assert hasattr(models, "SequenceRecipeSpec")
-    assert hasattr(data, "list_datasets")
-    assert hasattr(data, "SequenceSession")
-    assert hasattr(eval_sequence, "export_all_sessions")
-    assert hasattr(eval_sequence, "evaluate_sequence_sessions")
-    assert hasattr(train, "TrainConfig")
-    assert hasattr(train, "TrainResult")
-    assert hasattr(train, "AdvConfig")
-    assert hasattr(train, "SequenceTrainConfig")
-    assert hasattr(train, "set_seed")
-    assert "TrainConfig" in train.__all__
-    assert "TrainResult" in train.__all__
-    assert "AdvConfig" in train.__all__
-    assert "SequenceTrainConfig" in train.__all__
-    assert "set_seed" in train.__all__
+    for name in ("TrainConfig", "TrainResult", "AdvConfig", "SequenceTrainConfig", "set_seed"):
+        assert name in train.__all__
+        assert getattr(train, name) is getattr(acorn, name)
+
+
+@pytest.fixture
+def reload_constants():
+    """Reload ``acorn.utils.constants`` under the current environment, then restore it."""
+    yield lambda: importlib.reload(constants_mod)
+    importlib.reload(constants_mod)
+
+
+def test_data_dir_follows_the_environment_variable(monkeypatch, tmp_path, reload_constants):
+    monkeypatch.setenv("ACORN_DATA_DIR", str(tmp_path / "custom"))
+    reload_constants()
+    assert constants_mod.DATA_DIR == tmp_path / "custom"
+
+
+def test_data_dir_defaults_to_data_in_the_working_directory_without_creating_it(
+    monkeypatch, tmp_path, reload_constants
+):
+    monkeypatch.delenv("ACORN_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    reload_constants()
+    assert constants_mod.DATA_DIR == Path("./data")
+    assert not (tmp_path / "data").exists()  # importing the package creates nothing

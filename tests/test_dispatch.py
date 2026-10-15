@@ -1,23 +1,12 @@
-"""Dispatcher + runner isolation guardrails."""
+"""``train_model`` routes a config to its family runner; recipes are resolved through the registry."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 
-import acorn
-import acorn.runners
 from acorn.runners.dispatch import train_model
 from acorn.train.config import AdvConfig, TrainConfig
 from acorn.train.sequence.config import SequenceTrainConfig
-
-REPO = Path(__file__).resolve().parents[1]
-
-
-def test_public_train_model_is_dispatcher():
-    assert acorn.train_model is acorn.runners.train_model
-    assert acorn.train_model is train_model
 
 
 def test_dispatch_routes_by_config_class():
@@ -28,22 +17,15 @@ def test_dispatch_routes_by_config_class():
     train_model.register(dict, lambda cfg: {"family": "tba"})
     train_model.register(SequenceTrainConfig, lambda cfg: {"family": "seq"})
     try:
-        tba = TrainConfig(dataset_keys=["jango"])
+        tba = TrainConfig(dataset_keys=["iw_j"])
         seq = SequenceTrainConfig(dataset_keys=["nlp21"])
         assert train_model(tba) == {"family": "tba"}
         assert train_model(seq) == {"family": "seq"}
-        assert train_model({"dataset_keys": ["jango"]})["family"] == "tba"
+        assert train_model({"dataset_keys": ["iw_j"]})["family"] == "tba"
     finally:
         train_model.register(TrainConfig, orig_tba)
         train_model.register(dict, orig_dict)
         train_model.register(SequenceTrainConfig, orig_seq)
-
-
-def test_family_runners_do_not_reference_each_other():
-    multi = (REPO / "acorn/runners/multi_session.py").read_text(encoding="utf-8")
-    seq = (REPO / "acorn/runners/sequence.py").read_text(encoding="utf-8")
-    assert "sequence" not in multi
-    assert "multi_session" not in seq
 
 
 def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
@@ -92,8 +74,8 @@ def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
         vocab=tuple(str(i) for i in range(n_cls)),
         blank_index=0,
         train=split,
-        periodic_eval=split,
-        final_eval=split,
+        validation=split,
+        test=split,
     )
     monkeypatch.setattr("acorn.runners.sequence.load_sequence_session", lambda *a, **k: session)
     try:
@@ -107,11 +89,11 @@ def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
             hidden=8,
             layers=1,
             dropout=0.0,
-            ceb_hidden=16,
-            ceb_out=8,
+            hidden_dim=16,
+            embedding_dim=8,
             offset=2,
             cont_batch=8,
-            periodic_eval_every=10,
+            validation_every=10,
             adv=AdvConfig(enabled=False),
             device="cpu",
         )
@@ -120,15 +102,3 @@ def test_sequence_runner_consults_get_sequence_recipe(tmp_path, monkeypatch):
         assert result.metrics["recipe"] == dummy_name
     finally:
         SEQUENCE_RECIPE_REGISTRY.pop(dummy_name, None)
-
-
-def test_list_recipes_includes_both_families():
-    from acorn.models.registry import list_recipes
-
-    all_names = list_recipes()
-    assert "offset36_gru" in all_names
-    assert "offset36_gru_advdec" not in all_names
-    assert "offset36_gru_advenc" not in all_names
-    assert "offset36_ctc" in all_names
-    assert "offset36_ctc" in list_recipes(label_format="sequence")
-    assert "offset36_ctc" not in list_recipes(label_format="time_bin_aligned")

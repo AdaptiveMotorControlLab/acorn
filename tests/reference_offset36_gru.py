@@ -1,6 +1,7 @@
-"""Reference copies of monkey_gru Offset36_multi and encoder AdamW optimizer.
+"""Frozen reference of the ``offset36_gru`` encoder and its optimizer builder.
 
-Used only by tests to check the port is numerically identical. Not imported
+Verbatim copies of the original ``Offset36MultiEncoder`` and of the encoder optimizer setup, used
+only by tests to check that the packaged ``AcornEncoder`` is numerically identical. Not imported
 by production code.
 """
 
@@ -10,15 +11,15 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import cebra.data
-import cebra.models.layers as cebra_layers
+import acorn._vendor.cebra.models.layers as cebra_layers
+from acorn._vendor import cebra
 from acorn.models.augmentation import GaussianSmoothing
 
 SMOOTH_KERNEL = 20
 SMOOTH_SIGMA = 2.0
 
 
-class Session_layer(nn.Module):
+class SessionInputLayer(nn.Module):
     def __init__(self, num_units, kernel=2) -> None:
         super().__init__()
         self.num_units = num_units
@@ -34,7 +35,7 @@ class Session_layer(nn.Module):
         return self.session_dict[session_name](x)
 
 
-class Offset36_multi(nn.Module):
+class Offset36MultiEncoder(nn.Module):
     def _make_layers(self, num_units, p, n):
         return [
             cebra_layers._Skip(
@@ -46,14 +47,14 @@ class Offset36_multi(nn.Module):
     def __init__(self, num_units, num_outputs, normalize=True) -> None:
         super().__init__()
         self.num_units = num_units
-        self.session_layer = Session_layer(num_units, 2)
+        self.session_layer = SessionInputLayer(num_units, 2)
         net = [
             torch.nn.Dropout1d(p=0.1),
             nn.GELU(),
             *self._make_layers(num_units, 0.1, 16),
         ]
         self.first_net = nn.Sequential(*net)
-        self.last_layer_multi = Session_layer(num_outputs, 3)
+        self.last_layer_multi = SessionInputLayer(num_outputs, 3)
         self.smoothers = nn.ModuleDict()
         tail = []
         if normalize:
@@ -99,8 +100,8 @@ class Offset36_multi(nn.Module):
         return x
 
 
-def reference_monkey_gru_build_encoder_optimizer(params, args):
-    """Exact monkey_gru ``multi_trainer._build_encoder_optimizer``."""
+def reference_build_encoder_optimizer(params, args):
+    """The original encoder optimizer and scheduler setup, verbatim."""
     enc_lr = args.get("enc_lr", 3e-5)
     weight_decay = args.get("enc_weight_decay", 0.01)
     opt_name = args.get("enc_optimizer", "adamw").lower()

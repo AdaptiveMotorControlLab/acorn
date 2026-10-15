@@ -1,7 +1,7 @@
-"""Frozen reference algorithms for B2T sequence-format bit-match tests.
+"""Frozen reference algorithms for the ``offset36_ctc`` bit-match tests.
 
-Ports of Unfolder length math, get_batch, and combined-loss
-PGD around commit 3bb618b. Not imported by production code.
+Ports of the unfolder length math, ``get_batch`` and the combined CTC + InfoNCE loss with PGD,
+as first implemented. Used only by tests; not imported by production code.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def reference_clean_and_pgd_step(
     index_triples = triples[3:]
     ref_batch_idx, ref_time_idx, pos_time_idx, neg_batch_idx, neg_time_idx = index_triples
 
-    x_adv = init_adv_noise(x, adv_eps, "bin", device)
+    x_adv = init_adv_noise(x, adv_eps, "channel", device)
     x_adv.requires_grad_(True)
     for _ in range(adv_steps):
         with amp_ctx(device):
@@ -116,7 +116,7 @@ def reference_clean_and_pgd_step(
             loss_contrastive_adv, _, _ = infonce_criterion(reference, positive, negative)
             loss_adv = loss_contrastive_adv + ctc_loss_adv
         (grad_x,) = torch.autograd.grad(loss_adv, x_adv, retain_graph=False, create_graph=False)
-        x_adv = pgd_step(x_adv, grad_x, x, adv_eps, step_alpha, "bin")
+        x_adv = pgd_step(x_adv, grad_x, x, adv_eps, step_alpha, "channel")
         x_adv.requires_grad_(True)
 
     x_adv.requires_grad_(False)

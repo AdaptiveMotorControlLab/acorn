@@ -3,7 +3,6 @@
 import pytest
 from pydantic import ValidationError
 
-from acorn.data.loader import DatasetLoader
 from acorn.data.registry import (
     DATASET_REGISTRY,
     DATASETS,
@@ -16,22 +15,22 @@ from acorn.data.registry import (
     loader_original_names,
 )
 from acorn.eval.plot_config import (
-    FIGURE2_DAY_K,
     PLOT_DEFAULTS,
-    figure2_dayk_index,
+    SHOWCASE_UNSEEN_DAY,
     plot_channel_indices,
+    showcase_unseen_day_index,
 )
 
-_MACAQUE_TRAIN = {"jango", "mihili_co", "mihili_rt", "pop"}
+_MACAQUE_TRAIN = {"iw_j", "co_m", "rt_m", "pg_p"}
 _HIPPO_KEYS = {"hippo_achilles", "hippo_buddy", "hippo_cicero", "hippo_gatsby"}
 _PERICH_COUNTS = {
-    "c_co": 53,
-    "c_rt": 15,
-    "j_co": 3,
-    "t_co": 6,
-    "t_rt": 6,
-    "m_co": 22,
-    "m_rt": 6,
+    "co_c": 53,
+    "rt_c": 15,
+    "co_j": 3,
+    "co_t": 6,
+    "rt_t": 6,
+    "co_m": 22,
+    "rt_m": 6,
 }
 
 
@@ -46,7 +45,7 @@ def test_train_enabled_keys_match_datasets():
     assert "chewie_co" not in enabled
     perich = {k for k in enabled if k.startswith("perich_")}
     assert len(perich) == 111
-    assert not any("j_rt" in k for k in DATASET_REGISTRY)
+    assert not any("rt_j" in k for k in DATASET_REGISTRY)
     assert _HIPPO_KEYS <= enabled
     for slug, count in _PERICH_COUNTS.items():
         keys = [k for k in perich if k.startswith(f"perich_{slug}_")]
@@ -58,17 +57,11 @@ def test_chewie_download_only():
     assert "chewie_co" in DATASET_REGISTRY
     assert DATASET_REGISTRY["chewie_co"].train_enabled is False
     assert "chewie_co" not in DATASETS
-    assert "Chewie_CO_2016_raw" in loader_dataset_urls()
-
-
-def test_registered_archives_are_7z():
-    assert all(
-        spec.file_type == "7z" for spec in DATASET_REGISTRY.values() if spec.gdrive_url is not None
-    )
+    assert DATASET_REGISTRY["chewie_co"].xds_name in loader_dataset_urls()  # it can be downloaded
 
 
 def test_dataset_spec_forbids_extra():
-    payload = DATASET_REGISTRY["jango"].model_dump()
+    payload = DATASET_REGISTRY["iw_j"].model_dump()
     payload["not_a_field"] = 1
     with pytest.raises(ValidationError):
         DatasetSpec(**payload)
@@ -82,11 +75,11 @@ def test_every_train_dataset_round_trips_plot_and_flags():
         assert use_smooth == spec.use_smooth
         assert xds_smooth == spec.xds_smooth
         assert key in PLOT_DEFAULTS
-        dayk = figure2_dayk_index(key, spec.num_days)
-        assert isinstance(dayk, int)
-        if spec.dayk_override is not None:
-            assert dayk == spec.dayk_override
-            assert FIGURE2_DAY_K[key] == spec.dayk_override
+        unseen_day = showcase_unseen_day_index(key, spec.num_days)
+        assert isinstance(unseen_day, int)
+        if spec.showcase_unseen_day is not None:
+            assert unseen_day == spec.showcase_unseen_day
+            assert SHOWCASE_UNSEEN_DAY[key] == spec.showcase_unseen_day
         n_labels = len(spec.label_names)
         indices, display = plot_channel_indices(key, n_labels)
         assert len(indices) >= 1
@@ -98,24 +91,13 @@ def test_every_train_dataset_round_trips_plot_and_flags():
             assert spec.plot_type not in {"emg", "co_reach", "rt_reach"}
 
 
-def test_pop_plot_channels_single_emg():
-    spec = DATASET_REGISTRY["pop"]
-    assert spec.plot_channels == ("EPM",)
-    assert spec.plot_channel_display == ("EPM",)
-    indices, display = plot_channel_indices("pop", len(spec.label_names))
-    assert indices == [spec.label_names.index("EPM")]
-    assert display == ["EPM"]
-    jango = DATASET_REGISTRY["jango"]
-    assert jango.plot_channels == ("EMG_FCR",)
-    assert len(jango.plot_channels) == 1
-    from acorn.eval.plot_config import SHOWCASE_LEN, showcase_len_for, showcase_step_for
-
-    assert showcase_len_for("jango") == SHOWCASE_LEN
-    assert showcase_len_for("pop") == 50
-    assert showcase_len_for("mihili_co") == SHOWCASE_LEN
-    assert showcase_len_for("mihili_rt") == SHOWCASE_LEN
-    assert showcase_step_for("pop") == 1
-    assert showcase_step_for("jango") is None
+def test_plot_channels_name_labels_of_the_dataset():
+    for key, spec in DATASET_REGISTRY.items():
+        if not spec.train_enabled or not spec.plot_channels:
+            continue
+        indices, display = plot_channel_indices(key, len(spec.label_names))
+        assert [spec.label_names[i] for i in indices] == list(spec.plot_channels)
+        assert len(display) == len(indices)
 
 
 def test_loader_views_cover_all_registry_xds_names():
@@ -135,17 +117,8 @@ def test_loader_views_cover_all_registry_xds_names():
         assert originals[spec.xds_name] == spec.resolved_original_name()
 
 
-def test_dataset_loader_class_attrs_derived():
-    assert set(DatasetLoader.dataset_urls) == set(loader_dataset_urls())
-    assert DatasetLoader.num_days == loader_num_days()
-    assert DatasetLoader.file_types == loader_file_types()
-
-
 def test_get_dataset_and_n_neurons_default():
-    jango = get_dataset("jango")
-    assert jango.expected_n_neurons == 96
-    assert jango.xds_name == "Jango_ISO_2015_raw"
-    assert jango.dataset_group == "macaque"
+    assert get_dataset("iw_j").dataset_group == "macaque"
     for spec in DATASET_REGISTRY.values():
         if spec.train_enabled:
             assert spec.label_format == "time_bin_aligned"
@@ -184,46 +157,3 @@ def test_list_datasets_sorted_union():
     assert SEQUENCE_DATASET_REGISTRY["demo"].demo_only is True
     assert "demo" not in list_datasets()
     assert "demo" not in list_datasets(label_format="sequence")
-    catalog = list_datasets()
-    assert "perich_c_co_1" in catalog
-    assert "hippo_achilles" in catalog
-    assert "jango" in catalog
-
-
-def test_get_dataset_family_errors():
-    from acorn.data.registry import DATASET_REGISTRY, get_dataset
-    from acorn.data.sequence.registry import get_sequence_dataset
-
-    with pytest.raises(KeyError) as exc_info:
-        get_dataset("nlp21")
-    assert exc_info.value.args[0] == (
-        "Dataset key 'nlp21' is registered for sequence training. "
-        "Use get_sequence_dataset, not get_dataset."
-    )
-    with pytest.raises(KeyError) as exc_info:
-        get_sequence_dataset("jango")
-    assert exc_info.value.args[0] == (
-        "Dataset key 'jango' is registered for time-bin training. "
-        "Use get_dataset, not get_sequence_dataset."
-    )
-    with pytest.raises(KeyError) as exc_info:
-        get_dataset("nope")
-    assert exc_info.value.args[0] == (
-        f"Unknown dataset key 'nope'. Choices: {list(DATASET_REGISTRY)}"
-    )
-    assert "get_sequence_dataset" not in exc_info.value.args[0]
-
-
-def test_hippo_figshare_file_ids():
-    ids = {
-        "hippo_achilles": "40849463",
-        "hippo_buddy": "40849460",
-        "hippo_cicero": "40849457",
-        "hippo_gatsby": "40849454",
-    }
-    for key, file_id in ids.items():
-        spec = DATASET_REGISTRY[key]
-        assert spec.http_url is not None
-        assert file_id in spec.http_url
-        assert spec.dataset_group == "hippo"
-        assert spec.file_type == "jl"

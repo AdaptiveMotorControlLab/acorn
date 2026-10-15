@@ -1,20 +1,20 @@
-"""EncoderTrainer.run with synthetic sessions (CPU and CUDA when available)."""
+"""EncoderTrainer.run with synthetic sessions (CPU)."""
 
 from __future__ import annotations
 
 import math
 
-import pytest
 import torch
 
 from acorn.models.multi_session import MultiSessionModel
 from acorn.train.encoder_trainer import EncoderTrainer
-from tests.conftest import device_params, requires_cuda
 
 
-def _tiny_encoder_run(tmp_path, device: torch.device, *, adv: bool, adv_steps: int):
+def _tiny_encoder_run(tmp_path, monkeypatch, *, adv: bool, adv_steps: int):
+    device = torch.device("cpu")
+    monkeypatch.chdir(tmp_path)  # any checkpoint written relative to the cwd would land here
     torch.manual_seed(0)
-    model = MultiSessionModel(ceb_hidden=32, ceb_out=8)
+    model = MultiSessionModel(hidden_dim=32, embedding_dim=8)
     model.add_session("s", num_neurons=16, n_labels=2, use_smooth=False)
     model.to(device)
     t = 80
@@ -38,9 +38,8 @@ def _tiny_encoder_run(tmp_path, device: torch.device, *, adv: bool, adv_steps: i
         "encoder_patience": 4,
     }
     result = EncoderTrainer(model, bundles, device, args).run()
-    assert next(model.parameters()).device.type == device.type
     assert result["encoder_val_checkpoint"] is True
-    assert not (tmp_path / "encoder_best.pt").exists()
+    assert not list(tmp_path.iterdir())  # best weights stay in RAM, nothing is written
     history = result["history"]
     step_rows = [row for row in history if row["phase"] == "encoder_step"]
     assert len(step_rows) == args["nBatch"]
@@ -55,18 +54,9 @@ def _tiny_encoder_run(tmp_path, device: torch.device, *, adv: bool, adv_steps: i
     return result, model
 
 
-@pytest.mark.parametrize("device", device_params)
-def test_encoder_trainer_run_keeps_best_weights_in_ram(tmp_path, device):
-    _tiny_encoder_run(tmp_path, device, adv=False, adv_steps=1)
+def test_encoder_trainer_run_keeps_best_weights_in_ram(tmp_path, monkeypatch):
+    _tiny_encoder_run(tmp_path, monkeypatch, adv=False, adv_steps=1)
 
 
-@pytest.mark.parametrize("device", device_params)
-def test_encoder_trainer_run_adv_keeps_history_in_ram(tmp_path, device):
-    _tiny_encoder_run(tmp_path, device, adv=True, adv_steps=1)
-
-
-@requires_cuda
-@pytest.mark.gpu
-def test_encoder_trainer_run_adv_two_steps(tmp_path):
-    device = torch.device("cuda")
-    _tiny_encoder_run(tmp_path, device, adv=True, adv_steps=2)
+def test_encoder_trainer_run_adv_keeps_history_in_ram(tmp_path, monkeypatch):
+    _tiny_encoder_run(tmp_path, monkeypatch, adv=True, adv_steps=2)

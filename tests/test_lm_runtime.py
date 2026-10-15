@@ -1,4 +1,4 @@
-"""P-04: raise on use, not import; no logits write / docker build."""
+"""The language-model runtime raises on use, not on import, and never writes or builds first."""
 
 from __future__ import annotations
 
@@ -36,52 +36,43 @@ def _tiny_sessions():
         vocab=tuple(str(i) for i in range(5)),
         blank_index=0,
         train=split,
-        periodic_eval=split,
-        final_eval=split,
+        validation=split,
+        test=split,
     )
     return {"nlp10": session}
 
 
-def test_require_runtime_raises_without_docker_no_build(monkeypatch, tmp_path):
-    builds = []
+def _require_runtime(_export_dir):
+    require_lm_runtime(["nlp"], assume_yes=True)
 
-    monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: None)
-    monkeypatch.setattr(
-        "acorn.lm.docker_run.build_kaldi_image",
-        lambda **k: builds.append("kaldi"),
+
+def _export_with_lm(_export_dir):
+    export_all_sessions(
+        _DummyModel(), _tiny_sessions(), torch.device("cpu"), use_lm=True, assume_yes=True
     )
-    monkeypatch.setattr(
-        "acorn.lm.docker_run.build_neural_image",
-        lambda **k: builds.append("neural"),
-    )
-    with pytest.raises(LmPrerequisiteError, match="docker"):
-        require_lm_runtime(["nlp"], assume_yes=True)
-    assert builds == []
 
 
-def test_export_use_lm_missing_docker_writes_no_logits(monkeypatch, tmp_path):
-    monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: None)
+def _rescore(export_dir):
+    rescore_export(export_dir, assume_yes=True)
+
+
+@pytest.mark.parametrize("call", [_require_runtime, _export_with_lm, _rescore])
+def test_missing_docker_raises_on_use_and_writes_or_builds_nothing(monkeypatch, tmp_path, call):
     builds = []
+    monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: None)
     monkeypatch.setattr("acorn.lm.docker_run.build_kaldi_image", lambda **k: builds.append("k"))
     monkeypatch.setattr("acorn.lm.docker_run.build_neural_image", lambda **k: builds.append("n"))
+    export_dir = tmp_path / "export"
+    export_dir.mkdir()
+    (export_dir / "ctc_export_manifest.json").write_text("{}")
+    work = tmp_path / "cwd"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    before = sorted(tmp_path.rglob("*"))
     with pytest.raises(LmPrerequisiteError, match="docker"):
-        export_all_sessions(
-            _DummyModel(),
-            _tiny_sessions(),
-            torch.device("cpu"),
-            use_lm=True,
-            assume_yes=True,
-        )
-    assert not any(tmp_path.rglob("*_logits.pt"))
+        call(export_dir)
     assert builds == []
-
-
-def test_rescore_export_missing_docker_no_metrics(monkeypatch, tmp_path):
-    monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: None)
-    (tmp_path / "ctc_export_manifest.json").write_text("{}")
-    with pytest.raises(LmPrerequisiteError, match="docker"):
-        rescore_export(tmp_path, assume_yes=True)
-    assert not (tmp_path / "lm_metrics.json").exists()
+    assert sorted(tmp_path.rglob("*")) == before  # no logits, metrics or job files
 
 
 def test_speech_without_nvidia_raises_before_gpus(monkeypatch):
@@ -100,19 +91,8 @@ def test_speech_without_nvidia_raises_before_gpus(monkeypatch):
     assert builds == []
 
 
-def test_speech_dead_daemon_raises_docker_not_nvidia(monkeypatch):
-    monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: "/usr/bin/docker")
-
-    def boom(cmd, *args, **kwargs):
-        raise subprocess.CalledProcessError(1, cmd)
-
-    monkeypatch.setattr("acorn.lm.docker_run.subprocess.run", boom)
-    with pytest.raises(LmPrerequisiteError, match="daemon") as exc:
-        require_lm_runtime(["speech"], assume_yes=True, host_ram_bytes=400 * 1024**3)
-    assert "NVIDIA" not in str(exc.value)
-
-
-def test_nlp_dead_daemon_raises_before_build(monkeypatch):
+@pytest.mark.parametrize(("tasks", "host_gib"), [(["speech"], 400), (["nlp"], 72)])
+def test_dead_daemon_raises_a_daemon_error_before_any_build(monkeypatch, tasks, host_gib):
     monkeypatch.setattr("acorn.lm.docker_run.shutil.which", lambda name: "/usr/bin/docker")
     builds = []
     monkeypatch.setattr("acorn.lm.docker_run.build_kaldi_image", lambda **k: builds.append("k"))
@@ -123,15 +103,12 @@ def test_nlp_dead_daemon_raises_before_build(monkeypatch):
 
     monkeypatch.setattr("acorn.lm.docker_run.subprocess.run", boom)
     with pytest.raises(LmPrerequisiteError, match="daemon") as exc:
-        require_lm_runtime(["nlp"], assume_yes=True, host_ram_bytes=72 * 1024**3)
-    assert "NVIDIA" not in str(exc.value)
-    assert "docker build" not in str(exc.value)
+        require_lm_runtime(tasks, assume_yes=True, host_ram_bytes=host_gib * 1024**3)
+    assert "NVIDIA" not in str(exc.value)  # a dead daemon is not reported as a missing GPU runtime
     assert builds == []
 
 
-def test_ram_error_mentions_min_preset_floor(monkeypatch):
-    with pytest.raises(LmPrerequisiteError, match=r"min\(preset, floor\(0\.9\*host\)\)") as exc:
+def test_ram_floor_rejects_a_small_host_and_accepts_a_large_one():
+    with pytest.raises(LmPrerequisiteError, match="64"):
         require_ram(original_preset("nlp"), available=8 * 1024**3)
-    msg = str(exc.value)
-    assert "64" in msg
     require_ram(original_preset("nlp"), available=int(72 * 1024**3))
