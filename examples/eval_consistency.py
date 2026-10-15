@@ -1,10 +1,14 @@
-"""Session consistency on per-session embedding lists (never vstack).
+"""Embedding consistency across sessions (paper "Embedding consistency" analysis).
 
-Does not train. Score with ``consistency_from_result(embeddings, labels, points=3000)``
-from a ``TrainResult`` (Hippo uses ``y[:, 0]``). ``consistency_from_pickles`` only
-loads POYOP/S5/LFADS overlay pickles; it does not score.
+Evaluation helper: it does not train, and running the file only prints this help.
+Call ``consistency_from_result(embeddings, labels, points=3000)`` with per-session embedding
+lists from a ``TrainResult`` (never stacked; for the rat hippocampus data the label is the first
+column, ``y[:, 0]``). ``consistency_from_pickles`` only loads saved embeddings of the other
+models for an overlay; it does not score.
 
-# HYPERS source=consistency_calculator.py --points 3000
+Usage: python examples/eval_consistency.py [--points N]
+
+# HYPERS none (evaluation helper, does not train); points 3000
 """
 
 from __future__ import annotations
@@ -12,9 +16,10 @@ from __future__ import annotations
 import pickle
 from pathlib import Path
 
+from _common import help_parser
+
 from acorn import TrainResult
 from acorn.eval.consistency import session_consistency_score
-from examples._common import help_parser
 
 __all__ = ["TrainResult", "consistency_from_pickles", "consistency_from_result"]
 

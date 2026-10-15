@@ -1,17 +1,19 @@
-"""Collect per-session embeddings from a TrainResult.
+"""Collect the per-session embeddings of a trained model.
 
-Does not train. After ``train_model``, call
-``embeddings_from_result(result, x_by_key)`` with a ``TrainResult``.
+Evaluation helper: it does not train, and running the file only prints this help.
+After ``train_model``, call ``embeddings_from_result(result, x_by_key)`` with a ``TrainResult``.
 
-# HYPERS source=embeddings_plot.py / multi_embedding_script.py
+Usage: python examples/eval_embeddings.py --help
+
+# HYPERS none (evaluation helper, does not train)
 """
 
 from __future__ import annotations
 
 import torch
+from _common import help_parser
 
 from acorn import TrainResult
-from examples._common import help_parser
 
 
 def embeddings_from_result(result: TrainResult, x_by_key: dict) -> dict[str, torch.Tensor]:

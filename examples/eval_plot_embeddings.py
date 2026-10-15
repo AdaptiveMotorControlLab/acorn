@@ -1,16 +1,20 @@
-"""Plot-ready embedding payload from a TrainResult (no core disk writes).
+"""Build a plot-ready payload (embeddings and labels) from a trained model.
 
-Does not train. After ``train_model``, call
-``plot_payload(result, x_by_key, y_by_key)`` with a ``TrainResult``.
+Evaluation helper: it does not train, and running the file only prints this help.
+After ``train_model``, call ``plot_payload(result, x_by_key, y_by_key)`` with a ``TrainResult``.
+Nothing is written to disk.
 
-# HYPERS source=embeddings_plot.py
+Usage: python examples/eval_plot_embeddings.py --help
+
+# HYPERS none (evaluation helper, does not train)
 """
 
 from __future__ import annotations
 
+from _common import help_parser
+from eval_embeddings import embeddings_from_result
+
 from acorn import TrainResult
-from examples._common import help_parser
-from examples.eval_embeddings import embeddings_from_result
 
 
 def plot_payload(result: TrainResult, x_by_key: dict, y_by_key: dict) -> dict:

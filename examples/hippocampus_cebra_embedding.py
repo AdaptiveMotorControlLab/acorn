@@ -1,0 +1,47 @@
+"""Beyond the paper: CEBRA embeddings of a rat hippocampus recording (no decoder).
+
+Trains the clean contrastive encoder and returns the embeddings for plotting.
+Trains on the rat Achilles recording (key hippo_achilles).
+Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
+
+Usage: python examples/hippocampus_cebra_embedding.py [--output-dir DIR] [--seed N]
+
+# HYPERS recipe=offset36_cebra
+# Embeddings only: no decoder is fitted.
+"""
+
+from __future__ import annotations
+
+from _common import maybe_save, output_dir_parser
+
+from acorn import AdvConfig, TrainConfig, train_model
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = output_dir_parser(__doc__)
+    args = parser.parse_args(argv)
+    cfg = TrainConfig(
+        dataset_keys=["hippo_achilles"],
+        recipe="offset36_cebra",
+        enc_lr=3e-4,
+        batch_size=2048,
+        n_batch=5000,
+        hidden_dim=64,
+        embedding_dim=64,
+        offset=1,
+        time_offset=1,
+        encoder_val_checkpoint=False,
+        decoder_val_checkpoint=False,
+        conditional="time_delta",
+        mlp_decoder=True,
+        adv=AdvConfig(enabled=False, eps=0.5, style="time_bin"),
+        device="auto",
+        seed=args.seed,
+    )
+    result = train_model(cfg)
+    maybe_save(result, args.output_dir)
+    return result
+
+
+if __name__ == "__main__":
+    main()

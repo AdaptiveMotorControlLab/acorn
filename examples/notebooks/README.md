@@ -1,39 +1,27 @@
 # Demo notebooks
 
-Jupyter walkthroughs that use the Python API
-(`TrainConfig` / `SequenceTrainConfig` / `train_model`). Install and pick a
-row: [Get started](/docs/start/index.md). The indexed table (Notebook |
-Data | GPU) is [Demos](/docs/demos/index.md).
+Nine Jupyter notebooks that run ACORN on real recordings. Eight train it from one visible training config. Four of them train CEBRA beside it (`demo_nlp21`, `demo_language_multi`, `demo_perich_single` and `demo_hippocampus_single`), so you can see what the adversarial term buys: here "CEBRA" is the paper's name for the same model with the adversarial term switched off, trained in exactly the same way (the rat demo gives CEBRA its own recipe instead: a longer encoder training and an MLP decoder). The two macaque demos compare ACORN with a Baseline instead (trained without the adversarial term, but also without z-scoring and with an MLP decoder). `demo_perich_multi` and `demo_hippocampus_multi` train ACORN-Multi alone and test it on clean input and under perturbation. Every notebook is saved with its outputs, so you can read it without running it; the [demo gallery](../../docs/demos/index.md) shows them as web pages. New to ACORN? Start with `demo_macaque_iwj` (motor) or `demo_nlp21` (language): both run on a free Colab GPU.
 
-Full training is the default. Set `RESUME_DIR` to a folder written by
-`examples/save_run.py` to skip training and plot saved metrics. A generic
-`save_run` folder is enough for clean holdout R². Noise and attack comparison
-needs the eval this notebook writes (or a live `TrainResult`); otherwise the
-plots show clean holdout only. Set `SAVE_DIR` to write a new run.
+| Notebook | What it shows | Hardware and run time | Colab |
+|---|---|---|---|
+| [`demo_macaque_iwj`](demo_macaque_iwj.ipynb) | ACORN against a Baseline (no adversarial term, no z-scoring, MLP decoder) on the seen day and 19 unseen days of IW-J, then under a PGD attack (ε = 0.5). The single-dataset version of Fig. 4F and Table 13. | One GPU. ≈ 40 min on a Colab L4 (estimate). Download ≈ 4 GB. | Yes |
+| [`demo_macaque_multi`](demo_macaque_multi.ipynb) | ACORN-Multi against a Baseline trained on the same four datasets: one shared encoder trained jointly on IW-J, CO-M, RT-M and PG-P, scored on the seen and unseen days of each dataset and under a PGD attack (ε = 0.5). The "-Multi" bars of Fig. 4F and Table 13. | One GPU. ≈ 30 min on a data-centre GPU (A100 or H100 class); roughly 1 to 1.5 h on a free Colab L4 (estimate). Download ≈ 6 GB. | Yes, slower |
+| [`demo_perich_single`](demo_perich_single.ipynb) | ACORN against CEBRA on each of four Perich sessions (one per monkey), a separate pair of models per session, under a strong PGD attack (ε = 1.0). A Perich session is a single day, so there are no unseen days. | One GPU. ≈ 1.5 to 2 h on a Colab L4 for all four sessions (estimate). Download ≈ 13 GB. | Yes |
+| [`demo_perich_multi`](demo_perich_multi.ipynb) | ACORN-Multi alone on the same four Perich sessions: one shared encoder, scored on each session on clean input, with Gaussian noise (σ = 0.75) and under a PGD attack (ε = 0.5), the three conditions of Fig. 5. A small version of the "Multi" bars of Fig. 5 and Tables 14 to 16. | One GPU. ≈ 15 min on a data-centre GPU (A100 or H100 class); about 30 to 45 min on a free Colab L4 (estimate). Download ≈ 13 GB. | Yes, slower |
+| [`demo_nlp21`](demo_nlp21.ipynb) | ACORN against CEBRA on NLP21 (attempted handwriting), with lighter models than the paper's (3,000 steps, one seed): character error on seen and unseen days, before any language model (0.277 against 0.411 over all test sentences), with example sentences (the lowest-CER ones). The single-dataset version of Fig. 2A and Table 12. | One GPU. ≈ 1 to 2 h on a free Colab L4 (an estimate, not measured on an L4). Download ≈ 3.6 GB; Dryad API keys. | Yes |
+| [`demo_nlp21_lm`](demo_nlp21_lm.ipynb) | No training: it downloads the released NLP21 models (ACORN and CEBRA from the Hugging Face Hub), decodes the test set and rescores it with a language model (a 3-gram model and GPT-2 XL, in Docker). It reports the error before and after the language model (CER and WER), ACORN against CEBRA, and shows example sentences (the first 20 of the seen-day test set and of the unseen days, each group sorted by WER). The post-language-model half of Fig. 1G-H, Fig. 2 and Table 12. | One NVIDIA GPU (about 8 GB free), Docker and about 64 GiB of RAM. ≈ 8 min on one RTX A5000, plus the first-run downloads and image builds. Dryad API keys. | No: Colab has no Docker |
+| [`demo_language_multi`](demo_language_multi.ipynb) | ACORN-Multi and CEBRA trained jointly on NLP10, NLP21, Speech24 and Speech45, with the paper's model and schedule: the pre-language-model panels of Fig. 2 (A and B), with example sentences (the lowest-CER ones of the seen-day test set and of the unseen days). | One data-centre GPU (A100, H100 or H200 class) and about 20 GB of CPU RAM (plan 32 GB or more). Many hours: about half a day to a day (an estimate, not timed). Download ≈ 20 GB; Dryad API keys. | Not on a free session |
+| [`demo_hippocampus_single`](demo_hippocampus_single.ipynb) | **Beyond the paper.** ACORN against CEBRA on position decoding for one rat (hippocampus), under Gaussian noise (σ = 0.5) and a PGD attack (ε = 0.2). Matches no figure or table. | One GPU. ≈ 13 min on a data-centre GPU (A100 to H200 class); roughly 25 to 40 min on a free Colab L4 (extrapolation). Download ≈ 10 MB. | Yes |
+| [`demo_hippocampus_multi`](demo_hippocampus_multi.ipynb) | **Beyond the paper.** ACORN-Multi alone: one shared encoder for four rats, scored on each rat on clean input and under a PGD attack (ε = 0.2), with decoded position and embeddings. Matches no figure or table. | One GPU. ≈ 40 min on a data-centre GPU (an estimate extrapolated from the single-rat run); roughly 1.5 to 2 h on a free Colab L4 (a rough guess). Download ≈ 43 MB. | Yes |
 
-Bar and trace plots need matplotlib in the same environment as Acorn.
+The hardware and run-time column is copied from the Requirements table at the top of each notebook. Check that table before you run one: it also lists the download size and the data. Run times are for the first run; the data is cached afterwards.
 
-Dryad notebooks include a cell for `DRYAD_CLIENT_ID` / `DRYAD_CLIENT_SECRET`
-(leave empty to use the same names from the environment). How to create
-those keys: [docs/data.md](/docs/data.md) (Dryad section). Do not
-commit secrets.
+## Settings and reproducing the paper
 
-There is no language-model step in the motor notebooks. Brain-to-text
-rescoring is `demo_nlp21_lm.ipynb`. Single-dataset NLP10 / NLP21 / Speech24 /
-Speech45 scripts (and their no-adversarial comparisons) live in the
-[examples catalog](../README.md); this folder has the four-corpus Multi
-walkthrough plus the NLP21 demos.
+The demos use lighter settings than the paper so that most of them finish on one GPU: fewer training steps, fewer sessions or smaller models, and one random seed instead of five. Expect scores that differ from the paper's. The "Lighter settings" note at the top of each notebook says exactly what differs. `demo_language_multi` keeps the paper's model and schedule and lightens only the evaluation; `demo_nlp21` trains lighter models (3,000 steps, a 2-layer GRU decoder); `demo_nlp21_lm` trains nothing; the two hippocampus demos have no paper counterpart. The scripts in [`examples/`](../README.md) run the paper's pipeline, some with fewer steps than the paper's Methods; to reproduce the paper's numbers, use a script with the paper's settings, as [Reproduce the paper](../../docs/reproduce.md) lists (it also maps every figure and table to its scripts).
 
-Per-family "what you get" pages: [Reaching](/docs/demos/reaching.md),
-[Hippocampus](/docs/demos/hippocampus.md),
-[Macaque](/docs/demos/macaque.md),
-[Handwriting](/docs/demos/handwriting.md),
-[Multi-session](/docs/demos/multi-session.md).
+## Running a notebook
 
-Notebooks in this folder: `demo_perich_single.ipynb`,
-`demo_perich_multi.ipynb`, `demo_hippo_single.ipynb`,
-`demo_hippo_multi.ipynb`, `demo_macaque_multi.ipynb`, `demo_macaque_iwj.ipynb`,
-`demo_nlp21.ipynb`, `demo_nlp21_lm.ipynb`, `demo_sequence_multi.ipynb`.
-
-Script examples (same hyperparameters, no Jupyter) stay in the
-[examples catalog](../README.md).
+- **Colab**: use the Colab link at the top of the notebook; its setup cell installs ACORN. Five demos say that a free session is enough (`demo_macaque_iwj`, `demo_nlp21`, `demo_perich_single` and the two hippocampus demos) and the two ACORN-Multi motor demos run slower on one, but `demo_language_multi` needs a data-centre GPU for many hours, and `demo_nlp21_lm` needs Docker, which Colab does not offer.
+- **Your own machine**: install ACORN with the `plot` extra, as in [Installation](../../docs/start/installation.md), then open the notebook in Jupyter.
+- **Dryad API keys**: the language notebooks (`demo_nlp21`, `demo_nlp21_lm`, `demo_language_multi`) download from Dryad, which serves files only to free API accounts. Set `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in the environment (on Colab, as Secrets) before the first download, and never commit them. How to create the keys: [Data sources](../../docs/guides/data-sources.md#dryad-language-datasets).

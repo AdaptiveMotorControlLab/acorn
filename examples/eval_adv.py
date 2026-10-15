@@ -1,16 +1,18 @@
-"""Score a trained encoder under a 10-step L2 attack.
+"""Score a trained model under an adversarial PGD attack (10 steps, l2 budget epsilon).
 
-Does not train. After ``train_model``, call
-``score_result_adv(result, x_by_key, y_by_key, epsilon=0.5)`` with a ``TrainResult``.
+Evaluation helper: it does not train, and running the file only prints this help.
+After ``train_model``, call ``score_result_adv(result, x_by_key, y_by_key, epsilon=0.5)`` with a
+``TrainResult``. Paper robustness test: epsilon = 0.5 (Fig. 5, Fig. 10, Table 16).
 
-# HYPERS source=multi_under_adv.py 10-step
+Usage: python examples/eval_adv.py --help
+
+# HYPERS none (evaluation helper, does not train); 10-step attack
 """
 
 from __future__ import annotations
 
 from acorn import TrainResult
 from acorn.eval.adv import l2_attack_eval
-from examples._common import help_parser
 
 
 def score_result_adv(
@@ -29,6 +31,10 @@ def score_result_adv(
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Imported lazily: the scoring function above must stay importable without the sibling
+    # ``_common`` module on ``sys.path``.
+    from _common import help_parser
+
     parser = help_parser(__doc__)
     parser.parse_args(argv)
     parser.print_help()

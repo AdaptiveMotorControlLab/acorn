@@ -1,18 +1,20 @@
-"""Score a trained encoder under Gaussian noise.
+"""Score a trained model under Gaussian input noise sigma.
 
-Does not train. After ``train_model``, call
-``score_result_noise(result, x_by_key, y_by_key, grid)`` with a ``TrainResult``.
-Use ``PERICH_NOISE_GRID`` or ``HIPPO_NOISE_GRID`` from ``examples._common``.
+Evaluation helper: it does not train, and running the file only prints this help.
+After ``train_model``, call ``score_result_noise(result, x_by_key, y_by_key, grid)`` with a
+``TrainResult``. Use ``PERICH_NOISE_GRID`` or ``HIPPO_NOISE_GRID`` from ``_common.py``. Paper
+robustness test: sigma = 0.75 (Fig. 5, Fig. 10, Table 15).
 
-# HYPERS source=single_under_noise.py / single_under_noise_hippo.py
-# Perich grid 0.0–1.0 step 0.1 plus 0.75; Hippo 0.0–0.5 step 0.05
+Usage: python examples/eval_noise.py --help
+
+# HYPERS none (evaluation helper, does not train)
+# Perich grid 0.0-1.0 step 0.1 plus 0.75; hippocampus grid 0.0-0.5 step 0.05
 """
 
 from __future__ import annotations
 
 from acorn import TrainResult
 from acorn.eval.noise import score_under_gaussian_noise
-from examples._common import help_parser
 
 
 def score_result_noise(
@@ -43,6 +45,10 @@ def score_result_noise(
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Imported lazily: the scoring function above must stay importable without the sibling
+    # ``_common`` module on ``sys.path``.
+    from _common import help_parser
+
     parser = help_parser(__doc__)
     parser.add_argument("--grid", choices=("perich", "hippo"), default="perich")
     parser.parse_args(argv)

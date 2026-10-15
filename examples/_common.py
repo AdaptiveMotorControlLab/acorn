@@ -1,4 +1,7 @@
-"""Shared example key lists and optional ``--output-dir`` / ``--seed`` handling."""
+"""Shared settings for the example scripts: dataset key lists, training settings and the
+``--output-dir`` / ``--seed`` command-line options.
+
+Not a script to run: ``python examples/_common.py`` only prints this help."""
 
 from __future__ import annotations
 
@@ -10,7 +13,7 @@ from acorn.data.groups.perich import PERICH_SPECS
 
 PERICH_KEYS = list(PERICH_SPECS)
 HIPPO_KEYS = list(HIPPO_SPECS)
-MACAQUE_KEYS = ["jango", "mihili_co", "mihili_rt", "pop"]
+MACAQUE_KEYS = ["iw_j", "co_m", "rt_m", "pg_p"]
 MACAQUE_TRAIN_KW = {
     "recipe": "offset36_gru",
     "enc_optimizer": "Adam",
@@ -19,8 +22,8 @@ MACAQUE_TRAIN_KW = {
     "enc_grad_clip": 5.0,
     "batch_size": 1024,
     "n_decoder_batches": 2500,
-    "ceb_hidden": 256,
-    "ceb_out": 64,
+    "hidden_dim": 256,
+    "embedding_dim": 64,
     "offset": 4,
     "time_offset": 4,
     "window": 256,
@@ -29,12 +32,12 @@ MACAQUE_TRAIN_KW = {
     "decoder_adv": "off",
     "decoder_keep_best": True,
     "zscore": True,
-    "adv": AdvConfig(enabled=True, eps=0.5, style="bin"),
+    "adv": AdvConfig(enabled=True, eps=0.5, style="channel"),
     "device": "auto",
 }
 PERICH_TRAIN_KW = {
     **MACAQUE_TRAIN_KW,
-    "adv": AdvConfig(enabled=True, eps=0.5, style="cluster_pgd"),
+    "adv": AdvConfig(enabled=True, eps=0.5, style="time_bin"),
 }
 SEQUENCE_KEYS = ["speech24", "nlp10", "nlp21", "speech45"]
 SEQUENCE_PAPER_NAMES = {
@@ -48,39 +51,55 @@ PERICH_NOISE_GRID = [i / 10 for i in range(11)] + [0.75]
 HIPPO_NOISE_GRID = [i / 20 for i in range(11)]
 
 
-def _user_facing_description(description: str) -> str:
-    """Argparse text: first paragraph(s), not the ``# HYPERS`` comment block."""
-    text = description or ""
+def _split_docstring(doc: str) -> tuple[str, str]:
+    """Split a script docstring into its prose and its ``# HYPERS`` settings block."""
+    text = doc or ""
     marker = "# HYPERS"
-    if marker in text:
-        text = text.split(marker, 1)[0]
-    return text.strip()
+    prose, _, settings = text.partition(marker)
+    # The "Usage:" line is redundant with argparse's own usage line.
+    paragraphs = [p for p in prose.strip().split("\n\n") if not p.startswith("Usage:")]
+    settings_lines = [line.lstrip("# ").rstrip() for line in settings.splitlines() if line.strip()]
+    return "\n\n".join(paragraphs), "\n".join(settings_lines)
+
+
+def _user_facing_description(description: str) -> str:
+    """Argparse text: the prose of the docstring, not the ``# HYPERS`` comment block."""
+    return _split_docstring(description)[0]
 
 
 def help_parser(description: str) -> argparse.ArgumentParser:
-    """Bare parser for eval helpers (no ``--output-dir``)."""
-    return argparse.ArgumentParser(description=_user_facing_description(description))
+    """Bare parser for evaluation helpers (no ``--output-dir``)."""
+    return argparse.ArgumentParser(
+        description=_user_facing_description(description),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
 
 
 def output_dir_parser(description: str) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=description)
+    """Parser for training scripts: ``--output-dir`` and ``--seed``, docstring as help text."""
+    prose, settings = _split_docstring(description)
+    parser = argparse.ArgumentParser(
+        description=prose,
+        epilog=f"Settings of this script:\n{settings}" if settings else None,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument(
         "--output-dir",
         default=None,
-        help="If set, save the TrainResult via examples/save_run.py.",
+        help="If set, write the run (checkpoint, metrics, plot data) to this directory.",
     )
     parser.add_argument(
         "--seed",
         type=int,
         default=42,
-        help="RNG seed passed into TrainConfig / SequenceTrainConfig (TrainConfig.seed default is 42).",
+        help="Training seed (default 42). The paper averages over five seeds.",
     )
     return parser
 
 
 def maybe_save(result, output_dir) -> None:
     if output_dir:
-        from examples.save_run import save_run
+        from save_run import save_run
 
         save_run(result, output_dir)
 
