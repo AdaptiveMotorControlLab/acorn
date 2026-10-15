@@ -29,11 +29,18 @@ jobs:
           uv pip install -e ".[docs]"
       - name: Build site
         run: uv run --no-sync sphinx-build -W -b html docs docs/_build/html
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event.repository.private }}
+        with:
+          name: docs-html
+          path: docs/_build/html
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !github.event.repository.private }}
         with:
           path: docs/_build/html
 
   deploy:
+    if: ${{ !github.event.repository.private }}
     needs: build
     runs-on: ubuntu-latest
     environment:

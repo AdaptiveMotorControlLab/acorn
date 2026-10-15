@@ -41,6 +41,7 @@ ACORN (**A**dversarially **CO**ntrastive **R**obust **N**etwork) is a training f
 :::{figure} ../_static/figures/fig1_overview.png
 :alt: Overview of ACORN on handwriting decoding. Panel A shows neural activity decoded into characters. Panel B shows a reference sample perturbed by PGD in embedding space. Panel C shows training on clean and perturbed samples. Panel D shows zero-shot decoding at test time with a language model refinement. Panels E to H show per-sentence error on seen and unseen days for NLP10 and NLP21.
 :width: 100%
+:figclass: al-on-dark
 
 **Figure 1 (from the paper).** ACORN enables zero-shot handwriting decoding across recording days. (A) Neural activity during attempted handwriting is decoded into character sequences. Models are trained on early days; test trials from those days form the *seen-day test set*, and later days form the *unseen-day test set*. (B) Each time bin is a reference **R**, paired with a temporally nearby positive **P** and random negatives **N**. PGD perturbs **R** within an ℓ2 ball to maximise the contrastive loss. (C) The encoder is trained on clean and adversarial references; a decoder trained jointly with it maps embeddings to character sequences. (D) At test time ACORN decodes with frozen parameters; unseen days contribute no data or labels. A language model then refines the output. (E-H) Post-LM error per test sentence on NLP10 and NLP21; the first segment is the seen-day test set and each later segment is one unseen day.
 :::

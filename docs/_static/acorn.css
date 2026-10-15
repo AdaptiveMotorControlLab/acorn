@@ -437,8 +437,8 @@ body {
  * white card with padding and a soft border, so they read as deliberate panels
  * instead of holes. The `:root[data-theme]` prefix outranks the theme's own
  * white-background image rules. The landing-page figure has its own frame. */
-:root[data-theme] .bd-article figure:not(.al-figure) img,
-:root[data-theme] .bd-article .figure img,
+:root[data-theme] .bd-article figure:not(.al-figure):not(.al-on-dark) img,
+:root[data-theme] .bd-article .figure:not(.al-on-dark) img,
 :root[data-theme] .bd-article div.cell_output img,
 :root[data-theme] .bd-article .acorn-nb-hero img,
 :root[data-theme] .bd-article p > img:only-child {
@@ -453,9 +453,17 @@ body {
   box-shadow: 0 14px 32px -22px var(--acorn-glow), 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
+:root[data-theme] .bd-article figure.al-on-dark img {
+  padding: 0;
+  background: transparent !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 @media (max-width: 720px) {
-  :root[data-theme] .bd-article figure:not(.al-figure) img,
-  :root[data-theme] .bd-article .figure img,
+  :root[data-theme] .bd-article figure:not(.al-figure):not(.al-on-dark) img,
+  :root[data-theme] .bd-article .figure:not(.al-on-dark) img,
   :root[data-theme] .bd-article div.cell_output img,
   :root[data-theme] .bd-article .acorn-nb-hero img,
   :root[data-theme] .bd-article p > img:only-child {
@@ -993,11 +1001,11 @@ body {
 }
 
 .acorn-landing .al-figure__frame {
-  background: #ffffff;
-  border-radius: 22px;
-  padding: clamp(0.7rem, 2vw, 1.5rem);
-  border: 1px solid var(--acorn-card-border);
-  box-shadow: 0 30px 60px -36px var(--acorn-glow), 0 2px 6px var(--pst-color-shadow);
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .acorn-landing .al-figure__frame img {
@@ -1005,7 +1013,8 @@ body {
   width: 100%;
   height: auto;
   border: 0;
-  border-radius: 10px;
+  border-radius: 0;
+  aspect-ratio: 1024 / 318;
 }
 
 .acorn-landing .al-figure + .al-figure {
@@ -1725,9 +1734,9 @@ body:has(.acorn-landing) .prev-next-footer {
 }
 
 .acorn-landing .al-figure__frame img {
-  background: #ffffff !important;
+  background: transparent !important;
   padding: 0 !important;
-  border-radius: 10px !important;
+  border-radius: 0 !important;
 }
 
 /* The theme dims images in dark mode; our white figure frames should stay white. */

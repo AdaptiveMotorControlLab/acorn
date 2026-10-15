@@ -30,7 +30,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
     <h2 id="al-overview" class="al-h2 al-reveal">ACORN at a glance</h2>
     <figure class="al-figure al-reveal">
       <div class="al-figure__frame">
-        <img src="_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding. Neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days zero-shot, and a language model refines the output.">
+        <img src="_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding. Neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days zero-shot, and a language model refines the output." width="1024" height="318">
       </div>
       <figcaption>Figure 1 of the paper. Train on earlier days, decode later days with frozen parameters, then refine with a language model. <a href="concepts/why-acorn.html">Read the idea in plain language</a>.</figcaption>
     </figure>

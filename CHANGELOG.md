@@ -171,6 +171,8 @@ checkpoints and Hugging Face packs keep loading.
   outside the package.
 - `acorn.viz.plot_trial_features` now uses a neutral blue-red map: blue marks activity below
   a feature's average and red above it.
+- Figure 1 on the landing page, Why ACORN, and the README is a transparent PNG (no baked-in
+  white background), so it sits on the dark page.
 
 ### Renamed
 
