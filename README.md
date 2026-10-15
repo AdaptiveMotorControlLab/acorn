@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1><img src="docs/_static/brand/acorn-wordmark-readme.png" alt="ACORN" width="360"></h1>
+<h1><img src="docs/_static/brand/acorn-wordmark-readme.png" alt="ACORN" width="720"></h1>
 
 ### Robust neural embeddings enable recalibration-free neural decoders
 
