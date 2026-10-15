@@ -1,5 +1,5 @@
 # Keep the ruff-pre-commit rev in sync with the pinned ``ruff`` extra in pyproject.toml.
-exclude: ^(cebra/|xds/)
+exclude: ^acorn/_vendor/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -13,6 +13,7 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=1024]
+        exclude: ^(docs/_static/(media|figures|brand)/|examples/notebooks/.*\.ipynb$)
       - id: debug-statements
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.9

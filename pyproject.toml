@@ -1,14 +1,20 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "acorn"
 version = "0.1.0"
-description = "Session-invariant embeddings for brain-computer interfaces: adversarial contrastive training, zero-shot days, lower language error, and higher motor R²."
+description = "ACORN: robust neural embeddings for recalibration-free neural decoders (adversarial contrastive training for brain-computer interfaces)."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = [
+    "LICENSE",
+    "THIRD_PARTY.md",
+    "acorn/_vendor/*/LICENSE.md",
+    "acorn/_vendor/*/NOTICE",
+]
 authors = [{ name = "acorn contributors" }]
 keywords = [
     "acorn",
@@ -16,16 +22,16 @@ keywords = [
     "cebra",
     "embedding",
     "brain-computer-interface",
-    "monkey",
-    "emg",
-    "reach",
-    "ctc",
-    "brain-to-text",
+    "adversarial-training",
+    "contrastive-learning",
+    "neural-decoding",
+    "motor-decoding",
+    "handwriting",
+    "speech",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -46,17 +52,23 @@ dependencies = [
     "packaging",
     "requests",
     "joblib",
+    "pandas",
     "g2p-en",
-    "ipykernel",
     "pynwb",
     "dandi",
-    "matplotlib>=3.11.2",
     "huggingface-hub",
     "safetensors",
 ]
 
 [project.optional-dependencies]
+plot = [
+    "matplotlib>=3.8",
+]
 dev = [
+    "matplotlib>=3.8",
+    "ipykernel",
+    "nbformat",
+    "nbclient",
     "pytest>=7.0",
     "pytest-xdist>=3.8.0",
     "ruff==0.16.9",
@@ -71,46 +83,44 @@ docs = [
     "pydata-sphinx-theme>=0.15",
     "sphinx-copybutton>=0.5",
     "sphinxcontrib-mermaid>=0.9",
+    "sphinx-design>=0.6",
+    "sphinxext-opengraph>=0.9",
 ]
 
 [project.urls]
-Homepage = "https://github.com/alijabbari00/acorn"
-Documentation = "https://github.com/alijabbari00/acorn#readme"
-Issues = "https://github.com/alijabbari00/acorn/issues"
+Homepage = "https://github.com/AdaptiveMotorControlLab/acorn"
+Documentation = "https://adaptivemotorcontrollab.github.io/acorn/"
+Issues = "https://github.com/AdaptiveMotorControlLab/acorn/issues"
 
 [tool.setuptools.packages.find]
 include = ["acorn*"]
-exclude = ["cebra*", "xds*", "tests*", "runs*", "plot*", "logs*"]
+exclude = ["tests*", "runs*", "plot*", "logs*"]
 
 [tool.setuptools.package-data]
 acorn = ["py.typed"]
-"acorn.lm" = [
-    "sidecar/kaldi/Dockerfile",
-    "sidecar/kaldi/decode_worker.py",
-    "sidecar/neural/Dockerfile",
-    "sidecar/neural/worker.py",
-]
+"acorn._vendor.cebra" = ["LICENSE.md", "NOTICE"]
+"acorn._vendor.xds" = ["LICENSE.md", "NOTICE", "README.md"]
+"acorn.lm" = ["sidecar/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
-addopts = "-q -p no:dandi -n auto"
+pythonpath = [".", "examples"]
+# -n needs pytest-xdist (in the ``dev`` extra); ``-n 0`` runs in one process.
+addopts = "-q -n auto --dist worksteal --strict-markers"
 markers = [
-    "gpu: tests that require a CUDA GPU",
-    "lab: real docker image builds (set ACORN_LAB=1)",
+    "gpu: needs a CUDA GPU (skipped on CPU-only machines)",
 ]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["cebra", "xds", "runs", "logs", "plot", "weights_cache"]
+extend-exclude = ["acorn/_vendor", "runs", "logs", "plot", "weights_cache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP", "B"]
 ignore = ["E501"]
 
-# Intentional: bootstrap vendored trees onto ``sys.path`` before importing them.
-# Notebooks import ``nb_lib`` after Acorn is installed from the repo root.
+# Imports in later notebook cells follow earlier code cells, so E402 is skipped for notebooks.
 # B905 skipped in loader/splits: zip without strict=True is the historical behavior.
 [tool.ruff.lint.per-file-ignores]
 "acorn/__init__.py" = ["E402"]
@@ -130,14 +140,12 @@ warn_return_any = false
 strict = false
 follow_imports = "silent"
 files = ["acorn"]
-exclude = ["(?x)(cebra/|xds/|runs/|logs/|plot/|tests/)"]
+exclude = ["(?x)(acorn/_vendor/|runs/|logs/|plot/|tests/)"]
 
 [[tool.mypy.overrides]]
 module = [
-    "cebra",
-    "cebra.*",
-    "xds",
-    "xds.*",
+    "acorn._vendor",
+    "acorn._vendor.*",
     "gdown",
     "gdown.*",
     "py7zr",
