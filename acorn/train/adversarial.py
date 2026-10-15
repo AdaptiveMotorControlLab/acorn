@@ -1,4 +1,13 @@
-"""L2 adversarial utilities and CEBRA-window PGD training step."""
+"""l2 adversarial utilities and the PGD training step on contrastive windows.
+
+Windows have shape (batch, neurons, time). The ``style`` of a perturbation fixes the
+shape of its l2 ball (see :class:`~acorn.train.config.AdvConfig`):
+
+* ``channel``: one ball per neuron, norm over time (last axis).
+* ``time_bin``: one ball per time bin, norm over neurons.
+* ``global``: one ball per window.
+* ``oneshot``: random noise on the per-time-bin sphere, no PGD loop.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +19,7 @@ from scipy.spatial import cKDTree
 
 from acorn.log import get_logger
 from acorn.utils.amp import amp_ctx
+from acorn.utils.legacy import normalize_adv_style
 
 logger = get_logger(__name__)
 
@@ -47,7 +57,11 @@ def min_l2_distance_data(x: torch.Tensor, max_samples: int = 10_000) -> float:
 
 
 def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, device: torch.device):
-    """Initialize an L2 perturbation. ``oneshot`` / ``cluster_pgd`` permute (B,C,T)→(B,T,C)."""
+    """Initialize an l2 perturbation of ``reference`` (B, neurons, T) for the given style.
+
+    ``oneshot`` and ``time_bin`` permute (B, C, T) to (B, T, C) so the norm runs over neurons.
+    """
+    adv_style = normalize_adv_style(adv_style)
     if adv_style == "oneshot":
         x_adv = reference.clone().detach().permute(0, 2, 1)
         noise = torch.randn_like(x_adv)
@@ -55,7 +69,7 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
         noise = noise / noise_norm
         x_adv = x_adv + adv_eps * noise
         return x_adv.permute(0, 2, 1).detach()
-    if adv_style == "cluster_pgd":
+    if adv_style == "time_bin":
         x_adv = reference.clone().detach().permute(0, 2, 1)
         noise = torch.randn_like(x_adv)
         noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
@@ -63,7 +77,7 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
         noise_normalized *= torch.rand((noise.shape[0], noise.shape[1], 1), device=device) * adv_eps
         x_adv = x_adv + noise_normalized
         return x_adv.permute(0, 2, 1).detach()
-    if adv_style == "bin":
+    if adv_style == "channel":
         noise = torch.randn_like(reference)
         noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
         noise = noise / noise_norm
@@ -74,8 +88,10 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
 
 
 def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
+    """One normalized-gradient ascent step, then projection onto the style's l2 ball."""
+    adv_style = normalize_adv_style(adv_style)
     with torch.no_grad():
-        if adv_style == "cluster_pgd":
+        if adv_style == "time_bin":
             grad = grad.permute(0, 2, 1)
             x_adv = x_adv.permute(0, 2, 1)
             grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
@@ -85,7 +101,7 @@ def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
             scale = torch.clamp(adv_eps / delta_norm, max=1.0)
             delta = delta * scale
             return (reference + delta.permute(0, 2, 1)).detach()
-        if adv_style == "bin":
+        if adv_style == "channel":
             grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
             x_adv = (x_adv + alpha * grad / grad_norm).detach()
             delta = x_adv - reference
@@ -96,12 +112,12 @@ def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
 
 
 def default_adv_alpha(adv_eps: float, adv_steps: int, adv_style: str) -> float:
-    if adv_style == "bin":
+    if normalize_adv_style(adv_style) == "channel":
         return 2.0 * adv_eps / adv_steps
     return adv_eps / 5.0
 
 
-def l2_adv_cebra(
+def l2_adversarial_step(
     model,
     optimizer,
     batch,
@@ -113,23 +129,24 @@ def l2_adv_cebra(
     adv_alpha: float | None = None,
     clip_grad_fn: Callable[[], None] | None = None,
 ):
-    """L2 attack on CEBRA windows, then a second optimizer step.
+    """l2 attack on contrastive windows, then a second optimizer step.
 
     ``oneshot`` is a fixed-radius perturbation with no inner PGD loop.
-    ``cluster_pgd`` is per-bin L2 over neurons after ``(B,C,T)→(B,T,C)``.
-    ``bin`` / ``global`` keep the macaque geometries.
+    ``time_bin`` is a per-time-bin l2 ball over neurons, ``channel`` a per-neuron ball over
+    time, and ``global`` one ball per window.
     """
+    adv_style = normalize_adv_style(adv_style)
     alpha = adv_alpha if adv_alpha is not None else default_adv_alpha(adv_eps, adv_steps, adv_style)
     device = batch.reference.device
     x_adv = init_adv_noise(batch.reference, adv_eps, adv_style, device)
     if adv_style != "oneshot":
         with torch.no_grad(), amp_ctx(device):
-            p_fixed = model.encode_cebra_windows(batch.positive, session_name)
-            n_fixed = model.encode_cebra_windows(batch.negative, session_name)
+            p_fixed = model.encode_windows(batch.positive, session_name)
+            n_fixed = model.encode_windows(batch.negative, session_name)
         x_adv.requires_grad_(True)
         for _ in range(adv_steps):
             with amp_ctx(device):
-                r_adv = model.encode_cebra_windows(x_adv, session_name)
+                r_adv = model.encode_windows(x_adv, session_name)
                 adv_loss, _, _ = criterion(r_adv, p_fixed, n_fixed)
             (grad_x,) = torch.autograd.grad(adv_loss, x_adv, retain_graph=False, create_graph=False)
             x_adv = pgd_step(x_adv, grad_x, batch.reference, adv_eps, alpha, adv_style)
@@ -138,9 +155,9 @@ def l2_adv_cebra(
 
     optimizer.zero_grad(set_to_none=True)
     with amp_ctx(device):
-        r_adv = model.encode_cebra_windows(x_adv, session_name)
-        p = model.encode_cebra_windows(batch.positive, session_name)
-        n = model.encode_cebra_windows(batch.negative, session_name)
+        r_adv = model.encode_windows(x_adv, session_name)
+        p = model.encode_windows(batch.positive, session_name)
+        n = model.encode_windows(batch.negative, session_name)
         adv_loss, _, _ = criterion(r_adv, p, n)
     if torch.isfinite(adv_loss):
         adv_loss.backward()
@@ -151,7 +168,7 @@ def l2_adv_cebra(
 
 
 def resolve_session_adv_eps(bundles, adv_eps, adv_eps_mode):
-    """Return per-session L2 eps. ``min_dist_half`` uses 0.5 * nearest-neighbor L2 on day-0 train bins."""
+    """Return per-session L2 eps. ``min_dist_half`` uses 0.5 * nearest-neighbor L2 on seen-day train bins."""
     session_eps = {}
     for key, bundle in bundles.items():
         if adv_eps_mode == "min_dist_half":

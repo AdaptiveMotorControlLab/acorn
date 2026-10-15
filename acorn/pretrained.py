@@ -1,9 +1,10 @@
-"""Load Acorn Hub packs. Not Transformers ``AutoModel``."""
+"""Load ACORN Hub packs. Not Transformers ``AutoModel``."""
 
 from __future__ import annotations
 
 import inspect
 import json
+import warnings
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download
@@ -16,10 +17,13 @@ from acorn.train.config import AdvConfig, TrainConfig
 from acorn.train.result import TrainResult
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.device import activate_torch_device, resolve_device
+from acorn.utils.legacy import LEGACY_CONFIG_KEYS, normalize_metrics
 
 DEFAULT_HUB_REPO = "acorn-bci/acorn-weights"
 _PACK_FILES = ("config.json", "metrics.json", "model.safetensors")
 _SKIP_PARAMS = {inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD}
+# ``config.json`` entries that describe the pack itself, not the training configuration.
+_PACK_METADATA_KEYS = frozenset({"format", "mode", "id", "weight_dtype"})
 
 
 def load_pretrained(
@@ -31,7 +35,12 @@ def load_pretrained(
     """Rebuild from Hub subfolder ``name`` or a local pack folder. Does not fetch neural recordings.
 
     ``config.json`` ``recipe`` selects the graph. Hub tensors are bfloat16 and loaded as fp32.
-    ``plots`` stays empty.
+    ``plots`` stays empty. Packs written by earlier releases load unchanged: dataset keys
+    in ``config.json`` are normalized by the config validators, old config field names
+    (``ceb_out``, ``ceb_hidden``) and adversarial styles (``bin``, ``cluster_pgd``) are
+    mapped to the current ones, ``ds_<legacy key>`` and ``monkey_encoder.`` weight names are
+    renamed on load, and legacy metric names in ``metrics.json`` are upgraded. Entries of
+    ``config.json`` that the configuration does not know are reported with a warning.
     """
     pack = Path(name)
     if not pack.is_dir():
@@ -46,7 +55,7 @@ def _download_pack(name: str, repo_id: str) -> Path:
 
 def _load_pack(pack: Path, device: str) -> TrainResult:
     payload = json.loads((pack / "config.json").read_text(encoding="utf-8"))
-    metrics = json.loads((pack / "metrics.json").read_text(encoding="utf-8"))
+    metrics = normalize_metrics(json.loads((pack / "metrics.json").read_text(encoding="utf-8")))
     recipe = payload.get("recipe")
     if not recipe:
         raise ValueError("config.json has no recipe")
@@ -79,17 +88,37 @@ def _is_sequence(recipe: str) -> bool:
 
 
 def _fill(cls, payload: dict, **overrides):
-    data = {key: payload[key] for key in cls.model_fields if key in payload}
-    if "dataset_keys" not in data and "datasets" in payload:
-        data["dataset_keys"] = payload["datasets"]
-    if "adv" in payload:
-        data["adv"] = _adv(payload["adv"])
+    """Build ``cls`` from a pack ``config.json``: map old field names, warn on unknown keys."""
+    renamed = {"datasets": "dataset_keys", **LEGACY_CONFIG_KEYS}
+    data: dict = {}
+    unknown: list[str] = []
+    for raw_key, value in payload.items():
+        key = renamed.get(raw_key, raw_key)
+        if key in cls.model_fields:
+            # The current name wins over a legacy duplicate.
+            if key not in data or raw_key == key:
+                data[key] = value
+        elif raw_key not in _PACK_METADATA_KEYS:
+            unknown.append(raw_key)
+    if unknown:
+        warnings.warn(
+            f"Ignoring unknown config.json entries: {sorted(unknown)}",
+            UserWarning,
+            stacklevel=3,
+        )
+    if "adv" in data:
+        data["adv"] = _adv(data["adv"])
     data.update(overrides)
     return cls.model_validate(data)
 
 
 def _adv(raw: object) -> AdvConfig:
     if isinstance(raw, dict):
+        unknown = sorted(set(raw) - set(AdvConfig.model_fields))
+        if unknown:
+            warnings.warn(
+                f"Ignoring unknown config.json adv entries: {unknown}", UserWarning, stacklevel=4
+            )
         return AdvConfig.model_validate(
             {key: raw[key] for key in AdvConfig.model_fields if key in raw and raw[key] is not None}
         )

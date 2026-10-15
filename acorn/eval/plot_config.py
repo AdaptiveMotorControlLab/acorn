@@ -1,23 +1,24 @@
 """Dataset metadata for plot_data export (derived from DATASET_REGISTRY)."""
 
+from acorn.data.aliases import normalize_dataset_key
 from acorn.data.registry import (
     CURSOR_LABEL_NAMES,
     DATASET_REGISTRY,
-    JANGO_LABEL_NAMES,
-    POP_LABEL_NAMES,
+    IWJ_LABEL_NAMES,
+    PGP_LABEL_NAMES,
 )
 
 # Re-export label-name constants for callers that imported them from here.
 __all__ = [
     "BIN_SIZE",
     "CURSOR_LABEL_NAMES",
-    "FIGURE2_DAY_K",
-    "JANGO_LABEL_NAMES",
+    "IWJ_LABEL_NAMES",
+    "PGP_LABEL_NAMES",
     "PLOT_DEFAULTS",
-    "POP_LABEL_NAMES",
     "SHOWCASE_LEN",
     "SHOWCASE_SEC",
-    "figure2_dayk_index",
+    "SHOWCASE_UNSEEN_DAY",
+    "showcase_unseen_day_index",
     "label_names_for_dataset",
     "plot_channel_indices",
     "resolve_channel_indices",
@@ -45,47 +46,53 @@ for _key, _spec in DATASET_REGISTRY.items():
         _entry["pos_dims"] = list(_spec.pos_dims)  # type: ignore[arg-type]
     PLOT_DEFAULTS[_key] = _entry
 
-FIGURE2_DAY_K = {
-    key: spec.dayk_override
+# Unseen day shown in the trace plots, per dataset key.
+SHOWCASE_UNSEEN_DAY = {
+    key: spec.showcase_unseen_day
     for key, spec in DATASET_REGISTRY.items()
-    if spec.train_enabled and spec.dayk_override is not None
+    if spec.train_enabled and spec.showcase_unseen_day is not None
 }
 
 BIN_SIZE = 0.05
 SHOWCASE_SEC = 2.0
 SHOWCASE_LEN = int(SHOWCASE_SEC / BIN_SIZE)
-SHOWCASE_SEC_BY_DATASET = {"pop": 2.5}
+SHOWCASE_SEC_BY_DATASET = {"pg_p": 2.5}
 
+# Hand-picked trials for the RT-M trace plot, for a seen and an unseen day.
 RTM_TRIAL_INDICES = {
-    "day0": (21, 10, 12, 26, 22),
-    "dayk": (3, 20, 5, 26, 25),
+    "seen": (21, 10, 12, 26, 22),
+    "unseen": (3, 20, 5, 26, 25),
 }
 COM_N_SHOW = 48
+# (trial index, start bin) of the EMG trace shown for a seen and an unseen day.
 EMG_SHOWCASE = {
-    "pop": {"day0": (2, 12), "dayk": (5, 7)},
-    "jango": {"day0": (3, 0), "dayk": (3, 0)},
+    "pg_p": {"seen": (2, 12), "unseen": (5, 7)},
+    "iw_j": {"seen": (3, 0), "unseen": (3, 0)},
 }
 
 
 def showcase_len_for(dataset_key: str) -> int:
-    seconds = SHOWCASE_SEC_BY_DATASET.get(dataset_key, SHOWCASE_SEC)
+    seconds = SHOWCASE_SEC_BY_DATASET.get(normalize_dataset_key(dataset_key), SHOWCASE_SEC)
     return int(round(seconds / BIN_SIZE))
 
 
 def showcase_step_for(dataset_key: str) -> int | None:
-    if dataset_key in SHOWCASE_SEC_BY_DATASET:
+    if normalize_dataset_key(dataset_key) in SHOWCASE_SEC_BY_DATASET:
         return 1
     return None
 
 
-def figure2_dayk_index(dataset_key: str, num_days: int) -> int:
+def showcase_unseen_day_index(dataset_key: str, num_days: int) -> int:
+    """Unseen day shown in the trace plots (the last day unless the spec sets one)."""
+    dataset_key = normalize_dataset_key(dataset_key)
     spec = DATASET_REGISTRY.get(dataset_key)
-    if spec is not None and spec.dayk_override is not None:
-        return spec.dayk_override
-    return FIGURE2_DAY_K.get(dataset_key, num_days - 1)
+    if spec is not None and spec.showcase_unseen_day is not None:
+        return spec.showcase_unseen_day
+    return SHOWCASE_UNSEEN_DAY.get(dataset_key, num_days - 1)
 
 
 def label_names_for_dataset(dataset_key: str, n_labels: int) -> list[str]:
+    dataset_key = normalize_dataset_key(dataset_key)
     names = PLOT_DEFAULTS.get(dataset_key, {}).get("label_names")
     if names and len(names) == n_labels:
         return list(names)
@@ -114,10 +121,15 @@ def resolve_channel_indices(label_names: list[str], channel_names: list[str]) ->
 
 
 def plot_channel_indices(dataset_key: str, n_labels: int) -> tuple[list[int], list[str]]:
+    dataset_key = normalize_dataset_key(dataset_key)
     cfg = PLOT_DEFAULTS[dataset_key]
     label_names = label_names_for_dataset(dataset_key, n_labels)
     if cfg["plot_type"] == "emg":
         indices = resolve_channel_indices(label_names, list(cfg["plot_channels"]))
         display = list(cfg.get("plot_channel_display", cfg["plot_channels"]))
         return indices, display
-    return [int(x) for x in cfg["pos_dims"]], ["x", "y"]
+    dims = [int(x) for x in cfg["pos_dims"]]
+    if DATASET_REGISTRY[dataset_key].dataset_group == "hippo":
+        # Hippocampus labels are (position, direction), not a 2-D position: name them as recorded.
+        return dims, [label_names[i] for i in dims]
+    return dims, ["x", "y"]

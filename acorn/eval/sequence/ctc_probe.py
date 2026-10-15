@@ -102,7 +102,7 @@ def evaluate_sequence_sessions(
     sessions: dict,
     device: torch.device,
     batch_size: int = 16,
-    use_final: bool = True,
+    use_test: bool = True,
 ) -> dict:
     """Per-session greedy CER.
 
@@ -116,9 +116,9 @@ def evaluate_sequence_sessions(
         Torch device.
     batch_size : int, optional
         Eval minibatch size.
-    use_final : bool, optional
-        If True (default), use ``final_eval`` (ctc_probe / export). If
-        False, use ``periodic_eval``.
+    use_test : bool, optional
+        If True (default), score the test split. If False, score the
+        validation split.
 
     Returns
     -------
@@ -127,7 +127,7 @@ def evaluate_sequence_sessions(
     """
     metrics = {}
     for key, session in sessions.items():
-        split = session.final_eval if use_final else session.periodic_eval
+        split = session.test if use_test else session.validation
         result = evaluate_split(
             model,
             session.session_key,
@@ -142,7 +142,7 @@ def evaluate_sequence_sessions(
             "cer": result["cer"],
             "ctc_loss": result["ctc_loss"],
             "n_trials": int(result["n_trials"]),
-            "split": "final" if use_final else "periodic",
+            "split": "test" if use_test else "validation",
         }
         logger.info("--- %s (%s) ---", key, session.task_key)
         logger.info("  CER = %.4f  CTC = %.4f", result["cer"], result["ctc_loss"])

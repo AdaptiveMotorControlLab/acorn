@@ -1,4 +1,4 @@
-"""Two-layer MLP probe fitted on frozen embeddings."""
+"""Two-layer MLP decoder fitted on frozen embeddings."""
 
 from __future__ import annotations
 

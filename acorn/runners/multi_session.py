@@ -7,11 +7,18 @@ import os
 import numpy as np
 import torch
 
+from acorn.data.aliases import normalize_dataset_key
 from acorn.data.loader import DatasetLoader
-from acorn.data.registry import DATASET_REGISTRY, DATASETS, DatasetSpec, dataset_loading_flags
+from acorn.data.registry import (
+    DATASET_REGISTRY,
+    DATASETS,
+    DatasetSpec,
+    dataset_loading_flags,
+    dataset_paper_name,
+)
 from acorn.data.splits import load_day_split
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
-from acorn.eval.plot_config import figure2_dayk_index
+from acorn.eval.plot_config import showcase_unseen_day_index
 from acorn.eval.plot_export import export_plot_data
 from acorn.log import ensure_console_logging, get_logger
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
@@ -20,7 +27,7 @@ from acorn.train.result import TrainResult
 from acorn.utils.constants import DATA_DIR
 from acorn.utils.device import activate_torch_device, resolve_device
 
-TRAIN_DAY = 0
+TRAIN_DAY = 0  # the seen day
 _SKIP_PLOT_GROUPS = frozenset({"perich", "hippo"})
 logger = get_logger(__name__)
 
@@ -56,7 +63,8 @@ def build_session_bundles(
     zscore: bool = False,
 ) -> dict:
     bundles = {}
-    for key in dataset_keys:
+    for raw_key in dataset_keys:
+        key = normalize_dataset_key(raw_key)
         dataset_name = DATASETS[key]
         spec = DATASET_REGISTRY[key]
         use_smooth, xds_smooth = dataset_loading_flags(dataset_name)
@@ -99,7 +107,7 @@ def build_session_bundles(
             "xds_smooth": xds_smooth,
             "n_neurons": n_neurons,
             "num_days": num_days,
-            "dayk_idx": figure2_dayk_index(key, num_days),
+            "showcase_unseen_day": showcase_unseen_day_index(key, num_days),
             "train_x": train_x,
             "train_y": train_y,
             "test_x": test_x,
@@ -127,7 +135,8 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     policy = args.get("device", "auto")
     device = resolve_device(policy)
     activate_torch_device(device)
-    dataset_keys = args["dataset_keys"]
+    dataset_keys = [normalize_dataset_key(key) for key in args["dataset_keys"]]
+    args["dataset_keys"] = dataset_keys
     window_size = args.get("window", 256)
 
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
@@ -145,8 +154,8 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     recipe_name = args.get("recipe", DEFAULT_RECIPE)
     recipe_spec = get_recipe(recipe_name)
     model = recipe_spec.build_multi(
-        ceb_hidden=args.get("ceb_hidden", 256),
-        ceb_out=args.get("ceb_out", 64),
+        hidden_dim=args.get("hidden_dim", 256),
+        embedding_dim=args.get("embedding_dim", 64),
     )
 
     for key in dataset_keys:
@@ -159,7 +168,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
 
     adv_on = args.get("adv", True)
     amp_s = "bfloat16" if device.type == "cuda" else "off"
-    logger.info("Multi-dataset: %s", ", ".join(dataset_keys))
+    logger.info("Multi-dataset: %s", ", ".join(dataset_paper_name(key) for key in dataset_keys))
     logger.info("Device       : %s", device)
     logger.info("Data dir     : %s", DATA_DIR)
     logger.info("Recipe       : %s (%s)", recipe_spec.display_name, recipe_name)
@@ -178,7 +187,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     )
     logger.info("enc_lr       : %s", args.get("enc_lr", 3e-5))
     if adv_on:
-        style = args.get("adv_style", "bin")
+        style = args.get("adv_style", "channel")
         alpha = args.get("adv_alpha")
         alpha_s = f"{alpha}" if alpha is not None else "default"
         eps_mode = args.get("adv_eps_mode", "fixed")
@@ -218,7 +227,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         decoder_keep_best=args.get("decoder_keep_best", False),
         decoder_cls=recipe_spec.decoder_cls,
         decoder_kwargs=recipe_spec.decoder_kwargs,
-        ceb_out=args.get("ceb_out", 64),
+        embedding_dim=args.get("embedding_dim", 64),
         window_size=window_size,
         decoder_adv=args.get("decoder_adv", "off"),
         mlp_decoder=bool(args.get("mlp_decoder", False)),
@@ -238,18 +247,18 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 loader,
                 key,
                 bundle["dataset_name"],
-                bundle["dayk_idx"],
+                bundle["showcase_unseen_day"],
                 device,
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
                 window_size=window_size,
                 zscore=bool(bundle.get("zscore", False)),
             )
-            logger.info("Prepared plot data for %s", key)
+            logger.info("Prepared plot data for %s", dataset_paper_name(key))
     else:
         logger.info("Skipping plot export (SKIP_PLOTS=1)")
 
-    holdout_scores = [m["r2_holdout"] for m in per_dataset.values()]
+    seen_test_scores = [m["r2_seen_test"] for m in per_dataset.values()]
     metrics = {
         "mode": "multi",
         "recipe": recipe_name,
@@ -267,7 +276,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         else None,
         "adv_eps_mode": args.get("adv_eps_mode", "fixed") if adv_on else None,
         "session_adv_eps": enc_val_metrics.get("session_adv_eps") if adv_on else None,
-        "adv_style": args.get("adv_style", "bin") if adv_on else None,
+        "adv_style": args.get("adv_style", "channel") if adv_on else None,
         "adv_alpha": args.get("adv_alpha") if adv_on else None,
         "enc_lr": args.get("enc_lr", 3e-5),
         "amp": "bfloat16" if device.type == "cuda" else "off",
@@ -280,13 +289,13 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         "encoder_best_step": enc_val_metrics.get("encoder_best_step"),
         "encoder_best_val_loss": enc_val_metrics.get("encoder_best_val_loss"),
         "per_dataset": per_dataset,
-        "r2_mean_holdout": float(np.mean(holdout_scores)) if holdout_scores else float("nan"),
-        "r2_mean_overall_all_days": float(
-            np.mean([m.get("r2_overall_all_days", float("nan")) for m in per_dataset.values()])
+        "r2_mean_seen_test": float(np.mean(seen_test_scores)) if seen_test_scores else float("nan"),
+        "r2_mean_all_days": float(
+            np.mean([m.get("r2_all_days", float("nan")) for m in per_dataset.values()])
         ),
     }
-    logger.warning("Mean holdout R^2 across datasets: %.3f", metrics["r2_mean_holdout"])
-    logger.warning("Mean overall R^2 (all days)      : %.3f", metrics["r2_mean_overall_all_days"])
+    logger.warning("Mean seen-day test R² across datasets: %.3f", metrics["r2_mean_seen_test"])
+    logger.warning("Mean R² over all days                : %.3f", metrics["r2_mean_all_days"])
     history = list(enc_val_metrics.get("history") or [])
     return TrainResult(
         model=model,

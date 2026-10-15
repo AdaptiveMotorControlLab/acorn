@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-import cebra
+from acorn._vendor import cebra
 from acorn.utils.device import cebra_sklearn_device
 
 
@@ -103,7 +103,7 @@ def build_cebra_loader(
     """Build a single-session CEBRA loader.
 
     When ``is_cont`` is None, it follows whether the dataset has a continuous
-    index. Perich Offset36_multi time-only passes ``is_cont=False`` while keeping
+    index. Perich Offset36MultiEncoder time-only passes ``is_cont=False`` while keeping
     labels on the dataset. Hippo time-only keeps labels and only sets
     ``conditional="time"``.
     """

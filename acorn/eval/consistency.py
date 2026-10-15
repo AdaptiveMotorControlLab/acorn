@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from acorn.utils.vendor_path import ensure_vendored_on_path
-
 
 def session_consistency_score(
     embeddings: list,
@@ -16,8 +14,7 @@ def session_consistency_score(
     """Wrap sklearn CEBRA consistency on a list of per-session embeddings."""
     if not embeddings:
         raise ValueError("embeddings must be a non-empty per-session list")
-    ensure_vendored_on_path()
-    import cebra
+    from acorn._vendor import cebra
 
     ids = dataset_ids if dataset_ids is not None else [str(i) for i in range(len(embeddings))]
     kwargs = dict(

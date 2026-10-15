@@ -1,7 +1,7 @@
 """Neural encoder and decoder models."""
 
 from acorn.models.decoder_base import BaseGRUDecoder
-from acorn.models.encoder import MonkeyEncoder
+from acorn.models.encoder import AcornEncoder
 from acorn.models.multi_session import (
     MultiSessionModel,
     SessionDecoderView,
@@ -27,7 +27,7 @@ __all__ = [
     "RECIPE_REGISTRY",
     "SEQUENCE_RECIPE_REGISTRY",
     "BaseGRUDecoder",
-    "MonkeyEncoder",
+    "AcornEncoder",
     "MultiSessionModel",
     "RecipeSpec",
     "SequenceRecipeSpec",

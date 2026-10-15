@@ -6,7 +6,8 @@ import torch
 import torch.nn as nn
 
 from acorn.models.decoder_base import BaseGRUDecoder
-from acorn.models.encoder import MonkeyEncoder
+from acorn.models.encoder import AcornEncoder
+from acorn.utils.legacy import register_encoder_prefix_remap
 
 
 class SessionEncoderView(nn.Module):
@@ -37,12 +38,13 @@ class SessionDecoderView(nn.Module):
 
 
 class MultiSessionModel(nn.Module):
-    """Multi-session: MonkeyEncoder (Offset36_multi) + per-session decoder eval."""
+    """Multi-session model: :class:`AcornEncoder` plus one decoder per session or task."""
 
-    def __init__(self, ceb_hidden: int = 256, ceb_out: int = 64):
+    def __init__(self, hidden_dim: int = 256, embedding_dim: int = 64):
         super().__init__()
-        self.ceb_out = ceb_out
-        self.monkey_encoder = MonkeyEncoder(ceb_hidden=ceb_hidden, ceb_out=ceb_out)
+        self.embedding_dim = embedding_dim
+        self.encoder = AcornEncoder(hidden_dim=hidden_dim, embedding_dim=embedding_dim)
+        register_encoder_prefix_remap(self)
         self._session_decoders: dict[str, BaseGRUDecoder] = {}
         self._session_n_labels: dict[str, int] = {}
         self._session_task_key: dict[str, str] = {}
@@ -50,13 +52,8 @@ class MultiSessionModel(nn.Module):
         self.emb_lengths = None
 
     @property
-    def encoder(self):
-        """Offset36_multi backbone (diag/weight-copy compatibility)."""
-        return self.monkey_encoder.cebra
-
-    @property
     def session_keys(self) -> list[str]:
-        return self.monkey_encoder.session_keys
+        return self.encoder.session_keys
 
     def add_session(
         self,
@@ -66,7 +63,7 @@ class MultiSessionModel(nn.Module):
         use_smooth: bool = True,
         task_key: str | None = None,
     ):
-        self.monkey_encoder.add_session(session_key, num_neurons, use_smooth=use_smooth)
+        self.encoder.add_session(session_key, num_neurons, use_smooth=use_smooth)
         self._session_n_labels[session_key] = n_labels
         self._session_task_key[session_key] = task_key or session_key
 
@@ -74,19 +71,19 @@ class MultiSessionModel(nn.Module):
         return self._session_task_key.get(session_key, session_key)
 
     def encode(self, x: torch.Tensor, lengths: torch.Tensor, session_key: str):
-        embs, out_lens = self.monkey_encoder.encode(x, lengths, session_key)
+        embs, out_lens = self.encoder.encode(x, lengths, session_key)
         self.embeddings = embs
         self.emb_lengths = out_lens
         return embs, out_lens
 
-    def encode_cebra_windows(self, x: torch.Tensor, session_key: str) -> torch.Tensor:
-        return self.monkey_encoder.encode_cebra_windows(x, session_key)
+    def encode_windows(self, x: torch.Tensor, session_key: str) -> torch.Tensor:
+        return self.encoder.encode_windows(x, session_key)
 
     def transform(self, x: torch.Tensor, session_key: str) -> torch.Tensor:
-        return self.monkey_encoder.transform(x, session_key)
+        return self.encoder.transform(x, session_key)
 
     def get_offset(self):
-        return self.monkey_encoder.get_offset()
+        return self.encoder.get_offset()
 
     def get_cebra_embs(self):
         return self.embeddings, self.emb_lengths
@@ -115,7 +112,7 @@ class MultiSessionModel(nn.Module):
         return pred, out_lens
 
     def encoder_parameters(self):
-        yield from self.monkey_encoder.parameters()
+        yield from self.encoder.parameters()
 
     def decoder_parameters(self):
         for decoder in self._session_decoders.values():
@@ -141,7 +138,7 @@ class MultiSessionModel(nn.Module):
         return SessionEncoderView(self, session_key)
 
     def encoder_train(self, mode: bool = True) -> None:
-        self.monkey_encoder.train(mode)
+        self.encoder.train(mode)
 
     def decoder_train(self, mode: bool = True) -> None:
         for decoder in self._session_decoders.values():
@@ -150,12 +147,11 @@ class MultiSessionModel(nn.Module):
     def load_state_dict(self, state_dict, strict=True):
         remapped = {}
         for key, value in state_dict.items():
-            if key.startswith("encoder."):
-                remapped["monkey_encoder.cebra." + key[len("encoder.") :]] = value
-            elif key.startswith("monkey_encoder."):
-                remapped[key] = value
-            elif key.startswith(("gru.", "heads.")):
+            if key.startswith(("gru.", "heads.")):
                 continue
+            if key.startswith("encoder.") and not key.startswith("encoder.cebra."):
+                # Oldest checkpoints stored the bare Offset36MultiEncoder as ``encoder``.
+                remapped["encoder.cebra." + key[len("encoder.") :]] = value
             else:
                 remapped[key] = value
         return super().load_state_dict(remapped, strict=False)

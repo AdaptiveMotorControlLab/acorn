@@ -1,6 +1,6 @@
 """NLP21 (Fan et al. 2023 CORP) sequence loader.
 
-periodic_eval_split and final_eval_split are implemented independently:
+validation_split and test_split are implemented independently:
 they currently return different trial populations. Do not make
 one call the other — the eventual fix is a one-line alias.
 """
@@ -58,8 +58,8 @@ class Nlp21Loader:
         self.data_dir = Path(data_dir) if data_dir is not None else DATA_DIR / self.spec.key
         self.assume_yes = assume_yes
         self._train: SequenceSplit | None = None
-        self._periodic: SequenceSplit | None = None
-        self._final: SequenceSplit | None = None
+        self._validation: SequenceSplit | None = None
+        self._test: SequenceSplit | None = None
         self._n_features: int | None = None
 
     def _ensure_downloaded(self) -> None:
@@ -86,18 +86,16 @@ class Nlp21Loader:
     def _build_train(self) -> SequenceSplit:
         return load_nlp21_mats(_find_dir(self.data_dir, _SEED), train=True, valid=False, norm=True)
 
-    def _build_periodic(self) -> SequenceSplit:
-        # multi_trainer_task_based.py::get_dataset_loaders_nlp_21 test split
-        seed_holdout = load_nlp21_mats(
+    def _build_validation(self) -> SequenceSplit:
+        seed_validation = load_nlp21_mats(
             _find_dir(self.data_dir, _SEED), train=False, valid=True, norm=True
         )
-        recal_holdout = load_nlp21_mats(
+        recal_validation = load_nlp21_mats(
             _find_dir(self.data_dir, _RECAL), train=False, valid=True, norm=True
         )
-        return concat_splits(seed_holdout, recal_holdout)
+        return concat_splits(seed_validation, recal_validation)
 
-    def _build_final(self) -> SequenceSplit:
-        # eval_utils.py::get_dataset_loader_nlp_21
+    def _build_test(self) -> SequenceSplit:
         no_recal, borders_1 = load_nlp21_mats(
             _find_dir(self.data_dir, _NO_RECAL),
             train=False,
@@ -113,16 +111,18 @@ class Nlp21Loader:
             return_borders=True,
         )
         merged = merge_by_borders(no_recal, borders_1, recal, borders_2)
-        seed_holdout = load_nlp21_mats(
+        seed_validation = load_nlp21_mats(
             _find_dir(self.data_dir, _SEED), train=False, valid=True, norm=True
         )
-        return concat_splits(seed_holdout, merged)
+        return concat_splits(seed_validation, merged)
 
     def load(self) -> SequenceSession:
         self._ensure_downloaded()
         self._train = self._load_or_build("nlp21_train", self._build_train)
-        self._periodic = self._load_or_build("nlp21_periodic", self._build_periodic)
-        self._final = self._load_or_build("nlp21_final", self._build_final)
+        # Cache file names ("*_periodic" / "*_final") predate the validation / test naming;
+        # they are kept so existing caches stay valid.
+        self._validation = self._load_or_build("nlp21_periodic", self._build_validation)
+        self._test = self._load_or_build("nlp21_final", self._build_test)
         self._n_features = infer_n_features(
             self._train, self.spec.expected_n_features, self.spec.key
         )
@@ -134,28 +134,22 @@ class Nlp21Loader:
         assert self._train is not None
         return self._train
 
-    def periodic_eval_split(self) -> SequenceSplit:
-        """In-training CER split. Known upstream inconsistency vs final_eval_split.
-
-        Independently implemented. Do not call final_eval_split from here.
-        """
-        if self._periodic is None:
+    def validation_split(self) -> SequenceSplit:
+        """Validation split, scored during training."""
+        if self._validation is None:
             self.load()
-        assert self._periodic is not None
-        return self._periodic
+        assert self._validation is not None
+        return self._validation
 
-    def final_eval_split(self) -> SequenceSplit:
-        """Standalone eval/export split. Known upstream inconsistency vs periodic_eval_split.
-
-        Independently implemented; do not alias periodic_eval_split.
-        """
-        if self._final is None:
+    def test_split(self) -> SequenceSplit:
+        """Test split used for final evaluation and export."""
+        if self._test is None:
             self.load()
-        assert self._final is not None
-        return self._final
+        assert self._test is not None
+        return self._test
 
     def to_session(self) -> SequenceSession:
-        assert self._train is not None and self._periodic is not None and self._final is not None
+        assert self._train is not None and self._validation is not None and self._test is not None
         n_features = infer_n_features(self._train, self.spec.expected_n_features, self.spec.key)
         return SequenceSession(
             session_key=self.spec.key,
@@ -166,8 +160,8 @@ class Nlp21Loader:
             vocab=self.spec.vocab,
             blank_index=self.spec.blank_index,
             train=self._train,
-            periodic_eval=self._periodic,
-            final_eval=self._final,
+            validation=self._validation,
+            test=self._test,
         )
 
 
@@ -221,7 +215,7 @@ def _merge_sentence_borders(
     return merged
 
 
-def collect_nlp21_final_transcripts(data_dir: Path) -> list[str]:
+def collect_nlp21_test_transcripts(data_dir: Path) -> list[str]:
     root = Path(data_dir)
     no_recal, borders_1 = _nlp21_sentences_with_borders(
         _find_dir(root, _NO_RECAL), train=False, valid=False
@@ -230,7 +224,7 @@ def collect_nlp21_final_transcripts(data_dir: Path) -> list[str]:
         _find_dir(root, _RECAL), train=False, valid=False
     )
     merged = _merge_sentence_borders(no_recal, borders_1, recal, borders_2)
-    seed_holdout, _b = _nlp21_sentences_with_borders(
+    seed_validation, _b = _nlp21_sentences_with_borders(
         _find_dir(root, _SEED), train=False, valid=True
     )
-    return seed_holdout + merged
+    return seed_validation + merged

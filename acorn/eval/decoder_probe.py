@@ -9,7 +9,7 @@ from acorn.data.splits import load_day_split
 from acorn.log import get_logger, tqdm
 from acorn.models.decoder_base import BaseGRUDecoder
 
-TRAIN_DAY = 0
+TRAIN_DAY = 0  # the seen day: the one session the encoder and decoder are trained on
 logger = get_logger(__name__)
 
 
@@ -30,19 +30,19 @@ def resolve_probe_decoder(
     decoder_adv: str = "off",
     mlp_decoder: bool = False,
 ):
-    """Pick a clean or post-hoc adversarial probe class."""
+    """Pick the decoder class: clean GRU, MLP, or a post-hoc adversarial GRU."""
     if mlp_decoder:
         from acorn.models.decoder_mlp import TwoLayerMLP
 
         return TwoLayerMLP, True
     if decoder_adv == "oneshot":
-        from acorn.models.decoder_oneshot import OneshotMonkeyDecoder
+        from acorn.models.decoder_random_noise import RandomNoiseGRUDecoder
 
-        return OneshotMonkeyDecoder, False
+        return RandomNoiseGRUDecoder, False
     if decoder_adv == "pgd":
-        from acorn.models.decoder_cluster_pgd import ClusterPgdMonkeyDecoder
+        from acorn.models.decoder_adversarial import AdversarialGRUDecoder
 
-        return ClusterPgdMonkeyDecoder, False
+        return AdversarialGRUDecoder, False
     return decoder_cls, False
 
 
@@ -59,7 +59,7 @@ def train_session_decoder(
     keep_best: bool = False,
     decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
-    ceb_out: int = 64,
+    embedding_dim: int = 64,
     window_size: int = 256,
     decoder_adv: str = "off",
     mlp_decoder: bool = False,
@@ -69,7 +69,7 @@ def train_session_decoder(
     probe_cls, is_mlp = resolve_probe_decoder(decoder_cls, decoder_adv, mlp_decoder)
     if is_mlp:
         decoder = probe_cls(
-            ceb_out,
+            embedding_dim,
             64,
             n_labels,
             device=device,
@@ -77,7 +77,7 @@ def train_session_decoder(
         )
     else:
         decoder = probe_cls(
-            ceb_out=ceb_out,
+            embedding_dim=embedding_dim,
             hidden=512,
             n_labels=n_labels,
             n_train_steps=n_steps,
@@ -107,7 +107,7 @@ def evaluate_embedding_decoders(
     decoder_keep_best: bool = False,
     decoder_cls: type = BaseGRUDecoder,
     decoder_kwargs: dict | None = None,
-    ceb_out: int = 64,
+    embedding_dim: int = 64,
     window_size: int = 256,
     decoder_adv: str = "off",
     mlp_decoder: bool = False,
@@ -133,18 +133,21 @@ def evaluate_embedding_decoders(
         Early-stop each decoder on validation R².
     decoder_keep_best: bool, optional
         Keep the best iteration weights, and return it at the end
-    decoder_cls, decoder_kwargs, ceb_out, window_size, decoder_adv, mlp_decoder
-        Probe constructor and eval knobs. ``decoder_adv`` is ``off``,
+    decoder_cls, decoder_kwargs, embedding_dim, window_size, decoder_adv, mlp_decoder
+        Decoder constructor and evaluation settings. ``decoder_adv`` is ``off``,
         ``oneshot``, or ``pgd``.
 
     Returns
     -------
     dict
-        Per-key metrics including ``r2_train``, ``r2_holdout``, and
-        optional other-day scores.
+        Per-key metrics: ``r2_train``, ``r2_seen_test`` (seen-day test set),
+        ``r2_unseen`` (day index to R² on the unseen days), ``r2_mean_unseen``,
+        and ``r2_all_days`` (mean over the seen-day test set and the unseen days).
     """
+    from acorn.data.registry import dataset_paper_name
+
     metrics = {}
-    holdouts: list[float] = []
+    seen_test_scores: list[float] = []
     session_iter = tqdm(
         bundles.items(),
         total=len(bundles),
@@ -164,7 +167,7 @@ def evaluate_embedding_decoders(
             keep_best=decoder_keep_best,
             decoder_cls=decoder_cls,
             decoder_kwargs=decoder_kwargs,
-            ceb_out=ceb_out,
+            embedding_dim=embedding_dim,
             window_size=window_size,
             decoder_adv=decoder_adv,
             mlp_decoder=mlp_decoder,
@@ -174,23 +177,23 @@ def evaluate_embedding_decoders(
         train_emb = encode_full_trajectory(model, key, bundle["train_x"], device)
         test_emb = encode_full_trajectory(model, key, bundle["test_x"], device)
         r2_train = decoder.score(train_emb, bundle["train_y"], device)
-        r2_holdout = decoder.score(test_emb, bundle["test_y"], device)
-        holdouts.append(r2_holdout)
+        r2_seen_test = decoder.score(test_emb, bundle["test_y"], device)
+        seen_test_scores.append(r2_seen_test)
         session_iter.set_postfix(
             session=key,
-            holdout=f"{r2_holdout:.3f}",
-            mean=f"{float(np.mean(holdouts)):.3f}",
+            seen_test=f"{r2_seen_test:.3f}",
+            mean=f"{float(np.mean(seen_test_scores)):.3f}",
             refresh=False,
         )
-        logger.info("--- %s (%s) ---", key, bundle["dataset_name"])
+        logger.info("--- %s (%s) ---", dataset_paper_name(key), bundle["dataset_name"])
         logger.info(
             "  decoder fit  : best_epoch=%s  val_R^2=%.3f",
             decoder.best_epoch_,
             decoder.best_val_r2_,
         )
-        logger.info("  day %2d (train)   : R^2 = %.3f", TRAIN_DAY, r2_train)
-        logger.info("  day %2d (holdout) : R^2 = %.3f", TRAIN_DAY, r2_holdout)
-        day_scores = {}
+        logger.info("  seen day %2d, train     : R² = %.3f", TRAIN_DAY, r2_train)
+        logger.info("  seen day %2d, test      : R² = %.3f", TRAIN_DAY, r2_seen_test)
+        unseen_scores = {}
         if bundle["num_days"] > 1:
             for day_idx in range(bundle["num_days"]):
                 if day_idx == TRAIN_DAY:
@@ -204,14 +207,16 @@ def evaluate_embedding_decoders(
                 )
                 day_emb = encode_full_trajectory(model, key, day_x, device)
                 r2 = decoder.score(day_emb, day_y, device)
-                day_scores[day_idx] = r2
-                logger.info("  day %2d           : R^2 = %.3f", day_idx, r2)
-        mean_other = float(np.mean(list(day_scores.values()))) if day_scores else float("nan")
-        all_days = [r2_holdout, *day_scores.values()]
-        overall_all_days = float(np.mean(all_days)) if all_days else float("nan")
-        if day_scores:
-            logger.info("  mean over other days : R^2 = %.3f", mean_other)
-        logger.info("  overall mean (all days): R^2 = %.3f", overall_all_days)
+                unseen_scores[day_idx] = r2
+                logger.info("  unseen day %2d          : R² = %.3f", day_idx, r2)
+        mean_unseen = (
+            float(np.mean(list(unseen_scores.values()))) if unseen_scores else float("nan")
+        )
+        all_days = [r2_seen_test, *unseen_scores.values()]
+        r2_all_days = float(np.mean(all_days)) if all_days else float("nan")
+        if unseen_scores:
+            logger.info("  mean over unseen days  : R² = %.3f", mean_unseen)
+        logger.info("  mean over all days     : R² = %.3f", r2_all_days)
         metrics[key] = {
             "dataset": key,
             "dataset_name": bundle["dataset_name"],
@@ -221,10 +226,10 @@ def evaluate_embedding_decoders(
             "decoder_best_epoch": decoder.best_epoch_,
             "decoder_best_val_r2": decoder.best_val_r2_,
             "r2_train": r2_train,
-            "r2_holdout": r2_holdout,
-            "r2_other_days": day_scores,
-            "r2_mean_other_days": mean_other,
-            "r2_overall_all_days": overall_all_days,
-            "dayk_idx": bundle["dayk_idx"],
+            "r2_seen_test": r2_seen_test,
+            "r2_unseen": unseen_scores,
+            "r2_mean_unseen": mean_unseen,
+            "r2_all_days": r2_all_days,
+            "showcase_unseen_day": bundle["showcase_unseen_day"],
         }
     return metrics

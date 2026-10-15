@@ -8,11 +8,14 @@ needs a loader in that group.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from typing import Any
 
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from acorn.data.aliases import normalize_dataset_key, unknown_key_hint
 from acorn.models.label_format import LabelFormat
 
-JANGO_LABEL_NAMES = [
+IWJ_LABEL_NAMES = [
     "EMG_ECRb",
     "EMG_ECRl",
     "EMG_ECU",
@@ -21,7 +24,7 @@ JANGO_LABEL_NAMES = [
     "EMG_FCU",
     "EMG_FDP",
 ]
-POP_LABEL_NAMES = [
+PGP_LABEL_NAMES = [
     "APB",
     "FPB",
     "Lum",
@@ -49,9 +52,18 @@ class DatasetSpec(BaseModel):
 
     ``dataset_group`` is ``perich``, ``hippo``, or ``macaque``. Field values
     are the source of truth for paths, smoothing, and plot metadata.
+    ``paper_name`` is the display name used in logs, plots, and docs
+    (``"IW-J"``, ``"CO-C 1"``); it defaults to ``key``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_paper_name(cls, data: Any) -> Any:
+        if isinstance(data, dict) and not data.get("paper_name") and "key" in data:
+            data = {**data, "paper_name": data["key"]}
+        return data
 
     key: str
     xds_name: str
@@ -62,6 +74,7 @@ class DatasetSpec(BaseModel):
     panel: str
     title: str
     label_names: tuple[str, ...]
+    paper_name: str = ""
     dataset_group: str = "macaque"
     gdrive_url: str | None = None
     http_url: str | None = None
@@ -72,7 +85,8 @@ class DatasetSpec(BaseModel):
     plot_channels: tuple[str, ...] | None = None
     plot_channel_display: tuple[str, ...] | None = None
     pos_dims: tuple[int, ...] | None = None
-    dayk_override: int | None = None
+    # Unseen day used for the trace plots (0-based index into the dataset's days).
+    showcase_unseen_day: int | None = None
     # If False, available for download/load but omitted from list_datasets().
     train_enabled: bool = True
 
@@ -128,7 +142,9 @@ def get_dataset(key: str) -> DatasetSpec:
     Parameters
     ----------
     key : str
-        Registry key such as ``jango`` or ``perich_m_rt_3``.
+        Canonical key such as ``iw_j`` or ``perich_rt_m_3``, a paper name
+        (``"IW-J"``, ``"CO-C 1"``), or a legacy key (``jango``). Matching is
+        case-insensitive.
 
     Returns
     -------
@@ -140,16 +156,32 @@ def get_dataset(key: str) -> DatasetSpec:
     KeyError
         If ``key`` is unknown, or is registered only for sequence training.
     """
-    if key in DATASET_REGISTRY:
-        return DATASET_REGISTRY[key]
+    canonical = normalize_dataset_key(key)
+    if canonical in DATASET_REGISTRY:
+        return DATASET_REGISTRY[canonical]
     from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
 
-    if key in SEQUENCE_DATASET_REGISTRY:
+    if canonical in SEQUENCE_DATASET_REGISTRY:
         raise KeyError(
             f"Dataset key {key!r} is registered for sequence training. "
             "Use get_sequence_dataset, not get_dataset."
         )
-    raise KeyError(f"Unknown dataset key {key!r}. Choices: {list(DATASET_REGISTRY)}")
+    raise KeyError(
+        f"Unknown dataset key {key!r}. Canonical keys: {list(DATASET_REGISTRY)}. "
+        f"{unknown_key_hint()}"
+    )
+
+
+def dataset_paper_name(key: str) -> str:
+    """Display name for ``key`` (``"IW-J"``, ``"NLP21"``, ``"CO-C 1"``); ``key`` if unregistered."""
+    from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
+
+    canonical = normalize_dataset_key(key)
+    if canonical in DATASET_REGISTRY:
+        return DATASET_REGISTRY[canonical].paper_name
+    if canonical in SEQUENCE_DATASET_REGISTRY:
+        return SEQUENCE_DATASET_REGISTRY[canonical].paper_name
+    return key
 
 
 def get_dataset_by_xds_name(xds_name: str) -> DatasetSpec:

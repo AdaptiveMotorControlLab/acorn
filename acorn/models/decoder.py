@@ -1,9 +1,12 @@
-"""Default GRU decoder: clean MSE window steps, no embedding PGD."""
+"""Default GRU decoder: clean MSE window steps, no embedding perturbation."""
 
 from acorn.models.decoder_base import BaseGRUDecoder
 
 
-class MonkeyDecoder(BaseGRUDecoder):
-    """offset36_gru recipe decoder. Shared loop lives on :class:`BaseGRUDecoder`."""
+class GRUDecoder(BaseGRUDecoder):
+    """GRU decoder of the ``offset36_gru`` recipe, trained on frozen embeddings.
+
+    The shared training loop lives on :class:`BaseGRUDecoder`.
+    """
 
     pass

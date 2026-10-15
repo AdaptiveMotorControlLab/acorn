@@ -25,10 +25,7 @@ logger = get_logger(__name__)
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
-    from acorn.utils.vendor_path import ensure_vendored_on_path
-
-    ensure_vendored_on_path()
-    import cebra
+    from acorn._vendor import cebra
 
     return cebra.models.FixedCosineInfoNCE(temperature).to(device)
 
@@ -200,7 +197,7 @@ class CtcTrainer:
                 )
             scheduler.step()
 
-            do_eval = step % config.periodic_eval_every == 0
+            do_eval = step % config.validation_every == 0
             if do_eval:
                 last_cers = {}
                 for key in session_keys:
@@ -208,7 +205,7 @@ class CtcTrainer:
                     result = evaluate_split(
                         model,
                         key,
-                        session.periodic_eval,
+                        session.validation,
                         device,
                         batch_size=config.batch_size,
                         blank=session.blank_index,

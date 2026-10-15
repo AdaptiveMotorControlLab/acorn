@@ -90,11 +90,11 @@ def load_binned_nwb(
         curs_p = curs_p[: len(t_spike), :]
         curs_v = curs_v[: len(t_spike), :]
         curs_a = curs_a[: len(t_spike), :]
-    dayk = BinnedKinematics(
+    session_data = BinnedKinematics(
         time_frame=np.asarray(t_spike).reshape(-1),
         spike_counts=spike_counts,
         curs_p=curs_p,
         curs_v=curs_v,
         curs_a=curs_a,
     )
-    return dayk, trial_cols
+    return session_data, trial_cols

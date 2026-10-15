@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from acorn.data.aliases import normalize_dataset_key
 from acorn.data.splits import TRAIN_FRAC, load_day_trials
 from acorn.eval.plot_config import (
     BIN_SIZE,
@@ -24,12 +25,13 @@ from acorn.eval.windowed import collect_stream_trial_predictions
 def _load_trial_target_dirs(
     loader, dataset_name: str, day_idx: int
 ) -> tuple[np.ndarray, np.ndarray] | None:
+    # ``dataset_name`` is the provider's file name (``Mihili_CO_2014_raw``, ...).
     if dataset_name == "Pop_PG_2021":
         return None
     if "CO" not in dataset_name and "Chewie" not in dataset_name:
         return None
 
-    from xds import lab_data
+    from acorn._vendor.xds import lab_data
 
     day_path = loader.get_dataset_day_file_path(day_idx, dataset_name)
     base_path, file_name = os.path.split(day_path)
@@ -82,7 +84,7 @@ def _align_target_dirs_all_trials(
     return np.asarray(all_dirs[:n_trials], dtype=np.float64)
 
 
-_RTM_DATASET_KEY = "mihili_rt"
+_RTM_DATASET_KEY = "rt_m"
 
 
 def _day_npz_payload(
@@ -116,79 +118,80 @@ def export_plot_data(
     loader,
     dataset_key: str,
     dataset_name: str,
-    dayk_idx: int,
+    unseen_day_idx: int,
     device,
     xds_smooth: bool,
     train_day: int = 0,
     window_size: int = 256,
     zscore: bool = True,
 ) -> dict[str, Any]:
-    """Build day-0 / day-k trial prediction payloads and a manifest dict."""
+    """Build seen-day / unseen-day trial prediction payloads and a manifest dict."""
+    dataset_key = normalize_dataset_key(dataset_key)
     cfg = PLOT_DEFAULTS[dataset_key]
     plot_type = cfg["plot_type"]
 
-    train_trials_d0, test_trials_d0, *_ = load_day_trials(
+    train_trials_seen, test_trials_seen, *_ = load_day_trials(
         loader, dataset_name, train_day, xds_smooth=xds_smooth, zscore=zscore
     )
-    train_trials_dk, test_trials_dk, *_ = load_day_trials(
-        loader, dataset_name, dayk_idx, xds_smooth=xds_smooth, zscore=zscore
+    train_trials_unseen, test_trials_unseen, *_ = load_day_trials(
+        loader, dataset_name, unseen_day_idx, xds_smooth=xds_smooth, zscore=zscore
     )
 
-    # Stream-windowed inference matches evaluate_r2 holdout scoring. Per-trial
-    # forwards under-estimate R² on short-trial reach days (e.g. Chewie CO) and
-    # also produce worse directional trajectories than stream-sliced preds.
-    preds_d0, actuals_d0, r2_d0, r2_dim_d0 = collect_stream_trial_predictions(
-        encoder, decoder, test_trials_d0, device, window_size=window_size
+    # Stream-windowed inference matches evaluate_r2 test-set scoring. Per-trial
+    # forwards under-estimate R² on short-trial reach days and also produce
+    # worse directional trajectories than stream-sliced preds.
+    preds_seen, actuals_seen, r2_seen, r2_dim_seen = collect_stream_trial_predictions(
+        encoder, decoder, test_trials_seen, device, window_size=window_size
     )
-    preds_dk, actuals_dk, r2_dk, r2_dim_dk = collect_stream_trial_predictions(
-        encoder, decoder, test_trials_dk, device, window_size=window_size
+    preds_unseen, actuals_unseen, r2_unseen, r2_dim_unseen = collect_stream_trial_predictions(
+        encoder, decoder, test_trials_unseen, device, window_size=window_size
     )
 
-    all_actuals_d0 = all_preds_d0 = all_actuals_dk = all_preds_dk = None
-    all_dirs_d0 = all_dirs_dk = None
+    all_actuals_seen = all_preds_seen = all_actuals_unseen = all_preds_unseen = None
+    all_dirs_seen = all_dirs_unseen = None
     if plot_type in ("co_reach", "rt_reach"):
         # Train/test streams separately so windows never cross the split.
-        tr_p0, tr_a0, _, _ = collect_stream_trial_predictions(
-            encoder, decoder, list(train_trials_d0), device, window_size=window_size
+        tr_p_seen, tr_a_seen, _, _ = collect_stream_trial_predictions(
+            encoder, decoder, list(train_trials_seen), device, window_size=window_size
         )
-        tr_pk, tr_ak, _, _ = collect_stream_trial_predictions(
-            encoder, decoder, list(train_trials_dk), device, window_size=window_size
+        tr_p_unseen, tr_a_unseen, _, _ = collect_stream_trial_predictions(
+            encoder, decoder, list(train_trials_unseen), device, window_size=window_size
         )
-        all_preds_d0 = list(tr_p0) + list(preds_d0)
-        all_actuals_d0 = list(tr_a0) + list(actuals_d0)
-        all_preds_dk = list(tr_pk) + list(preds_dk)
-        all_actuals_dk = list(tr_ak) + list(actuals_dk)
-        all_dirs_d0 = _align_target_dirs_all_trials(
-            loader, dataset_name, train_day, len(all_actuals_d0)
+        all_preds_seen = list(tr_p_seen) + list(preds_seen)
+        all_actuals_seen = list(tr_a_seen) + list(actuals_seen)
+        all_preds_unseen = list(tr_p_unseen) + list(preds_unseen)
+        all_actuals_unseen = list(tr_a_unseen) + list(actuals_unseen)
+        all_dirs_seen = _align_target_dirs_all_trials(
+            loader, dataset_name, train_day, len(all_actuals_seen)
         )
-        all_dirs_dk = _align_target_dirs_all_trials(
-            loader, dataset_name, dayk_idx, len(all_actuals_dk)
+        all_dirs_unseen = _align_target_dirs_all_trials(
+            loader, dataset_name, unseen_day_idx, len(all_actuals_unseen)
         )
 
-    n_labels = actuals_d0[0].shape[1] if actuals_d0 else test_trials_d0[0][1].shape[1]
+    n_labels = actuals_seen[0].shape[1] if actuals_seen else test_trials_seen[0][1].shape[1]
     label_names = label_names_for_dataset(dataset_key, n_labels)
     ch_indices, ch_display = plot_channel_indices(dataset_key, n_labels)
 
-    target_dirs_d0 = _align_target_dirs_with_test_trials(
-        loader, dataset_name, train_day, len(actuals_d0)
+    target_dirs_seen = _align_target_dirs_with_test_trials(
+        loader, dataset_name, train_day, len(actuals_seen)
     )
-    target_dirs_dk = _align_target_dirs_with_test_trials(
-        loader, dataset_name, dayk_idx, len(actuals_dk)
+    target_dirs_unseen = _align_target_dirs_with_test_trials(
+        loader, dataset_name, unseen_day_idx, len(actuals_unseen)
     )
 
     showcase_trial_idx = showcase_start = None
     used_showcase_len = SHOWCASE_LEN
     emg_sc = EMG_SHOWCASE.get(dataset_key) or {}
-    if plot_type == "emg" and actuals_d0:
+    if plot_type == "emg" and actuals_seen:
         used_showcase_len = showcase_len_for(dataset_key)
-        if not any(np.asarray(trial).shape[0] >= used_showcase_len for trial in actuals_d0):
+        if not any(np.asarray(trial).shape[0] >= used_showcase_len for trial in actuals_seen):
             used_showcase_len = SHOWCASE_LEN
-        showcase_trial_idx, showcase_start = emg_sc.get("day0", (0, 0))
+        showcase_trial_idx, showcase_start = emg_sc.get("seen", (0, 0))
 
-    plot_idx_d0 = plot_idx_dk = None
+    plot_idx_seen = plot_idx_unseen = None
     if dataset_key == _RTM_DATASET_KEY:
-        plot_idx_d0 = list(RTM_TRIAL_INDICES["day0"])
-        plot_idx_dk = list(RTM_TRIAL_INDICES["dayk"])
+        plot_idx_seen = list(RTM_TRIAL_INDICES["seen"])
+        plot_idx_unseen = list(RTM_TRIAL_INDICES["unseen"])
 
     def _day_payload(
         actuals,
@@ -222,33 +225,33 @@ def export_plot_data(
             payload["plot_trial_indices"] = np.asarray(plot_idx, dtype=np.int32)
         return payload
 
-    day0_sc = emg_sc.get("day0") if plot_type == "emg" else None
-    dayk_sc = emg_sc.get("dayk") if plot_type == "emg" else None
-    day0 = _day_payload(
-        actuals_d0,
-        preds_d0,
-        r2_d0,
-        r2_dim_d0,
-        target_dirs_d0,
-        all_actuals_d0,
-        all_preds_d0,
-        all_dirs_d0,
-        plot_idx_d0,
-        None if day0_sc is None else day0_sc[0],
-        None if day0_sc is None else day0_sc[1],
+    seen_sc = emg_sc.get("seen") if plot_type == "emg" else None
+    unseen_sc = emg_sc.get("unseen") if plot_type == "emg" else None
+    seen = _day_payload(
+        actuals_seen,
+        preds_seen,
+        r2_seen,
+        r2_dim_seen,
+        target_dirs_seen,
+        all_actuals_seen,
+        all_preds_seen,
+        all_dirs_seen,
+        plot_idx_seen,
+        None if seen_sc is None else seen_sc[0],
+        None if seen_sc is None else seen_sc[1],
     )
-    dayk = _day_payload(
-        actuals_dk,
-        preds_dk,
-        r2_dk,
-        r2_dim_dk,
-        target_dirs_dk,
-        all_actuals_dk,
-        all_preds_dk,
-        all_dirs_dk,
-        plot_idx_dk,
-        None if dayk_sc is None else dayk_sc[0],
-        None if dayk_sc is None else dayk_sc[1],
+    unseen = _day_payload(
+        actuals_unseen,
+        preds_unseen,
+        r2_unseen,
+        r2_dim_unseen,
+        target_dirs_unseen,
+        all_actuals_unseen,
+        all_preds_unseen,
+        all_dirs_unseen,
+        plot_idx_unseen,
+        None if unseen_sc is None else unseen_sc[0],
+        None if unseen_sc is None else unseen_sc[1],
     )
 
     manifest = {
@@ -258,24 +261,24 @@ def export_plot_data(
         "panel": cfg["panel"],
         "title": cfg["title"],
         "train_day": train_day,
-        "day0_idx": train_day,
-        "dayk_idx": dayk_idx,
-        "day0_label": loader.get_dataset_day_label(train_day, dataset_name),
-        "dayk_label": loader.get_dataset_day_label(dayk_idx, dataset_name),
-        "day0_filename": loader.get_dataset_day_filename(train_day, dataset_name),
-        "dayk_filename": loader.get_dataset_day_filename(dayk_idx, dataset_name),
+        "seen_idx": train_day,
+        "unseen_idx": unseen_day_idx,
+        "seen_label": loader.get_dataset_day_label(train_day, dataset_name),
+        "unseen_label": loader.get_dataset_day_label(unseen_day_idx, dataset_name),
+        "seen_filename": loader.get_dataset_day_filename(train_day, dataset_name),
+        "unseen_filename": loader.get_dataset_day_filename(unseen_day_idx, dataset_name),
         "bin_size": BIN_SIZE,
         "label_names": label_names,
         "n_labels": n_labels,
         "plot_channel_indices": ch_indices,
         "plot_channel_display": ch_display,
         "pos_dims": cfg.get("pos_dims"),
-        "r2_day0_overall": r2_d0,
-        "r2_dayk_overall": r2_dk,
-        "r2_day0_per_dim": r2_dim_d0.tolist() if r2_dim_d0.size else [],
-        "r2_dayk_per_dim": r2_dim_dk.tolist() if r2_dim_dk.size else [],
+        "r2_seen_overall": r2_seen,
+        "r2_unseen_overall": r2_unseen,
+        "r2_seen_per_dim": r2_dim_seen.tolist() if r2_dim_seen.size else [],
+        "r2_unseen_per_dim": r2_dim_unseen.tolist() if r2_dim_unseen.size else [],
         "example_trial_idx": showcase_trial_idx,
         "example_start_bin": showcase_start,
         "showcase_len": used_showcase_len,
     }
-    return {"manifest": manifest, "day0": day0, "dayk": dayk}
+    return {"manifest": manifest, "seen": seen, "unseen": unseen}

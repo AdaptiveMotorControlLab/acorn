@@ -10,7 +10,7 @@ class CtcTaskHead(nn.Module):
     def __init__(
         self,
         num_classes: int,
-        ceb_out: int = 64,
+        embedding_dim: int = 64,
         hidden: int = 1024,
         layers: int = 5,
         dropout: float = 0.4,
@@ -19,7 +19,7 @@ class CtcTaskHead(nn.Module):
         super().__init__()
         self.num_classes = num_classes
         self.gru = nn.GRU(
-            ceb_out,
+            embedding_dim,
             hidden,
             layers,
             batch_first=True,

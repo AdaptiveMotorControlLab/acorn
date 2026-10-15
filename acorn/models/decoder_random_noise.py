@@ -1,4 +1,4 @@
-"""GRU decoder with per-bin 10-step L2 PGD on embedding windows."""
+"""GRU decoder trained with fixed-radius random noise on embedding windows (no PGD loop)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,12 @@ from acorn.models.decoder_base import BaseGRUDecoder, _setup_seed, sample_embedd
 from acorn.utils.amp import amp_ctx
 
 
-class ClusterPgdMonkeyDecoder(BaseGRUDecoder):
-    """Clean MSE step, then 10-step per-bin L2 PGD on the same window."""
+class RandomNoiseGRUDecoder(BaseGRUDecoder):
+    """Clean MSE step, then one random-noise step on the same window, with a per-time-bin L2 radius."""
 
-    def __init__(self, *args, adv_eps: float = 0.1, adv_steps: int = 10, **kwargs):
+    def __init__(self, *args, adv_eps: float = 0.1, **kwargs):
         super().__init__(*args, **kwargs)
         self.adv_eps = float(adv_eps)
-        self.adv_steps = int(adv_steps)
-        self.adv_alpha = self.adv_eps * 2 / self.adv_steps
 
     def fit(self, train_x: torch.Tensor, train_y: torch.Tensor, seed: int = 42, **kwargs):
         n_train_steps = kwargs.get("n_train_steps", self.n_train_steps) // 2
@@ -54,30 +52,10 @@ class ClusterPgdMonkeyDecoder(BaseGRUDecoder):
         optimizer.step()
 
         with torch.no_grad():
-            x_adv = x_batch.detach().clone()
-            x_clean = x_batch.detach().clone()
-            noise = torch.randn_like(x_adv)
+            noise = torch.randn_like(x_batch)
             noise_norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-            noise_normalized = noise / noise_norm
-            noise_normalized *= (
-                torch.rand((noise.shape[0], noise.shape[1], 1), device=device) * self.adv_eps
-            )
-            x_adv = x_adv + noise_normalized
-
-        for _ in range(self.adv_steps):
-            x_adv.requires_grad_(True)
-            with amp_ctx(device):
-                pred = self.forward(x_adv, lengths)
-                adv_loss = mse_fn(pred, y_batch)
-            (grad,) = torch.autograd.grad(adv_loss, x_adv, only_inputs=True)
-            with torch.no_grad():
-                grad_norm = grad.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-                x_adv = (x_adv + self.adv_alpha * (grad / grad_norm)).detach()
-                delta = x_adv - x_clean
-                delta_norm = delta.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-                scale = torch.clamp(self.adv_eps / delta_norm, max=1.0)
-                x_adv = (x_clean + delta * scale).detach()
-
+            noise_normalized = (noise / noise_norm) * self.adv_eps
+            x_adv = x_batch.detach() + noise_normalized
         with amp_ctx(device):
             pred = self.forward(x_adv, lengths)
             adv_loss = mse_fn(pred, y_batch)

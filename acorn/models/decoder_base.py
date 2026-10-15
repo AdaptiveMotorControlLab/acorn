@@ -67,7 +67,7 @@ def _lengths_need_pack(lengths: torch.Tensor | None, seq_len: int) -> bool:
 class BaseGRUDecoder(nn.Module):
     def __init__(
         self,
-        ceb_out=64,
+        embedding_dim=64,
         hidden=512,
         layers=2,
         dropout=0.4,
@@ -101,7 +101,7 @@ class BaseGRUDecoder(nn.Module):
         self.best_val_r2_ = float("nan")
         if use_gru:
             self.gru = nn.GRU(
-                ceb_out,
+                embedding_dim,
                 hidden,
                 layers,
                 batch_first=True,
@@ -111,7 +111,7 @@ class BaseGRUDecoder(nn.Module):
             self.linear = nn.Linear(hidden * (2 if bidir else 1), n_labels)
         else:
             self.gru = None
-            self.linear = nn.Linear(ceb_out, n_labels)
+            self.linear = nn.Linear(embedding_dim, n_labels)
 
     def forward(self, embs: torch.Tensor, lengths: torch.Tensor | None = None) -> torch.Tensor:
         if not self.use_gru:
@@ -229,7 +229,7 @@ class BaseGRUDecoder(nn.Module):
         device = self.device or train_x.device
         self.to(device)
         logger.info(
-            "Fitting MonkeyDecoder on embeddings %s -> labels %s",
+            "Fitting GRUDecoder on embeddings %s -> labels %s",
             tuple(train_x.shape),
             tuple(train_y.shape),
         )

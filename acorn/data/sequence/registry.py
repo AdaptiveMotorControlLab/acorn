@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from typing import Any
 
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from acorn.data.aliases import normalize_dataset_key, unknown_key_hint
 from acorn.data.sequence.vocabs import NLP_VOCAB, SPEECH_VOCAB
 
 
@@ -11,12 +14,22 @@ class SequenceDatasetSpec(BaseModel):
     """Sequence-format (CTC) dataset record.
 
     ``vocab`` index 0 must be the CTC blank. ``task_key`` groups sessions
-    that share a CTC head (``nlp`` vs ``speech``).
+    that share a CTC head (``nlp`` vs ``speech``). ``paper_name`` is the
+    display name used in logs, plots, and docs (``"NLP21"``, ``"Speech24"``);
+    it defaults to ``key``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _default_paper_name(cls, data: Any) -> Any:
+        if isinstance(data, dict) and not data.get("paper_name") and "key" in data:
+            data = {**data, "paper_name": data["key"]}
+        return data
+
     key: str
+    paper_name: str = ""
     task_key: str
     expected_n_features: int | None = None
     num_classes: int
@@ -33,6 +46,7 @@ class SequenceDatasetSpec(BaseModel):
 SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
     "nlp21": SequenceDatasetSpec(
         key="nlp21",
+        paper_name="NLP21",
         task_key="nlp",
         expected_n_features=192,
         num_classes=32,
@@ -48,6 +62,7 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
     ),
     "nlp10": SequenceDatasetSpec(
         key="nlp10",
+        paper_name="NLP10",
         task_key="nlp",
         expected_n_features=192,
         num_classes=32,
@@ -59,6 +74,7 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
     ),
     "speech24": SequenceDatasetSpec(
         key="speech24",
+        paper_name="Speech24",
         task_key="speech",
         expected_n_features=256,
         num_classes=41,
@@ -70,6 +86,7 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
     ),
     "speech45": SequenceDatasetSpec(
         key="speech45",
+        paper_name="Speech45",
         task_key="speech",
         expected_n_features=512,
         num_classes=41,
@@ -81,6 +98,7 @@ SEQUENCE_DATASET_REGISTRY: dict[str, SequenceDatasetSpec] = {
     ),
     "demo": SequenceDatasetSpec(
         key="demo",
+        paper_name="Demo",
         task_key="nlp",
         expected_n_features=16,
         num_classes=32,
@@ -101,7 +119,8 @@ def get_sequence_dataset(key: str) -> SequenceDatasetSpec:
     Parameters
     ----------
     key : str
-        Registry key such as ``nlp21`` or ``speech24``.
+        Registry key such as ``nlp21`` or ``speech24``. Paper names
+        (``"NLP21"``, ``"Speech24"``) are accepted, case-insensitively.
 
     Returns
     -------
@@ -113,13 +132,17 @@ def get_sequence_dataset(key: str) -> SequenceDatasetSpec:
     KeyError
         If ``key`` is unknown, or is registered only for time-bin training.
     """
-    if key in SEQUENCE_DATASET_REGISTRY:
-        return SEQUENCE_DATASET_REGISTRY[key]
+    canonical = normalize_dataset_key(key)
+    if canonical in SEQUENCE_DATASET_REGISTRY:
+        return SEQUENCE_DATASET_REGISTRY[canonical]
     from acorn.data.registry import DATASET_REGISTRY
 
-    if key in DATASET_REGISTRY:
+    if canonical in DATASET_REGISTRY:
         raise KeyError(
             f"Dataset key {key!r} is registered for time-bin training. "
             "Use get_dataset, not get_sequence_dataset."
         )
-    raise KeyError(f"Unknown sequence dataset {key!r}. Choices: {list(SEQUENCE_DATASET_REGISTRY)}")
+    raise KeyError(
+        f"Unknown sequence dataset {key!r}. "
+        f"Canonical keys: {list(SEQUENCE_DATASET_REGISTRY)}. {unknown_key_hint()}"
+    )

@@ -137,8 +137,8 @@ def load_nlp21_mats(
                 std = np.maximum(std, eps + 1e-6)
                 x = (x - mu) / std
             y = nlp_text_to_ids(str(safe_sentence(sentences[i])))
-            # Keep empty-ID trials: upstream ctc_collate never filters
-            # (charset.text_to_int may return []); CTCLoss(zero_infinity=True) handles them.
+            # Keep empty-ID trials: collation never filters them (the text-to-ID map may
+            # return []); CTCLoss(zero_infinity=True) handles them.
             features.append(np.asarray(x, dtype=np.float32))
             labels.append(np.asarray(y, dtype=np.int64))
             n_this += 1

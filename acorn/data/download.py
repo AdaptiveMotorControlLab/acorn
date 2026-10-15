@@ -3,7 +3,7 @@
 Must not be imported by or import from ``acorn.data.loader``.
 
 File listings are anonymous. Binary downloads use OAuth client credentials
-(``DRYAD_CLIENT_ID`` + ``DRYAD_CLIENT_SECRET``). See docs/data.md.
+(``DRYAD_CLIENT_ID`` + ``DRYAD_CLIENT_SECRET``); see the Data sources guide of the docs.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from acorn.data.consent import ASSUME_YES_ENV, DownloadDeclined, confirm_downloa
 DRYAD_ROOT = "https://datadryad.org"
 DRYAD_CLIENT_ID_ENV = "DRYAD_CLIENT_ID"
 DRYAD_CLIENT_SECRET_ENV = "DRYAD_CLIENT_SECRET"
-_USER_AGENT = "acorn-dryad/1.0 (+https://github.com/alijabbari00/acorn)"
+_USER_AGENT = "acorn-dryad/1.0 (+https://github.com/AdaptiveMotorControlLab/acorn)"
 _DIGEST_CONSTRUCTORS = {
     "md5": hashlib.md5,
     "sha-1": hashlib.sha1,
@@ -68,7 +68,7 @@ def _cred_hint(doi: str, dest_dir: Path, filename: str | None = None) -> str:
     return (
         f"Dryad binary download needs {DRYAD_CLIENT_ID_ENV} and {DRYAD_CLIENT_SECRET_ENV}. "
         f"How to create an API account, set those variables, or place files by hand: "
-        f"docs/data.md (Dryad section). "
+        f"https://adaptivemotorcontrollab.github.io/acorn/guides/data-sources.html (Dryad section). "
         f"Needed for {file_part}of https://datadryad.org/dataset/doi:{doi} into {dest_dir}."
     )
 
@@ -91,7 +91,8 @@ def _oauth_token() -> str:
     client_secret = os.environ.get(DRYAD_CLIENT_SECRET_ENV, "").strip()
     if not client_id or not client_secret:
         raise DryadDownloadError(
-            f"Set {DRYAD_CLIENT_ID_ENV} and {DRYAD_CLIENT_SECRET_ENV}. See docs/data.md."
+            f"Set {DRYAD_CLIENT_ID_ENV} and {DRYAD_CLIENT_SECRET_ENV}. "
+            "See https://adaptivemotorcontrollab.github.io/acorn/guides/data-sources.html."
         )
     body = urllib.parse.urlencode(
         {

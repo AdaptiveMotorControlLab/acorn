@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neural rescore worker. transformers live here, not on the Acorn host.
+"""Neural rescore worker. transformers live here, not on the ACORN host.
 
 Reads ``acorn_lm.nbest.v1`` and writes rescored texts. Host computes WER/CER.
 """

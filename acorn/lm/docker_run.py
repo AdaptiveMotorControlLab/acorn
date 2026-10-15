@@ -195,6 +195,7 @@ def docker_neural_args(
     image: str = NEURAL_IMAGE,
     host_ram_bytes: int | None = None,
     hf_home: Path | None = None,
+    gpu_devices: str | None = None,
 ) -> list[str]:
     nbest_path = Path(nbest_path).resolve()
     out_path = Path(out_path).resolve()
@@ -209,7 +210,7 @@ def docker_neural_args(
         memory_flag(preset, host_ram_bytes=host_ram_bytes),
     ]
     if gpus:
-        cmd.extend(["--gpus", "all"])
+        cmd.extend(["--gpus", _gpus_flag(gpu_devices)])
     cmd.extend(
         [
             "-v",
@@ -238,6 +239,26 @@ def docker_neural_args(
     return cmd
 
 
+def _visible_gpu_devices() -> str | None:
+    """GPU ids named by ``CUDA_VISIBLE_DEVICES`` (``"1"``, ``"0,2"``), or None for every GPU.
+
+    Docker's NVIDIA runtime ignores ``CUDA_VISIBLE_DEVICES``, so the neural container would
+    otherwise use all GPUs of the host, including ones the caller kept this process off.
+    """
+    vis = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if vis is None:
+        return None
+    ids = [part.strip() for part in vis.split(",") if part.strip()]
+    return ",".join(ids) if ids and all(i.isalnum() or "-" in i for i in ids) else None
+
+
+def _gpus_flag(devices: str | None) -> str:
+    """Value of ``docker run --gpus``: ``all``, ``device=1`` or ``"device=0,2"`` (quoted)."""
+    if not devices:
+        return "all"
+    return f'"device={devices}"' if "," in devices else f"device={devices}"
+
+
 def run_kaldi_decode(
     job_dir: Path,
     tlg_dir: Path,
@@ -255,7 +276,7 @@ def run_kaldi_decode(
         image=image,
         host_ram_bytes=host_ram_bytes,
     )
-    _run_docker(cmd, check=True)
+    _run_docker(cmd, check=True, capture_output=True)  # keep the container's log out of a notebook
 
 
 def _neural_use_gpus(has_nvidia: bool) -> bool:
@@ -294,8 +315,9 @@ def run_neural_rescore(
         image=image,
         host_ram_bytes=host_ram_bytes,
         hf_home=hf_home,
+        gpu_devices=_visible_gpu_devices(),
     )
-    _run_docker(cmd, check=True)
+    _run_docker(cmd, check=True, capture_output=True)  # keep the container's log out of a notebook
 
 
 # Re-export so tests can patch a single memory helper.

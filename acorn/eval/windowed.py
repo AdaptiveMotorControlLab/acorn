@@ -1,6 +1,6 @@
 """Windowed R^2 evaluation shared by the multi-session training and plot-export flows.
 
-The encoder has a fixed receptive field (see ``MonkeyEncoder.get_offset``) and is applied
+The encoder has a fixed receptive field (see ``AcornEncoder.get_offset``) and is applied
 with replicate padding, so its output sequence length always matches its input sequence
 length. Evaluation therefore slices neural/label windows of the same length, with no
 truncation bookkeeping required.
@@ -133,7 +133,7 @@ def collect_stream_trial_predictions(
     """Trial predictions via windowed stream inference (matches ``evaluate_r2``).
 
     Concatenates trials, runs a sliding-window forward pass, then splits predictions
-    back per trial. This matches holdout R² for short-trial datasets where per-trial
+    back per trial. This matches the test-set R² for short-trial datasets where per-trial
     forwards would badly underestimate R^2.
     """
     if not trials:

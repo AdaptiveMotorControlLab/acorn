@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from acorn.log import get_logger
+from acorn.models.cebra_fit_model import ARCHITECTURE
 from acorn.utils.device import cebra_sklearn_device
 
 _logger = get_logger(__name__)
@@ -27,7 +28,7 @@ def _sklearn_device_str(device: torch.device) -> str:
 
 
 class CebraFitTrainer:
-    """Call sklearn ``CEBRA(...).fit`` / ``.transform`` (N=1)."""
+    """Call sklearn ``CEBRA(...).fit`` / ``.transform`` (single dataset)."""
 
     def __init__(self, model, bundles, device, args: dict):
         self.model = model
@@ -36,18 +37,15 @@ class CebraFitTrainer:
         self.args = args
 
     def _cebra_kwargs(self, adv: bool) -> dict:
-        from acorn.utils.vendor_path import ensure_vendored_on_path
-
-        ensure_vendored_on_path()
         adv_eps = float(self.args.get("adv_eps", 0.5))
         kwargs = dict(
-            model_architecture="offset36-model-more-dropout",
+            model_architecture=ARCHITECTURE,
             batch_size=self.args.get("batchSize", 2048),
             temperature=self.args.get("temperature", 0.4),
             time_offsets=self.args.get("time_offset", self.args.get("offset", 4)),
-            num_hidden_units=self.args.get("ceb_hidden", 256),
+            num_hidden_units=self.args.get("hidden_dim", 256),
             max_iterations=self.args.get("nBatch", 5000),
-            output_dimension=self.args.get("ceb_out", 64),
+            output_dimension=self.args.get("embedding_dim", 64),
             learning_rate=3e-4,
             device=_sklearn_device_str(self.device),
             verbose=_logger.isEnabledFor(logging.INFO),
@@ -66,13 +64,10 @@ class CebraFitTrainer:
         return kwargs
 
     def run(self) -> dict:
-        from acorn.utils.vendor_path import ensure_vendored_on_path
-
-        ensure_vendored_on_path()
-        from cebra import CEBRA
+        from acorn._vendor.cebra import CEBRA
 
         if len(self.bundles) != 1:
-            raise ValueError("offset36_cebra fits a single session (N=1).")
+            raise ValueError("offset36_cebra fits a single session.")
         key, bundle = next(iter(self.bundles.items()))
         adv = bool(self.args.get("adv", False))
         data = _numpy(bundle["train_x"]).astype(np.float32)

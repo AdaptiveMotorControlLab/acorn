@@ -24,6 +24,7 @@ from acorn.lm.presets import original_preset
 from acorn.lm.schema import SessionExport, load_manifest, load_session
 from acorn.lm.scoring import (
     comparability_for,
+    first_best_text,
     score_lm_metrics,
     score_ngram_metrics,
     sentence_error_rates,
@@ -87,6 +88,7 @@ def _session_report(
             host_ram_bytes=host_ram_bytes,
         )
         nbest = load_nbest(nbest_path)
+        ngram_decoded = [first_best_text(trial) for trial in nbest.trials]
         ngram_wer, ngram_char_cer = score_ngram_metrics(
             nbest, gold, session.task_key, detach_punct=detach_punct
         )
@@ -122,6 +124,7 @@ def _session_report(
         "lm_char_cer": lm_char_cer,
         "lm_wer_by_sentence": lm_wer_by_sentence,
         "lm_cer_by_sentence": lm_cer_by_sentence,
+        "ngram_decoded": ngram_decoded,
         "decoded": decoded,
         "transcripts": [str(t) for t in gold],
     }
@@ -142,6 +145,7 @@ def _metrics_payload(sessions: list[dict[str, Any]]) -> dict[str, Any]:
         payload["lm_cer_by_sentence"] = [
             v for s in sessions for v in s.get("lm_cer_by_sentence") or []
         ]
+        payload["ngram_decoded"] = [v for s in sessions for v in s.get("ngram_decoded") or []]
         payload["decoded"] = [v for s in sessions for v in s.get("decoded") or []]
         payload["transcripts"] = [v for s in sessions for v in s.get("transcripts") or []]
     return payload
@@ -239,3 +243,60 @@ def rescore_export(
         for key in keys
     ]
     return _metrics_payload(sessions)
+
+
+def rescore_result(
+    result: Any,
+    *,
+    assume_yes: bool = False,
+    host_ram_bytes: int | None = None,
+    detach_punct: bool = True,
+) -> dict[str, Any]:
+    """Rescore the test-set output of a language run with the language model.
+
+    Works on a run that holds its CTC export in ``result.plots["export"]``: one returned by
+    :func:`acorn.train_model`, or one filled by :func:`acorn.eval.export_logits` (for a model
+    from :func:`acorn.load_pretrained`). The report is stored as ``result.plots["export"]["lm"]``,
+    so :func:`acorn.eval.summary_table`, :func:`acorn.eval.sentence_errors` (``post_lm=True``) and
+    :func:`acorn.eval.lm_scores` read it. Nothing is written to disk.
+
+    Parameters
+    ----------
+    result : TrainResult
+        A language run with an export.
+    assume_yes : bool, optional
+        Skip the confirmation before the language-model graphs are downloaded.
+    host_ram_bytes : int, optional
+        Override detected host RAM for the 90% cap check.
+    detach_punct : bool, optional
+        See :func:`rescore_export`.
+
+    Returns
+    -------
+    dict
+        The metrics payload: ``ngram_wer``, ``lm_wer``, ``lm_char_cer``, per-sentence errors
+        and the decoded sentences of each stage.
+
+    Raises
+    ------
+    LmPrerequisiteError
+        Docker missing or daemon down, or RAM below the preset after the host cap.
+    ValueError
+        If ``result`` has no language export.
+    """
+    from acorn.lm.schema import session_from_bundle
+
+    export = (getattr(result, "plots", None) or {}).get("export") or {}
+    bundles = export.get("sessions") or {}
+    if not bundles:
+        raise ValueError(
+            "result has no language export; run acorn.eval.export_logits(result, sessions) first"
+        )
+    report = rescore_session_exports(
+        [session_from_bundle(bundle) for bundle in bundles.values()],
+        assume_yes=assume_yes,
+        host_ram_bytes=host_ram_bytes,
+        detach_punct=detach_punct,
+    )
+    export["lm"] = report
+    return report

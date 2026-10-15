@@ -1,5 +1,6 @@
 """Data registry, loading, and train/test splits."""
 
+from acorn.data.aliases import normalize_dataset_key
 from acorn.data.loader import DatasetLoader
 from acorn.data.registry import (
     DATASET_REGISTRY,
@@ -11,6 +12,7 @@ from acorn.data.registry import (
     list_datasets,
 )
 from acorn.data.sequence.collate import SequenceSession
+from acorn.data.sequence.loaders import load_sequence_session
 from acorn.data.sequence.registry import (
     SEQUENCE_DATASET_REGISTRY,
     SequenceDatasetSpec,
@@ -34,4 +36,6 @@ __all__ = [
     "list_datasets",
     "load_day_split",
     "load_day_trials",
+    "load_sequence_session",
+    "normalize_dataset_key",
 ]

@@ -11,7 +11,7 @@ import copy
 import torch
 
 from acorn.log import get_logger, trange
-from acorn.train.adversarial import l2_adv_cebra, resolve_session_adv_eps
+from acorn.train.adversarial import l2_adversarial_step, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx
 from acorn.utils.validation import early_stop_schedule
@@ -23,10 +23,7 @@ logger = get_logger(__name__)
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
-    from acorn.utils.vendor_path import ensure_vendored_on_path
-
-    ensure_vendored_on_path()
-    import cebra
+    from acorn._vendor import cebra
 
     return cebra.models.FixedCosineInfoNCE(temperature).to(device)
 
@@ -57,13 +54,13 @@ def _eval_encoder_val_loss(
             batch = next(iter(loader))
             batch.to(device)
             with amp_ctx(device):
-                r = model.encode_cebra_windows(batch.reference, key)
-                p = model.encode_cebra_windows(batch.positive, key)
-                n = model.encode_cebra_windows(batch.negative, key)
+                r = model.encode_windows(batch.reference, key)
+                p = model.encode_windows(batch.positive, key)
+                n = model.encode_windows(batch.negative, key)
                 loss, _, _ = criterion(r, p, n)
             if torch.isfinite(loss):
                 losses.append(float(loss.item()))
-    model.monkey_encoder.train(True)
+    model.encoder.train(True)
     return sum(losses) / max(len(losses), 1)
 
 
@@ -122,7 +119,7 @@ class EncoderTrainer:
         adv_eps_mode = args.get("adv_eps_mode", "fixed")
         adv_norm = args.get("adv_norm", "l2")
         adv_steps = args.get("adv_steps", 10)
-        adv_style = args.get("adv_style", "bin")
+        adv_style = args.get("adv_style", "channel")
         adv_alpha = args.get("adv_alpha")
         use_val_checkpoint = args.get("encoder_val_checkpoint", True)
         val_every = max(1, int(args.get("encoder_val_every", 500)))
@@ -133,7 +130,8 @@ class EncoderTrainer:
         patience = patience if patience is not None else rel_pat
         conditional = args.get("conditional") or "time_delta"
         groups = {bundles[k].get("dataset_group") for k in bundles}
-        # Perich Offset36_multi --time: cluster is_cont=not time (False) while labels stay.
+        # Self-supervised (time-contrastive) Perich runs sample with is_cont=False while the
+        # labels stay attached.
         if conditional == "time" and groups == {"perich"}:
             loader_is_cont = False
         else:
@@ -159,7 +157,7 @@ class EncoderTrainer:
             train_y = bundles[key]["train_y"]
             train_dataset = build_cebra_train_dataset(train_x, train_y, offset_obj, device)
             if use_val_checkpoint:
-                # Validate on the full day-0 train split (no held-out encoder val slice).
+                # Validate on the full seen-day train split (no separate encoder validation slice).
                 val_datasets.append(train_dataset)
             loader = build_cebra_loader(
                 train_dataset,
@@ -181,7 +179,7 @@ class EncoderTrainer:
         history: list[dict] = []
 
         for step in trange(n_batches, desc="[Phase 1] Encoder (CEBRA time_delta)"):
-            model.monkey_encoder.train(True)
+            model.encoder.train(True)
             session_idx = step % len(session_names)
             session_name = session_names[session_idx]
 
@@ -190,9 +188,9 @@ class EncoderTrainer:
             batch.to(device)
 
             with amp_ctx(device):
-                r = model.encode_cebra_windows(batch.reference, session_name)
-                p = model.encode_cebra_windows(batch.positive, session_name)
-                n = model.encode_cebra_windows(batch.negative, session_name)
+                r = model.encode_windows(batch.reference, session_name)
+                p = model.encode_windows(batch.positive, session_name)
+                n = model.encode_windows(batch.negative, session_name)
                 loss, _, _ = criterion(r, p, n)
             last_losses[session_name] = loss.detach()
 
@@ -202,7 +200,7 @@ class EncoderTrainer:
                 optimizer.step()
 
             if adv and adv_norm == "l2":
-                last_adv = l2_adv_cebra(
+                last_adv = l2_adversarial_step(
                     model,
                     optimizer,
                     batch,

@@ -1,6 +1,6 @@
 """NLP10 (Willett et al. 2021 handwriting) sequence loader.
 
-periodic_eval_split and final_eval_split are implemented independently:
+validation_split and test_split are implemented independently:
 they currently return different trial populations.
 """
 
@@ -105,8 +105,8 @@ def load_nlp10_days(
                 std = np.maximum(std, eps + 1e-6)
                 x = (x - mu) / std
             y = nlp_text_to_ids(item["sentence"])
-            # Keep empty-ID trials: upstream ctc_collate never filters
-            # (charset.text_to_int may return []); CTCLoss(zero_infinity=True) handles them.
+            # Keep empty-ID trials: collation never filters them (the text-to-ID map may
+            # return []); CTCLoss(zero_infinity=True) handles them.
             features.append(np.asarray(x, dtype=np.float32))
             labels.append(np.asarray(y, dtype=np.int64))
     return SequenceSplit(features=features, labels=labels)
@@ -123,8 +123,8 @@ class Nlp10Loader:
         self.data_dir = Path(data_dir) if data_dir is not None else DATA_DIR / self.spec.key
         self.assume_yes = assume_yes
         self._train: SequenceSplit | None = None
-        self._periodic: SequenceSplit | None = None
-        self._final: SequenceSplit | None = None
+        self._validation: SequenceSplit | None = None
+        self._test: SequenceSplit | None = None
 
     def _ensure_downloaded(self) -> None:
         confirm_and_download(
@@ -150,12 +150,10 @@ class Nlp10Loader:
     def _build_train(self) -> SequenceSplit:
         return load_nlp10_days(self.data_dir, range(FINAL_DAY), train=True, valid=False, norm=True)
 
-    def _build_periodic(self) -> SequenceSplit:
-        # multi_trainer_task_based.py: days=range(10), valid=True
+    def _build_validation(self) -> SequenceSplit:
         return load_nlp10_days(self.data_dir, range(N_DAYS), train=False, valid=True, norm=True)
 
-    def _build_final(self) -> SequenceSplit:
-        # eval_utils.py::get_dataset_loader_nlp_10
+    def _build_test(self) -> SequenceSplit:
         part1 = load_nlp10_days(self.data_dir, range(FINAL_DAY), train=False, valid=True, norm=True)
         part2 = load_nlp10_days(
             self.data_dir, range(FINAL_DAY, N_DAYS), train=False, valid=False, norm=True
@@ -168,8 +166,10 @@ class Nlp10Loader:
     def load(self) -> SequenceSession:
         self._ensure_downloaded()
         self._train = self._load_or_build("nlp10_train", self._build_train)
-        self._periodic = self._load_or_build("nlp10_periodic", self._build_periodic)
-        self._final = self._load_or_build("nlp10_final", self._build_final)
+        # Cache file names ("*_periodic" / "*_final") predate the validation / test naming;
+        # they are kept so existing caches stay valid.
+        self._validation = self._load_or_build("nlp10_periodic", self._build_validation)
+        self._test = self._load_or_build("nlp10_final", self._build_test)
         n_features = infer_n_features(self._train, self.spec.expected_n_features, self.spec.key)
         return SequenceSession(
             session_key=self.spec.key,
@@ -180,8 +180,8 @@ class Nlp10Loader:
             vocab=self.spec.vocab,
             blank_index=self.spec.blank_index,
             train=self._train,
-            periodic_eval=self._periodic,
-            final_eval=self._final,
+            validation=self._validation,
+            test=self._test,
         )
 
     def train_split(self) -> SequenceSplit:
@@ -190,25 +190,19 @@ class Nlp10Loader:
         assert self._train is not None
         return self._train
 
-    def periodic_eval_split(self) -> SequenceSplit:
-        """In-training CER split. Known upstream inconsistency vs final_eval_split.
-
-        Independently implemented. Do not call final_eval_split from here.
-        """
-        if self._periodic is None:
+    def validation_split(self) -> SequenceSplit:
+        """Validation split, scored during training."""
+        if self._validation is None:
             self.load()
-        assert self._periodic is not None
-        return self._periodic
+        assert self._validation is not None
+        return self._validation
 
-    def final_eval_split(self) -> SequenceSplit:
-        """Standalone eval/export split. Known upstream inconsistency vs periodic_eval_split.
-
-        Independently implemented; do not alias periodic_eval_split.
-        """
-        if self._final is None:
+    def test_split(self) -> SequenceSplit:
+        """Test split used for final evaluation and export."""
+        if self._test is None:
             self.load()
-        assert self._final is not None
-        return self._final
+        assert self._test is not None
+        return self._test
 
 
 def load_nlp10(
@@ -241,7 +235,7 @@ def _collect_sentences_nlp10_days(
     return sentences
 
 
-def collect_nlp10_final_transcripts(data_dir: Path) -> list[str]:
+def collect_nlp10_test_transcripts(data_dir: Path) -> list[str]:
     root = Path(data_dir)
     part1 = _collect_sentences_nlp10_days(root, range(FINAL_DAY), train=False, valid=True)
     part2 = _collect_sentences_nlp10_days(root, range(FINAL_DAY, N_DAYS), train=False, valid=False)

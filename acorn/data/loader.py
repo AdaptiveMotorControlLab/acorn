@@ -1,4 +1,4 @@
-"""XDS / Pop dataset loading, EMG preprocessing, and on-disk caches."""
+"""XDS and PG-P dataset loading, EMG preprocessing, and on-disk caches."""
 
 import os
 import re
@@ -70,7 +70,7 @@ def emg_preprocessing(
 
 
 class DatasetLoader:
-    """Singleton loader for XDS-raw and Pop pickle sessions.
+    """Singleton loader for XDS-raw and PG-P pickle sessions.
 
     Registry fields (URLs, day counts, file types) come from ``DATASET_REGISTRY``.
     The first ``DatasetLoader(...)`` call wins; later calls return the same instance.
@@ -327,13 +327,13 @@ class DatasetLoader:
         raise ValueError(f"No YYYYMMDD date found in filename {filename!r}")
 
     def get_dataset_day_label(self, day_idx: int, dataset_name: str) -> int:
-        """Calendar days since the first session file (Day-0 = 0, matches paper labels)."""
+        """Calendar days since the first session file (the first session is 0)."""
         if "/" in dataset_name:
             dataset_name = dataset_name.split("/")[-1]
         self.prepare_dataset(dataset_name)
-        day0_name = self.get_dataset_day_filename(0, dataset_name)
+        first_name = self.get_dataset_day_filename(0, dataset_name)
         day_name = self.get_dataset_day_filename(day_idx, dataset_name)
-        return (self.parse_session_date(day_name) - self.parse_session_date(day0_name)).days
+        return (self.parse_session_date(day_name) - self.parse_session_date(first_name)).days
 
     def get_dataset_day_file_path(self, day_num: int, dataset_name: str):
         if "/" in dataset_name:
@@ -348,42 +348,42 @@ class DatasetLoader:
 
     def get_raw_dataset_xy(
         self,
-        dayk_id,
+        day_id,
         dataset_name,
         trial_start="gocue_time",
         bin_size=0.05,
         xds_smooth=True,
     ):
         """Returns lists of per-trial arrays (x_list, y_list)."""
-        from xds import lab_data
+        from acorn._vendor.xds import lab_data
 
         smooth_size = 0.1  # As mentioned above, we use Gaussian kernels (S.D. = 100 ms) to smooth the binned spikes
 
-        # ============================================= Load day-k data ==================================================================#
-        dayk_path = self.get_dataset_day_file_path(day_num=dayk_id, dataset_name=dataset_name)
-        dayk_base_path, dayk_file_name = os.path.split(dayk_path)
+        # ================================================ Load one day ===================================================================#
+        day_path = self.get_dataset_day_file_path(day_num=day_id, dataset_name=dataset_name)
+        day_base_path, day_file_name = os.path.split(day_path)
 
-        dayk_data = lab_data(dayk_base_path, dayk_file_name)
-        dayk_data.update_bin_data(bin_size)
+        day_data = lab_data(day_base_path, day_file_name)
+        day_data.update_bin_data(bin_size)
         if xds_smooth:
-            dayk_data.smooth_binned_spikes(bin_size, "gaussian", smooth_size)
-        dayk_unit_names = dayk_data.unit_names
+            day_data.smooth_binned_spikes(bin_size, "gaussian", smooth_size)
+        day_unit_names = day_data.unit_names
 
         # -------- Extract smoothed spike counts in trials without temporal alignment --------#
-        dayk_spike = dayk_data.get_trials_data_spike_counts("R", trial_start, 0.0, "end_time", 0)
+        day_spike = day_data.get_trials_data_spike_counts("R", trial_start, 0.0, "end_time", 0)
         # -------- Extract EMG envelops in trials without temporal alignment --------#
         if "Jango" in dataset_name:
-            dayk_label, _ = emg_preprocessing(
-                dayk_data.get_trials_data_EMG("R", trial_start, 0.0, "end_time", 0),
-                dayk_data.EMG_names,
+            day_label, _ = emg_preprocessing(
+                day_data.get_trials_data_EMG("R", trial_start, 0.0, "end_time", 0),
+                day_data.EMG_names,
             )
         else:
-            dayk_label_raw = dayk_data.get_trials_data_cursor("R", trial_start, 0.0, "end_time", 0)
-            dayk_label = [np.concatenate(arrs, axis=1) for arrs in zip(*dayk_label_raw)]
+            day_label_raw = day_data.get_trials_data_cursor("R", trial_start, 0.0, "end_time", 0)
+            day_label = [np.concatenate(arrs, axis=1) for arrs in zip(*day_label_raw)]
         # ============================================= Pre-processing ==================================================================#
-        dayk_spike = self.spike_zero_padding(dataset_name, dayk_unit_names, dayk_spike)
+        day_spike = self.spike_zero_padding(dataset_name, day_unit_names, day_spike)
 
-        return dayk_spike, dayk_label  # lists of arrays
+        return day_spike, day_label  # lists of arrays
 
     def load_pop_pg(self, day_num: int):
         """Returns lists of per-trial arrays (x_list, y_list)."""
@@ -499,7 +499,7 @@ class DatasetLoader:
                 self.weights_cache[other_key] = other_result
             return (np.vstack(x_list), np.vstack(y_list)) if stack else (x_list, y_list)
 
-        # For raw/Pop datasets we have genuine trial lists
+        # For raw/PG-P datasets we have genuine trial lists
         if cache:
             self._save_trials_to_disk_cache(cache_path, x_list, y_list)
             # Also save stacked version

@@ -27,6 +27,6 @@ def load_demo(data_dir=None, assume_yes: bool = False) -> SequenceSession:
         vocab=spec.vocab,
         blank_index=spec.blank_index,
         train=split,
-        periodic_eval=split,
-        final_eval=split,
+        validation=split,
+        test=split,
     )

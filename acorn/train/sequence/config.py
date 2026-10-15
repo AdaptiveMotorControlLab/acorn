@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.models.registry import DEFAULT_SEQUENCE_RECIPE
@@ -10,7 +10,7 @@ from acorn.train.config import AdvConfig
 
 
 class SequenceTrainConfig(BaseModel):
-    """Hyperparameters for sequence (brain-to-text) training.
+    """Hyperparameters for sequence (language decoding) training.
 
     Transcripts are shorter than the neural timeline.
     :func:`acorn.runners.dispatch.train_model` trains encoder and CTC
@@ -35,32 +35,43 @@ class SequenceTrainConfig(BaseModel):
         pattern=r"^(auto|cpu|cuda)$",
         description="Device policy: auto, cpu, or cuda.",
     )
-    enc_lr: float = Field(default=0.02, description="Joint CTC+InfoNCE Adam learning rate.")
+    enc_lr: float = Field(default=0.02, gt=0.0, description="Joint CTC+InfoNCE Adam learning rate.")
     lr_end: float = Field(
         default=0.002,
+        ge=0.0,
         description="LinearLR end learning rate over n_batch steps.",
     )
-    n_batch: int = Field(default=20000, description="Training steps (paper default 20000).")
-    batch_size: int = Field(default=16, description="Trial minibatch size.")
-    kernel: int = Field(default=32, description="Unfolder kernel width.")
-    stride: int = Field(default=4, description="Unfolder stride.")
-    ceb_hidden: int = Field(default=256, description="CEBRA hidden width.")
-    ceb_out: int = Field(default=64, description="CEBRA embedding dimension.")
-    hidden: int = Field(default=1024, description="CTC GRU hidden size.")
-    layers: int = Field(default=5, description="CTC GRU layer count.")
-    dropout: float = Field(default=0.4, description="CTC GRU dropout.")
+    n_batch: int = Field(default=20000, gt=0, description="Training steps (the paper uses 20000).")
+    batch_size: int = Field(default=16, gt=0, description="Trial minibatch size.")
+    kernel: int = Field(default=32, gt=0, description="Unfolder kernel width.")
+    stride: int = Field(default=4, gt=0, description="Unfolder stride.")
+    hidden_dim: int = Field(
+        default=256,
+        gt=0,
+        validation_alias=AliasChoices("hidden_dim", "ceb_hidden"),
+        description="Encoder hidden width.",
+    )
+    embedding_dim: int = Field(
+        default=64,
+        gt=0,
+        validation_alias=AliasChoices("embedding_dim", "ceb_out"),
+        description="Embedding dimension d (paper: 64).",
+    )
+    hidden: int = Field(default=1024, gt=0, description="CTC GRU hidden size.")
+    layers: int = Field(default=5, gt=0, description="CTC GRU layer count.")
+    dropout: float = Field(default=0.4, ge=0.0, lt=1.0, description="CTC GRU dropout.")
     bidir: bool = Field(default=True, description="Bidirectional CTC GRU.")
     offset: int = Field(default=4, description="InfoNCE positive time offset.")
-    cont_batch: int = Field(default=1024, description="InfoNCE triple count per step.")
-    temperature: float = Field(default=0.4, description="InfoNCE temperature.")
+    cont_batch: int = Field(default=1024, gt=0, description="InfoNCE triple count per step.")
+    temperature: float = Field(default=0.4, gt=0.0, description="InfoNCE temperature.")
     adv: AdvConfig = Field(
         default_factory=AdvConfig, description="Encoder adversarial PGD settings."
     )
-    # multi_trainer_task_based.py (Tier A source of truth) uses batch % 50 == 0.
-    # The single-dataset trainer.py uses 150; source-wins for the 4-session recipe.
-    periodic_eval_every: int = Field(
+    validation_every: int = Field(
         default=50,
-        description="Run greedy CER every N steps.",
+        gt=0,
+        validation_alias=AliasChoices("validation_every", "periodic_eval_every"),
+        description="Score the validation split (greedy CTC error rate) every N steps.",
     )
     assume_yes: bool = Field(
         default=False,

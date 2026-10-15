@@ -1,13 +1,13 @@
-"""Map Acorn-native CTC channels to Kaldi ``lm_decoder`` order.
+"""Map ACORN-native CTC channels to Kaldi ``lm_decoder`` order.
 
 ``DecodeNumpy`` log-softmaxes then subtracts the blank penalty from column 0,
 so blank must be channel 0 at the sidecar boundary.
 
-NLP Acorn order already matches Kaldi
+NLP ACORN order already matches Kaldi
 ``[BLANK, >, comma, ?, ~, ', a–z]``. Do **not** apply CORP
-``rearrange_handwriting_logits`` to Acorn logits.
+``rearrange_handwriting_logits`` to ACORN logits.
 
-Speech Acorn order is ``[BLANK, phones…, SIL]``. Kaldi wants
+Speech ACORN order is ``[BLANK, phones…, SIL]``. Kaldi wants
 ``[BLANK, SIL, phones…]``.
 """
 

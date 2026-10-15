@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 
 @singledispatch
 def train_model(config: Any) -> TrainResult:
-    """Train an Acorn model from a config object.
+    """Train an ACORN model from a config object.
 
     Dispatches on the config class: :class:`~acorn.train.config.TrainConfig`
     (and ``dict``) run the time-bin encoder-then-decoder path;

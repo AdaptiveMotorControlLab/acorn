@@ -30,8 +30,8 @@ def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
 
     spec = get_sequence_recipe(config.recipe)
     model = spec.build_multi(
-        ceb_hidden=config.ceb_hidden,
-        ceb_out=config.ceb_out,
+        hidden_dim=config.hidden_dim,
+        embedding_dim=config.embedding_dim,
         kernel=config.kernel,
         stride=config.stride,
         hidden=config.hidden,
@@ -63,7 +63,7 @@ def train_sequence_model(config: SequenceTrainConfig) -> TrainResult:
     model.eval()
 
     per_dataset = evaluate_sequence_sessions(
-        model, sessions, device, batch_size=config.batch_size, use_final=True
+        model, sessions, device, batch_size=config.batch_size, use_test=True
     )
     export_payload = export_all_sessions(model, sessions, device, batch_size=config.batch_size)
 

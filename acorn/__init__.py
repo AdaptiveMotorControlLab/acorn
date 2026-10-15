@@ -1,12 +1,6 @@
-"""acorn: multi-session CEBRA encoder for monkey reach/EMG and sequence/B2T."""
+"""ACORN: robust neural embeddings for recalibration-free decoding of motor and language data."""
 
 from __future__ import annotations
-
-# Vendored ``cebra/`` and ``xds/`` are in git next to this package, not PyPI
-# deps. ``import acorn`` puts the repo root on ``sys.path``.
-from acorn.utils.vendor_path import ensure_vendored_on_path
-
-ensure_vendored_on_path()
 
 try:
     from importlib.metadata import PackageNotFoundError, version
@@ -30,6 +24,7 @@ from acorn.data.sequence.registry import (
     SequenceDatasetSpec,
     get_sequence_dataset,
 )
+from acorn.io import load_run, save_run
 from acorn.log import get_logger, set_verbosity
 from acorn.models.registry import (
     DEFAULT_RECIPE,
@@ -75,8 +70,10 @@ __all__ = [
     "list_datasets",
     "list_recipes",
     "load_pretrained",
+    "load_run",
     "register_recipe",
     "register_sequence_recipe",
+    "save_run",
     "set_seed",
     "set_verbosity",
     "train_model",

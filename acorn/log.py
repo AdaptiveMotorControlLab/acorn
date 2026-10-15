@@ -7,14 +7,20 @@ The ``acorn`` logger has a ``NullHandler`` so ``import acorn`` does not emit
 from __future__ import annotations
 
 import logging
+import sys
 
 from tqdm import tqdm as _tqdm
 from tqdm import trange as _trange
+
+# Between INFO and WARNING: progress bars and warnings, but none of the per-step INFO lines.
+PROGRESS = 25
+logging.addLevelName(PROGRESS, "PROGRESS")
 
 _LEVEL_NAMES = {
     "CRITICAL": logging.CRITICAL,
     "ERROR": logging.ERROR,
     "WARNING": logging.WARNING,
+    "PROGRESS": PROGRESS,
     "INFO": logging.INFO,
     "DEBUG": logging.DEBUG,
     "NOTSET": logging.NOTSET,
@@ -36,7 +42,12 @@ def get_logger(name: str | None = None) -> logging.Logger:
 
 
 def set_verbosity(level: int | str) -> None:
-    """Set the ``acorn`` logger level (``"INFO"`` / ``"WARNING"`` / int)."""
+    """Set the ``acorn`` logger level (``"INFO"`` / ``"PROGRESS"`` / ``"WARNING"`` / int).
+
+    ``"PROGRESS"`` keeps the training progress bars and warnings and drops the per-step
+    INFO lines (a clean setting for notebooks); ``"INFO"`` adds those lines, and
+    ``"WARNING"`` turns the progress bars off as well.
+    """
     if isinstance(level, str):
         key = level.strip().upper()
         if key not in _LEVEL_NAMES:
@@ -60,18 +71,43 @@ def ensure_console_logging(level: int | str | None = None) -> None:
     _PACKAGE_LOGGER.addHandler(handler)
 
 
-def tqdm(*args, **kwargs):
-    """``tqdm.tqdm``, disabled when the ``acorn`` logger is above INFO."""
+def _in_jupyter() -> bool:
+    """True inside a Jupyter or Colab kernel, whose output streams cannot move the cursor."""
+    ipython = sys.modules.get("IPython")
+    shell = ipython.get_ipython() if ipython is not None else None
+    return getattr(shell, "kernel", None) is not None
+
+
+def _bar_is_open() -> bool:
+    return any(not bar.disable for bar in list(getattr(_tqdm, "_instances", ())))
+
+
+def _bar_defaults(kwargs: dict) -> dict:
+    """Apply the package defaults to the keyword arguments of a new progress bar.
+
+    Bars are off above ``PROGRESS``. In Jupyter only the outermost bar is drawn (a nested bar
+    would print a new line on every update) and bars redraw at most once a second, so a saved
+    notebook keeps one short progress line per phase instead of thousands of frames.
+    """
+    kwargs = dict(kwargs)
+    jupyter = _in_jupyter()
     if "disable" not in kwargs:
-        kwargs["disable"] = not _PACKAGE_LOGGER.isEnabledFor(logging.INFO)
-    return _tqdm(*args, **kwargs)
+        kwargs["disable"] = not _PACKAGE_LOGGER.isEnabledFor(PROGRESS) or (
+            jupyter and _bar_is_open()
+        )
+    if jupyter:
+        kwargs.setdefault("mininterval", 1.0)
+    return kwargs
+
+
+def tqdm(*args, **kwargs):
+    """``tqdm.tqdm``, disabled when the ``acorn`` logger is above PROGRESS."""
+    return _tqdm(*args, **_bar_defaults(kwargs))
 
 
 def trange(*args, **kwargs):
-    """``tqdm.trange``, disabled when the ``acorn`` logger is above INFO."""
-    if "disable" not in kwargs:
-        kwargs["disable"] = not _PACKAGE_LOGGER.isEnabledFor(logging.INFO)
-    return _trange(*args, **kwargs)
+    """``tqdm.trange``, disabled when the ``acorn`` logger is above PROGRESS."""
+    return _trange(*args, **_bar_defaults(kwargs))
 
 
 __all__ = ["ensure_console_logging", "get_logger", "set_verbosity", "tqdm", "trange"]

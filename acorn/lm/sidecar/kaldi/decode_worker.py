@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kaldi/WeNet n-best worker. Python 3.9 + lm_decoder + numpy. No Acorn import."""
+"""Kaldi/WeNet n-best worker. Python 3.9 + lm_decoder + numpy. No ACORN import."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def _build_decoder(tlg_dir, cfg):
     except ImportError as exc:
         raise SystemExit(
             "lm_decoder is not importable. Build LanguageModelDecoder/runtime/server/x86 "
-            "against torch 1.13.1 (see packaged sidecar/Dockerfile) or use the lab new_venv."
+            "against torch 1.13.1 (see packaged sidecar/Dockerfile) or use a matching environment."
         ) from exc
 
     tlg_dir = Path(tlg_dir)

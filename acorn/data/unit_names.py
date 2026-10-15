@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-JANGO_UNIT_NAMES: list[str] = [
+IWJ_UNIT_NAMES: list[str] = [
     "elec93",
     "elec92",
     "elec94",
@@ -204,9 +204,9 @@ OTHER_UNIT_NAMES: list[str] = [
 def get_all_unit_names(dataset_name: str) -> list[str]:
     """Return the padded unit-name list for ``dataset_name``.
 
-    Jango sessions use ``JANGO_UNIT_NAMES``; every other dataset uses
-    ``OTHER_UNIT_NAMES``. Branching is ``dataset_name.startswith("Jango")``.
+    IW-J sessions use ``IWJ_UNIT_NAMES``; every other dataset uses ``OTHER_UNIT_NAMES``.
+    The branch is ``dataset_name.startswith("Jango")``, the data provider's file prefix.
     """
     if dataset_name.startswith("Jango"):
-        return list(JANGO_UNIT_NAMES)
+        return list(IWJ_UNIT_NAMES)
     return list(OTHER_UNIT_NAMES)

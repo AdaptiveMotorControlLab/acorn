@@ -25,8 +25,8 @@ class SequenceSession:
     vocab: tuple[str, ...]
     blank_index: int
     train: SequenceSplit
-    periodic_eval: SequenceSplit
-    final_eval: SequenceSplit
+    validation: SequenceSplit
+    test: SequenceSplit
 
 
 class TrialDataset(Dataset):

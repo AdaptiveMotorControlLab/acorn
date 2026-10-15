@@ -1,4 +1,4 @@
-"""Label-format families: the axis that splits Acorn's training pipelines.
+"""Label-format families: the axis that splits ACORN's training pipelines.
 
 A family is defined by how labels line up with the neural time series, not by
 task type (speech vs handwriting vs EMG). Plug-ins (dataset shape, sampler,

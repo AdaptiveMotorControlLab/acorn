@@ -1,17 +1,18 @@
-"""Macaque XDS-raw / Pop pickle dataset specs."""
+"""Macaque motor dataset specs: IW-J, CO-M, RT-M, PG-P (and an untrained CO set)."""
 
 from __future__ import annotations
 
 from acorn.data.registry import (
     CURSOR_LABEL_NAMES,
-    JANGO_LABEL_NAMES,
-    POP_LABEL_NAMES,
+    IWJ_LABEL_NAMES,
+    PGP_LABEL_NAMES,
     DatasetSpec,
 )
 
 MACAQUE_SPECS: dict[str, DatasetSpec] = {
-    "jango": DatasetSpec(
-        key="jango",
+    "iw_j": DatasetSpec(
+        key="iw_j",
+        paper_name="IW-J",
         dataset_group="macaque",
         xds_name="Jango_ISO_2015_raw",
         num_days=20,
@@ -21,13 +22,14 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         plot_type="emg",
         panel="A",
         title="Isometric wrist",
-        label_names=tuple(JANGO_LABEL_NAMES),
+        label_names=tuple(IWJ_LABEL_NAMES),
         plot_channels=("EMG_FCR",),
         plot_channel_display=("FCR",),
-        dayk_override=19,
+        showcase_unseen_day=19,
     ),
-    "mihili_co": DatasetSpec(
-        key="mihili_co",
+    "co_m": DatasetSpec(
+        key="co_m",
+        paper_name="CO-M",
         dataset_group="macaque",
         xds_name="Mihili_CO_2014_raw",
         num_days=11,
@@ -39,10 +41,11 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         title="CO reach",
         label_names=tuple(CURSOR_LABEL_NAMES),
         pos_dims=(0, 1),
-        dayk_override=10,
+        showcase_unseen_day=10,
     ),
-    "mihili_rt": DatasetSpec(
-        key="mihili_rt",
+    "rt_m": DatasetSpec(
+        key="rt_m",
+        paper_name="RT-M",
         dataset_group="macaque",
         xds_name="Mihili_RT_2013_2014_raw",
         num_days=11,
@@ -54,10 +57,11 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         title="RT reach",
         label_names=tuple(CURSOR_LABEL_NAMES),
         pos_dims=(0, 1),
-        dayk_override=10,
+        showcase_unseen_day=10,
     ),
-    "pop": DatasetSpec(
-        key="pop",
+    "pg_p": DatasetSpec(
+        key="pg_p",
+        paper_name="PG-P",
         dataset_group="macaque",
         xds_name="Pop_PG_2021",
         num_days=9,
@@ -68,10 +72,10 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         plot_type="emg",
         panel="B",
         title="Power grasp",
-        label_names=tuple(POP_LABEL_NAMES),
+        label_names=tuple(PGP_LABEL_NAMES),
         plot_channels=("EPM",),
         plot_channel_display=("EPM",),
-        dayk_override=8,
+        showcase_unseen_day=8,
     ),
     # Downloadable but not in the default training suite (kept for DatasetLoader parity).
     "chewie_co": DatasetSpec(

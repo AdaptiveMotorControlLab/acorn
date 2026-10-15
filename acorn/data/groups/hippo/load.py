@@ -14,6 +14,27 @@ from acorn.utils.constants import DATA_DIR
 
 HIPPO_SPLIT_FRAC = 0.8
 
+# Figshare joblib dumps of the Grosmark & Buzsaki (2016) rat hippocampus recordings
+# (the CEBRA benchmark dataset), with md5 checksums.
+RAT_DATASET_URLS: dict[str, dict[str, str]] = {
+    "achilles": {
+        "url": "https://figshare.com/ndownloader/files/40849463?private_link=9f91576cbbcc8b0d8828",
+        "checksum": "c52f9b55cbc23c66d57f3842214058b8",
+    },
+    "buddy": {
+        "url": "https://figshare.com/ndownloader/files/40849460?private_link=9f91576cbbcc8b0d8828",
+        "checksum": "36341322907708c466871bf04bc133c2",
+    },
+    "cicero": {
+        "url": "https://figshare.com/ndownloader/files/40849457?private_link=9f91576cbbcc8b0d8828",
+        "checksum": "a83b02dbdc884fdd7e53df362499d42f",
+    },
+    "gatsby": {
+        "url": "https://figshare.com/ndownloader/files/40849454?private_link=9f91576cbbcc8b0d8828",
+        "checksum": "2b889da48178b3155011c12555342813",
+    },
+}
+
 
 def hippo_root(data_dir: str | Path | None = None) -> Path:
     return Path(data_dir or DATA_DIR).expanduser() / "hippo"
@@ -44,10 +65,9 @@ def ensure_hippo_jl(
         assume_yes=assume_yes,
         declined=f"Download of {spec.key} declined.",
     )
-    from cebra.data.assets import download_file_with_progress_bar
-    from cebra.datasets.hippocampus import rat_dataset_urls
+    from acorn._vendor.cebra.data.assets import download_file_with_progress_bar
 
-    info = rat_dataset_urls[rat_name(spec)]
+    info = RAT_DATASET_URLS[rat_name(spec)]
     download_file_with_progress_bar(
         url=info["url"],
         expected_checksum=info["checksum"],

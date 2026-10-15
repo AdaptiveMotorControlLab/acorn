@@ -7,11 +7,12 @@ from typing import Any
 
 import numpy as np
 import torch
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.data.registry import DATASETS
 from acorn.models.registry import DEFAULT_RECIPE
+from acorn.utils.legacy import ADV_STYLES, normalize_adv_style
 
 DEFAULT_DATASETS = ",".join(DATASETS)
 N_BATCHES = 30000
@@ -38,8 +39,9 @@ class AdvConfig(BaseModel):
 
     Nested on :class:`TrainConfig` and :class:`SequenceTrainConfig` as
     ``adv``. Field ``description`` values are the source of truth for each
-    hyperparameter (including ``style`` values ``bin``, ``global``,
-    ``oneshot``, and ``cluster_pgd``).
+    hyperparameter. ``style`` is one of ``channel``, ``time_bin``, ``global``
+    and ``oneshot``; the earlier names ``bin`` and ``cluster_pgd`` are still
+    accepted and mapped to ``channel`` and ``time_bin``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -47,31 +49,38 @@ class AdvConfig(BaseModel):
     enabled: bool = Field(
         default=True, description="Run encoder L2 PGD during contrastive training."
     )
-    eps: float = Field(default=0.8, description="PGD radius.")
+    eps: float = Field(default=0.8, ge=0.0, description="PGD radius.")
     eps_mode: str = Field(
         default="fixed",
-        description="fixed: use eps; min_dist_half: per-session 0.5 * nearest-neighbor L2 on day-0 train bins.",
+        description="fixed: use eps; min_dist_half: per-session 0.5 * nearest-neighbor L2 on seen-day train bins.",
     )
     norm: str = Field(default="l2", description="PGD ball norm.")
     style: str = Field(
-        default="bin",
+        default="channel",
         description=(
-            "L2 PGD geometry: bin (macaque per-window), global (per-sample), "
-            "oneshot (fixed-radius), or cluster_pgd (per-bin over neurons)."
+            "Geometry of the l2 budget on a (neurons, time) window. "
+            "channel: one ball per neuron over its time course. "
+            "time_bin: one ball per time bin over neurons. "
+            "global: one ball per sample. "
+            "oneshot: random noise on the sphere (per time bin), no PGD loop. "
+            "Legacy names bin and cluster_pgd map to channel and time_bin."
         ),
     )
     alpha: float | None = Field(
         default=None,
+        gt=0.0,
         description="PGD step size. None selects the family default (eps/5 global, 2*eps/steps bin).",
     )
-    steps: int = Field(default=10, description="PGD inner steps.")
+    steps: int = Field(default=10, ge=0, description="PGD inner steps.")
 
-    @field_validator("style")
+    @field_validator("style", mode="before")
     @classmethod
-    def _validate_style(cls, v: str) -> str:
-        if v in {"bin", "global", "oneshot", "cluster_pgd"}:
-            return v
-        raise ValueError("style must be 'bin', 'global', 'oneshot', or 'cluster_pgd'")
+    def _validate_style(cls, v: object) -> object:
+        if isinstance(v, str):
+            v = normalize_adv_style(v)
+            if v in ADV_STYLES:
+                return v
+        raise ValueError("style must be 'channel', 'time_bin', 'global', or 'oneshot'")
 
 
 class TrainConfig(BaseModel):
@@ -97,18 +106,31 @@ class TrainConfig(BaseModel):
         description="Device policy: auto, cpu, or cuda.",
     )
     offset: int = Field(default=4, description="Contrastive positive time offset.")
-    batch_size: int = Field(default=256, description="CEBRA loader batch size.")
+    batch_size: int = Field(default=256, gt=0, description="CEBRA loader batch size.")
     n_batch: int = Field(
-        default=N_BATCHES, description="Encoder training steps (paper default 30000)."
+        default=N_BATCHES,
+        gt=0,
+        description="Encoder training steps (library default; see the paper or examples/ for per-dataset values).",
     )
     n_decoder_batches: int = Field(
         default=N_DECODER_BATCHES,
-        description="Decoder training steps (paper default 30000).",
+        gt=0,
+        description="Decoder training steps (library default).",
     )
-    ceb_out: int = Field(default=64, description="CEBRA embedding dimension.")
-    ceb_hidden: int = Field(default=256, description="CEBRA hidden width.")
-    temperature: float = Field(default=0.4, description="InfoNCE temperature.")
-    enc_lr: float = Field(default=3e-5, description="Encoder learning rate.")
+    embedding_dim: int = Field(
+        default=64,
+        gt=0,
+        validation_alias=AliasChoices("embedding_dim", "ceb_out"),
+        description="Embedding dimension d (paper: 64).",
+    )
+    hidden_dim: int = Field(
+        default=256,
+        gt=0,
+        validation_alias=AliasChoices("hidden_dim", "ceb_hidden"),
+        description="Encoder hidden width.",
+    )
+    temperature: float = Field(default=0.4, gt=0.0, description="InfoNCE temperature.")
+    enc_lr: float = Field(default=3e-5, gt=0.0, description="Encoder learning rate.")
     enc_optimizer: str = Field(default="AdamW", description="Encoder optimizer: AdamW or Adam.")
     enc_lr_decay: float | None = Field(
         default=None,
@@ -121,7 +143,7 @@ class TrainConfig(BaseModel):
         gt=0.0,
         description="Encoder gradient norm clip; None disables clipping.",
     )
-    window: int = Field(default=256, description="Decoder embedding window length in bins.")
+    window: int = Field(default=256, gt=0, description="Decoder embedding window length in bins.")
     time_offset: int = Field(
         default=4,
         description="CEBRA time_delta offset for behavior-guided contrastive sampling.",
@@ -137,8 +159,9 @@ class TrainConfig(BaseModel):
     decoder_keep_best: bool = Field(
         default=False,
         description=(
-            "Off-main experiment flag. If True, keep the best decoder weights "
-            "(train R² as val) instead of search-then-retrain. Main examples leave this False."
+            "If True, train each decoder once on the full training split and keep the weights "
+            "with the best R² on that split, instead of searching the step count on a separate "
+            "validation split and retraining from scratch."
         ),
     )
     recipe: str = Field(default=DEFAULT_RECIPE, description="Registered time-bin recipe name.")
@@ -154,11 +177,14 @@ class TrainConfig(BaseModel):
     )
     decoder_adv: str = Field(
         default="off",
-        description="Post-hoc decoder attack: off, oneshot, or pgd (cluster per-bin).",
+        description=(
+            "Post-hoc decoder training: off, oneshot (random noise on the embeddings), "
+            "or pgd (adversarial attack on the embeddings, per-time-bin l2 ball)."
+        ),
     )
     mlp_decoder: bool = Field(
         default=False,
-        description="Fit TwoLayerMLP on frozen embeddings instead of the GRU probe.",
+        description="Fit TwoLayerMLP on frozen embeddings instead of the GRU decoder.",
     )
     full_session: bool = Field(
         default=False,
@@ -210,7 +236,7 @@ class TrainConfig(BaseModel):
         raise ValueError("decoder_adv must be 'off', 'oneshot', or 'pgd'")
 
     def to_legacy_dict(self) -> dict[str, Any]:
-        """Dict shape expected by the runner / encoder trainer (legacy key names)."""
+        """Flat dict with the key names the runner and encoder trainer read."""
         return {
             "dataset_keys": list(self.dataset_keys),
             "output_dir": self.output_dir,
@@ -218,8 +244,8 @@ class TrainConfig(BaseModel):
             "batchSize": self.batch_size,
             "nBatch": self.n_batch,
             "n_decoder_batches": self.n_decoder_batches,
-            "ceb_out": self.ceb_out,
-            "ceb_hidden": self.ceb_hidden,
+            "embedding_dim": self.embedding_dim,
+            "hidden_dim": self.hidden_dim,
             "temperature": self.temperature,
             "enc_lr": self.enc_lr,
             "enc_optimizer": self.enc_optimizer,

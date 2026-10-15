@@ -34,15 +34,15 @@ def _sorted_session_files(task_dir: Path) -> list[Path]:
 
 def resolve_perich_nwb_path(spec: DatasetSpec, *, data_dir: str | Path | None = None) -> Path:
     """Return the NWB path for ``spec``. Raises if that session file is missing."""
-    task, day_index = parse_perich_key(spec.key)
+    task, session_index = parse_perich_key(spec.key)
     task_dir = perich_root(data_dir) / task
     files = _sorted_session_files(task_dir)
-    if not (0 <= day_index < len(files)):
+    if not (0 <= session_index < len(files)):
         raise FileNotFoundError(
-            f"Missing NWB for {spec.key}: expected day index {day_index} in "
+            f"Missing NWB for {spec.key}: expected session index {session_index} in "
             f"{task_dir} ({len(files)} file(s) present)."
         )
-    return files[day_index]
+    return files[session_index]
 
 
 def _organize_dandi_layout(root: Path) -> None:
@@ -109,16 +109,16 @@ def load_perich_session(
 ) -> dict[str, np.ndarray]:
     """Load one Perich recording and return train/test spike and label arrays."""
     fpath = ensure_perich_nwb(spec, assume_yes=assume_yes, data_dir=data_dir)
-    dayk, trial_cols = load_binned_nwb(fpath)
-    task, _day_index = parse_perich_key(spec.key)
-    cursor_t_end = float(np.asarray(dayk.time_frame).reshape(-1)[-1])
+    session_data, trial_cols = load_binned_nwb(fpath)
+    task, _session_index = parse_perich_key(spec.key)
+    cursor_t_end = float(np.asarray(session_data.time_frame).reshape(-1)[-1])
     if task.endswith("CO"):
         trials = extract_center_out_reaching_trials(trial_cols, cursor_t_end)
         start_event = "gocue_time"
     else:
         trials = extract_random_target_reaching_trials(trial_cols)
         start_event = "start"
-    train_x, train_y, test_x, test_y = arrays_from_valid_trials(dayk, trials, start_event)
+    train_x, train_y, test_x, test_y = arrays_from_valid_trials(session_data, trials, start_event)
     if zscore:
         train_x, test_x = zscore_spikes_independent(train_x, test_x)
     return {

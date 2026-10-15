@@ -38,7 +38,7 @@ def l2_adv_ctc(
     device = x.device
     step_alpha = ctc_adv_alpha(adv_eps) if alpha is None else alpha
     ref_batch_idx, ref_time_idx, pos_time_idx, neg_batch_idx, neg_time_idx = triples
-    x_adv = init_adv_noise(x, adv_eps, "bin", device)
+    x_adv = init_adv_noise(x, adv_eps, "channel", device)
     x_adv.requires_grad_(True)
 
     for _ in range(adv_steps):
@@ -57,7 +57,7 @@ def l2_adv_ctc(
             loss_contrastive_adv, _, _ = infonce_criterion(reference, positive, negative)
             loss_adv = loss_contrastive_adv + ctc_loss_adv
         (grad_x,) = torch.autograd.grad(loss_adv, x_adv, retain_graph=False, create_graph=False)
-        x_adv = pgd_step(x_adv, grad_x, x, adv_eps, step_alpha, "bin")
+        x_adv = pgd_step(x_adv, grad_x, x, adv_eps, step_alpha, "channel")
         x_adv.requires_grad_(True)
 
     x_adv.requires_grad_(False)

@@ -1,4 +1,4 @@
-"""Eval-time 10-step L2 attack from cluster ``multi_under_adv.py``."""
+"""Eval-time 10-step PGD attack with an L2 budget on decoder inputs."""
 
 from __future__ import annotations
 

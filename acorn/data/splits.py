@@ -1,4 +1,4 @@
-"""Day-level train/test loading and z-score normalization for monkey reach/EMG recordings."""
+"""Day-level train/test loading and z-score normalization for macaque motor recordings."""
 
 import torch
 from sklearn.model_selection import train_test_split

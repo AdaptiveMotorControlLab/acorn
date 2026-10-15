@@ -22,6 +22,7 @@ def _build_hippo_specs() -> dict[str, DatasetSpec]:
         key = f"hippo_{rat}"
         specs[key] = DatasetSpec(
             key=key,
+            paper_name=f"Hippocampus {rat.capitalize()}",
             dataset_group="hippo",
             xds_name=key,
             num_days=1,
@@ -32,7 +33,8 @@ def _build_hippo_specs() -> dict[str, DatasetSpec]:
             plot_type="position",
             panel="H",
             title=key,
-            label_names=("x", "y"),
+            # Column 0 is the position along the track (m), column 1 the binary direction of travel.
+            label_names=("position", "direction"),
             expected_n_neurons=None,
             file_type="jl",
             pos_dims=(0, 1),

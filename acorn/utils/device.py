@@ -1,4 +1,4 @@
-"""Resolve Acorn device policy strings to torch.device."""
+"""Resolve ACORN device policy strings to torch.device."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ _POLICY = "Use 'auto', 'cpu', or 'cuda'."
 
 
 def _unsupported(spec: object) -> ValueError:
-    return ValueError(f"Unsupported device {spec!r}. {_POLICY} Acorn does not support mps.")
+    return ValueError(f"Unsupported device {spec!r}. {_POLICY} ACORN does not support mps.")
 
 
 def _reject_multi_gpu(spec: object) -> ValueError:
-    return ValueError(f"Unsupported device {spec!r}. Acorn uses a single GPU. {_POLICY}")
+    return ValueError(f"Unsupported device {spec!r}. ACORN uses a single GPU. {_POLICY}")
 
 
 def _require_cuda() -> None:

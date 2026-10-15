@@ -3,10 +3,9 @@
 Reads ``hdf5_data_final/<session>/data_{train,val}.hdf5``. Training uses the
 first 23 sessions' non-max blocks; eval uses every session's max block.
 ``data_test.hdf5`` is never read (labels withheld). The public Dryad zip (and
-the original ``speech_gru_cebra`` tree) omit ``data_val.hdf5`` for four
+the original release) omit ``data_val.hdf5`` for four
 sessions, including the first sorted session, so ``is_ready`` only requires
-train files. Periodic and final eval splits are independently implemented and
-currently return the same set.
+train files. The validation and test splits currently contain the same trials.
 """
 
 from __future__ import annotations
@@ -166,8 +165,8 @@ class Speech45Loader:
             vocab=self.spec.vocab,
             blank_index=self.spec.blank_index,
             train=self._train,
-            periodic_eval=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
-            final_eval=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
+            validation=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
+            test=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
         )
 
     def train_split(self) -> SequenceSplit:
@@ -176,21 +175,15 @@ class Speech45Loader:
         assert self._train is not None
         return self._train
 
-    def periodic_eval_split(self) -> SequenceSplit:
-        """In-training CER split. Same trial set as final_eval_split for SPEECH45.
-
-        Independently implemented. Do not call final_eval_split from here.
-        """
+    def validation_split(self) -> SequenceSplit:
+        """Validation split, scored during training (same trials as ``test_split``)."""
         if self._eval is None:
             self.load()
         assert self._eval is not None
         return SequenceSplit(list(self._eval.features), list(self._eval.labels))
 
-    def final_eval_split(self) -> SequenceSplit:
-        """Standalone eval/export split. Same trial set as periodic_eval_split for SPEECH45.
-
-        Independently implemented; do not alias periodic_eval_split.
-        """
+    def test_split(self) -> SequenceSplit:
+        """Test split used for final evaluation and export."""
         if self._eval is None:
             self.load()
         assert self._eval is not None
@@ -214,7 +207,7 @@ def _transcription_chr_until_zero(g) -> str:
     return "".join(chars)
 
 
-def collect_speech45_final_transcripts(data_dir: Path) -> list[str]:
+def collect_speech45_test_transcripts(data_dir: Path) -> list[str]:
     root = _hdf5_root(Path(data_dir))
     transcripts: list[str] = []
     for session_dir in sorted(p for p in root.iterdir() if p.is_dir()):

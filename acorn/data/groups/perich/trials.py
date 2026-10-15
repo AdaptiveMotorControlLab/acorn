@@ -4,7 +4,7 @@ After a trial table exists, valid trials are split with ``test_size=0.2``,
 ``valid_size=0.0``, ``shuffle=False``. Center-out bins run from go-cue to
 ``stop_time + 0.0008``; random-target bins run from ``start`` to ``end + 0.0008``.
 Labels are the 6-D concat of cursor position, velocity, and acceleration, then
-``np.vstack``. The 20% split is the held-out test set.
+``np.vstack``. The last 20% of the trials is the test set.
 """
 
 from __future__ import annotations
@@ -184,14 +184,14 @@ def get_trials_idx_by_trial(
 
 
 def stack_trial_bins(
-    dayk: BinnedKinematics, eligible_trials: TrialTable, start_event: str
+    session_data: BinnedKinematics, eligible_trials: TrialTable, start_event: str
 ) -> tuple[np.ndarray, np.ndarray]:
     """Vstack binned spikes and 6-D cursor labels for ``eligible_trials``."""
-    idx_list = get_trials_idx_by_trial(dayk.time_frame, eligible_trials, start_event, 0.0)
-    trial_spike_counts = [dayk.spike_counts[n, :] for n in idx_list]
-    p_list = [dayk.curs_p[n, :] for n in idx_list]
-    v_list = [dayk.curs_v[n, :] for n in idx_list]
-    a_list = [dayk.curs_a[n, :] for n in idx_list]
+    idx_list = get_trials_idx_by_trial(session_data.time_frame, eligible_trials, start_event, 0.0)
+    trial_spike_counts = [session_data.spike_counts[n, :] for n in idx_list]
+    p_list = [session_data.curs_p[n, :] for n in idx_list]
+    v_list = [session_data.curs_v[n, :] for n in idx_list]
+    a_list = [session_data.curs_a[n, :] for n in idx_list]
     labels_list = [
         np.concatenate(arrs, axis=1) for arrs in zip(p_list, v_list, a_list, strict=True)
     ]
@@ -201,11 +201,11 @@ def stack_trial_bins(
 
 
 def arrays_from_valid_trials(
-    dayk: BinnedKinematics, trials: TrialTable, start_event: str
+    session_data: BinnedKinematics, trials: TrialTable, start_event: str
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Split valid trials 80/20 and return stacked ``(train_x, train_y, test_x, test_y)``."""
     valid = trials.select_by_mask(np.asarray(trials.is_valid, dtype=bool))
     train_trials, _valid_trials, test_trials = split_trials(valid, test_size=0.2, valid_size=0.0)
-    train_x, train_y = stack_trial_bins(dayk, train_trials, start_event)
-    test_x, test_y = stack_trial_bins(dayk, test_trials, start_event)
+    train_x, train_y = stack_trial_bins(session_data, train_trials, start_event)
+    test_x, test_y = stack_trial_bins(session_data, test_trials, start_event)
     return train_x, train_y, test_x, test_y

@@ -41,8 +41,8 @@ class RecipeSpec(BaseModel):
     encoder_trainer_cls: type[Any] | None = None
     label_format: LabelFormat = "time_bin_aligned"
 
-    def build_multi(self, *, ceb_hidden: int = 256, ceb_out: int = 64):
-        kwargs = {"ceb_hidden": ceb_hidden, "ceb_out": ceb_out}
+    def build_multi(self, *, hidden_dim: int = 256, embedding_dim: int = 64):
+        kwargs = {"hidden_dim": hidden_dim, "embedding_dim": embedding_dim}
         if self.multi_kwargs:
             kwargs.update(self.multi_kwargs)
         return self.multi_cls(**kwargs)
@@ -76,8 +76,8 @@ class SequenceRecipeSpec(BaseModel):
     def build_multi(
         self,
         *,
-        ceb_hidden: int = 256,
-        ceb_out: int = 64,
+        hidden_dim: int = 256,
+        embedding_dim: int = 64,
         kernel: int = 32,
         stride: int = 4,
         hidden: int = 1024,
@@ -86,8 +86,8 @@ class SequenceRecipeSpec(BaseModel):
         bidir: bool = True,
     ):
         kwargs = {
-            "ceb_hidden": ceb_hidden,
-            "ceb_out": ceb_out,
+            "hidden_dim": hidden_dim,
+            "embedding_dim": embedding_dim,
             "kernel": kernel,
             "stride": stride,
             "hidden": hidden,
@@ -243,7 +243,7 @@ def _register_offset36_gru() -> None:
     if DEFAULT_RECIPE in RECIPE_REGISTRY:
         return
     try:
-        from acorn.models.decoder import MonkeyDecoder
+        from acorn.models.decoder import GRUDecoder
         from acorn.train.encoder_trainer import EncoderTrainer
     except ModuleNotFoundError as exc:
         logger.debug("[recipe] skipped %r: %s", DEFAULT_RECIPE, exc)
@@ -251,9 +251,9 @@ def _register_offset36_gru() -> None:
     register_recipe(
         RecipeSpec(
             name=DEFAULT_RECIPE,
-            display_name="Offset36_multi + MonkeyDecoder (GRU)",
+            display_name="ACORN encoder (offset36) + GRU decoder",
             multi_cls=MultiSessionModel,
-            decoder_cls=MonkeyDecoder,
+            decoder_cls=GRUDecoder,
             encoder_trainer_cls=EncoderTrainer,
         )
     )
@@ -264,7 +264,7 @@ def _register_offset36_cebra() -> None:
         return
     try:
         from acorn.models.cebra_fit_model import CebraFitModel
-        from acorn.models.decoder import MonkeyDecoder
+        from acorn.models.decoder import GRUDecoder
         from acorn.train.cebra_fit import CebraFitTrainer
     except ModuleNotFoundError as exc:
         logger.debug("[recipe] skipped 'offset36_cebra': %s", exc)
@@ -272,9 +272,9 @@ def _register_offset36_cebra() -> None:
     register_recipe(
         RecipeSpec(
             name="offset36_cebra",
-            display_name="sklearn CEBRA.fit + MonkeyDecoder",
+            display_name="sklearn CEBRA.fit + GRU decoder",
             multi_cls=CebraFitModel,
-            decoder_cls=MonkeyDecoder,
+            decoder_cls=GRUDecoder,
             encoder_trainer_cls=CebraFitTrainer,
         )
     )
@@ -292,7 +292,7 @@ def _register_offset36_ctc() -> None:
     register_sequence_recipe(
         SequenceRecipeSpec(
             name=DEFAULT_SEQUENCE_RECIPE,
-            display_name="Offset36_multi + CTC GRU (sequence / B2T)",
+            display_name="ACORN encoder (offset36) + CTC GRU (language decoding)",
             multi_cls=SequenceMultiTaskModel,
             trainer_cls=CtcTrainer,
         )

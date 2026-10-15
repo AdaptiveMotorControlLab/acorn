@@ -1,6 +1,6 @@
 """LM-adapter export contract.
 
-Acorn-native, self-describing schema — not CORP's folder-name sniffing.
+ACORN-native, self-describing schema — not CORP's folder-name sniffing.
 Every field a reader needs is an explicit key.
 
 Core returns in-memory payloads. Examples may write the on-disk layout::
@@ -37,10 +37,10 @@ import torch
 from torch.utils.data import DataLoader
 
 from acorn.data.sequence.collate import TrialDataset, collate_fn
-from acorn.data.sequence.loaders.nlp10 import collect_nlp10_final_transcripts
-from acorn.data.sequence.loaders.nlp21 import collect_nlp21_final_transcripts
-from acorn.data.sequence.loaders.speech24 import collect_speech24_final_transcripts
-from acorn.data.sequence.loaders.speech45 import collect_speech45_final_transcripts
+from acorn.data.sequence.loaders.nlp10 import collect_nlp10_test_transcripts
+from acorn.data.sequence.loaders.nlp21 import collect_nlp21_test_transcripts
+from acorn.data.sequence.loaders.speech24 import collect_speech24_test_transcripts
+from acorn.data.sequence.loaders.speech45 import collect_speech45_test_transcripts
 from acorn.utils.amp import amp_ctx
 from acorn.utils.constants import DATA_DIR
 
@@ -48,16 +48,14 @@ SCHEMA = "acorn.ctc_export.v1.1"
 SCHEMA_LEGACY = "acorn.ctc_export.v1"
 
 TRANSCRIPT_COLLECTORS: dict[str, Callable[[Path], list[str]]] = {
-    "nlp10": collect_nlp10_final_transcripts,
-    "nlp21": collect_nlp21_final_transcripts,
-    "speech24": collect_speech24_final_transcripts,
-    "speech45": collect_speech45_final_transcripts,
+    "nlp10": collect_nlp10_test_transcripts,
+    "nlp21": collect_nlp21_test_transcripts,
+    "speech24": collect_speech24_test_transcripts,
+    "speech45": collect_speech45_test_transcripts,
 }
 
 
-def collect_final_eval_transcripts(
-    session_key: str, data_dir: Path | None = None
-) -> list[str] | None:
+def collect_test_transcripts(session_key: str, data_dir: Path | None = None) -> list[str] | None:
     collector = TRANSCRIPT_COLLECTORS.get(session_key)
     if collector is None:
         return None
@@ -78,7 +76,7 @@ def export_session_logits(
     transcripts: list[str] | None = None,
 ) -> dict:
     loader = DataLoader(
-        TrialDataset(session.final_eval),
+        TrialDataset(session.test),
         batch_size=batch_size,
         shuffle=False,
         collate_fn=collate_fn,
@@ -173,7 +171,7 @@ def export_all_sessions(
     entries = []
     bundles = {}
     for session in sessions.values():
-        transcripts = collect_final_eval_transcripts(session.session_key, data_dir=data_dir)
+        transcripts = collect_test_transcripts(session.session_key, data_dir=data_dir)
         bundle = export_session_logits(
             model,
             session,
@@ -193,4 +191,48 @@ def export_all_sessions(
             assume_yes=assume_yes,
         )
         return {**payload, "lm": report}
+    return payload
+
+
+def export_logits(
+    result,
+    sessions,
+    *,
+    device: torch.device | None = None,
+    batch_size: int = 16,
+    data_dir: Path | None = None,
+) -> dict:
+    """Run a language model on the test sets of ``sessions`` and keep the output on ``result``.
+
+    :func:`acorn.train_model` does this after training. Call it yourself for a model that was
+    not just trained, for example one from :func:`acorn.load_pretrained`: afterwards
+    :func:`acorn.eval.sentence_errors`, :func:`acorn.eval.seen_unseen_errors` and
+    :func:`acorn.lm.rescore_result` work on ``result``.
+
+    Parameters
+    ----------
+    result : TrainResult
+        A language run whose ``model`` has a CTC head.
+    sessions : SequenceSession or dict
+        One session, or ``{dataset key: session}`` (see :func:`acorn.data.load_sequence_session`).
+    device : torch.device, optional
+        Defaults to the device of the model.
+    batch_size : int, optional
+        Export minibatch size.
+    data_dir : pathlib.Path, optional
+        Data root for collecting the English transcripts.
+
+    Returns
+    -------
+    dict
+        The export (``acorn.ctc_export.v1.1``), also stored in ``result.plots["export"]``.
+    """
+    if hasattr(sessions, "session_key"):
+        sessions = {sessions.session_key: sessions}
+    if device is None:
+        device = next(result.model.parameters()).device
+    payload = export_all_sessions(
+        result.model, dict(sessions), device, batch_size=batch_size, data_dir=data_dir
+    )
+    result.plots["export"] = payload
     return payload

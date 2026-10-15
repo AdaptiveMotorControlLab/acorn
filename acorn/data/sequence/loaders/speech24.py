@@ -1,8 +1,8 @@
 """SPEECH24 (Willett et al. 2023) sequence loader.
 
 Feature slice: first 128 columns of ``tx1`` and ``spikePow`` concatenated
-(matching upstream's exact slice). Periodic and final eval splits both use
-the Dryad ``test`` sessions — independently implemented, currently equal.
+(the same slice as the original release). The validation and test splits both
+use the Dryad ``test`` sessions and currently contain the same trials.
 """
 
 from __future__ import annotations
@@ -86,8 +86,8 @@ def load_speech24_session(mat_path: Path, g2p_fn=_g2p_phonemes) -> SequenceSplit
     for feats, sentence in zip(input_features, transcriptions, strict=True):
         phones = g2p_fn(sentence)
         ids = speech_phones_to_ids(phones)
-        # Keep empty-ID trials: upstream save_data_speech / ctc_collate never drop
-        # zero-length phone maps; CTCLoss(zero_infinity=True) handles them.
+        # Keep empty-ID trials: zero-length phone maps are never dropped;
+        # CTCLoss(zero_infinity=True) handles them.
         features.append(np.asarray(feats, dtype=np.float32))
         labels.append(np.asarray(ids, dtype=np.int64))
     return SequenceSplit(features=features, labels=labels)
@@ -173,8 +173,8 @@ class Speech24Loader:
             vocab=self.spec.vocab,
             blank_index=self.spec.blank_index,
             train=self._train,
-            periodic_eval=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
-            final_eval=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
+            validation=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
+            test=SequenceSplit(list(self._eval.features), list(self._eval.labels)),
         )
 
     def train_split(self) -> SequenceSplit:
@@ -183,21 +183,15 @@ class Speech24Loader:
         assert self._train is not None
         return self._train
 
-    def periodic_eval_split(self) -> SequenceSplit:
-        """In-training CER split. Same trial set as final_eval_split for SPEECH24.
-
-        Independently implemented. Do not call final_eval_split from here.
-        """
+    def validation_split(self) -> SequenceSplit:
+        """Validation split, scored during training (same trials as ``test_split``)."""
         if self._eval is None:
             self.load()
         assert self._eval is not None
         return SequenceSplit(list(self._eval.features), list(self._eval.labels))
 
-    def final_eval_split(self) -> SequenceSplit:
-        """Standalone eval/export split. Same trial set as periodic_eval_split for SPEECH24.
-
-        Independently implemented; do not alias periodic_eval_split.
-        """
+    def test_split(self) -> SequenceSplit:
+        """Test split used for final evaluation and export."""
         if self._eval is None:
             self.load()
         assert self._eval is not None
@@ -212,7 +206,7 @@ def load_speech24(
     return Speech24Loader(data_dir=data_dir, assume_yes=assume_yes, g2p_fn=g2p_fn).load()
 
 
-def collect_speech24_final_transcripts(data_dir: Path) -> list[str]:
+def collect_speech24_test_transcripts(data_dir: Path) -> list[str]:
     root = Path(data_dir)
     transcripts: list[str] = []
     for mat_path in _sorted_mats(root, "test"):
