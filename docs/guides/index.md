@@ -1,16 +1,83 @@
-# How-to
+# User guides
 
-Task pages for after you have installed Acorn and opened a demo. Notebooks
-remain the tutorial; these pages are the scripts-and-API path.
+Task-oriented pages for when you know what you want to do. If a word is new, the [glossary](../concepts/glossary.md) defines it.
 
-- [Train a time-bin model](time-bin.md) — movement, EMG, hippocampus; R²
-- [Train a sequence model](sequence.md) — handwriting and speech; greedy CER
-- [Save and resume](save-and-resume.md) — `examples/save_run.py` and `RESUME_DIR`
-- [Pretrained weights](pretrained.md) — `load_pretrained`, Hub packs
-- [Evaluate a run](evaluation.md) — R² helpers, sequence CER, export
-- [Language-model rescoring](../language_model.md) — optional WER after export
-- [Datasets](datasets/index.md) — Perich, hippocampus, macaque, brain-to-text
-- [Add a time-bin dataset](add-a-time-bin-dataset.md) — existing family or new format
-- [Add a sequence dataset](add-a-sequence-dataset.md) — B2T registry and both eval splits
-- [Add a recipe](add-a-recipe.md) — sibling encoder/decoder/trainer bundle
-- [Architecture](architecture.md) — package diagram
+## Train and evaluate
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} Motor datasets
+:link: motor-datasets
+:link-type: doc
+
+Train on the four macaque datasets or the 111 Perich sessions, and read the seen and unseen scores.
+:::
+
+:::{grid-item-card} Language datasets
+:link: language-datasets
+:link-type: doc
+
+Train handwriting and speech decoders, and add the optional language-model stage.
+:::
+
+:::{grid-item-card} Evaluation
+:link: evaluation
+:link-type: doc
+
+Seen versus unseen days, plus the Gaussian-noise and PGD robustness tests.
+:::
+
+:::{grid-item-card} Save and share runs
+:link: save-and-share-runs
+:link-type: doc
+
+Write a run to disk, load it back and plot it, and publish a pretrained pack.
+:::
+::::
+
+## Adapt ACORN
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} Bring your own data
+:link: bring-your-own-data
+:link-type: doc
+
+Register recordings from a new lab, subject or task.
+:::
+
+:::{grid-item-card} Customize the model
+:link: customize-the-model
+:link-type: doc
+
+Recipes, adversarial styles, encoder and decoder classes, and how to add your own.
+:::
+::::
+
+## Reference
+
+::::{grid} 1 1 2 2
+:gutter: 3
+
+:::{grid-item-card} Data sources
+:link: data-sources
+:link-type: doc
+
+Where each dataset is downloaded from (DANDI, Google Drive, Dryad, Figshare), the credentials it needs and the full key list.
+:::
+::::
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+motor-datasets
+language-datasets
+evaluation
+bring-your-own-data
+customize-the-model
+save-and-share-runs
+data-sources
+```

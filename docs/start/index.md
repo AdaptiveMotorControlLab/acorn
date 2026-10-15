@@ -1,26 +1,51 @@
 # Get started
 
-Install Acorn, confirm the test suite, then open one demo. Notebooks are the
-tutorial path. Scripts are the how-to path once you know which family you want.
+ACORN is a Python package for training neural decoders that keep working on new recording days without recalibration. This section takes you from nothing to a first result.
 
-## Install Acorn
+::::{grid} 1 1 3 3
+:gutter: 3
 
-This repository is private. Clone it with GitHub access, then from the repo
-root:
+:::{grid-item-card} 1. Installation
+:link: installation
+:link-type: doc
 
-```bash
-uv pip install -e ".[dev]"
-pytest -q
+One `pip` command, plus notes for GPUs, Colab and development installs.
+:::
+
+:::{grid-item-card} 2. Quickstart
+:link: quickstart
+:link-type: doc
+
+Your first result: a demo notebook, a pretrained model, or a short local run.
+:::
+
+:::{grid-item-card} 3. Pretrained models
+:link: pretrained
+:link-type: doc
+
+Skip training. Load a published model with one line of Python.
+:::
+::::
+
+## Which path is yours?
+
+| You want to... | Go to |
+|---|---|
+| See ACORN working without installing anything | [Demo gallery](../demos/index.md): read a notebook with its outputs, or open one in Colab |
+| Understand the idea before running code | [Concepts](../concepts/index.md) |
+| Train on a paper dataset | [Quickstart](quickstart.md), then the [motor](../guides/motor-datasets.md) or [language](../guides/language-datasets.md) guide |
+| Use your own recordings | [Bring your own data](../guides/bring-your-own-data.md) |
+| Reproduce a figure or table from the paper | [Reproduce the paper](../reproduce.md) |
+
+:::{tip}
+Unfamiliar word? Terms such as *seen day*, *unseen day*, *source* and *recipe* are defined in the [glossary](../concepts/glossary.md).
+:::
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+installation
+quickstart
+pretrained
 ```
-
-`pytest -q` needs no datasets and no GPU. `uv.lock` is gitignored;
-`uv sync --extra dev` is optional locally.
-
-## Choose a demo
-
-Pick a row from the [Demos](../demos/index.md) table.
-
-- [FAQ](faq.md) — GPU, private repo, metrics, Dryad, own data
-- [Demos](../demos/index.md) — notebook table and per-family pages
-
-Next: [FAQ](faq.md)

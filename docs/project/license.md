@@ -1,10 +1,7 @@
 # License
 
-The MIT license at the repository root covers **first-party Acorn code
-only** (`acorn/`, `tests/`, `docs/`, `examples/`, and the repo-root entry
-points). Full text: the root `LICENSE` file.
+ACORN's own code is released under the MIT license. It covers the first-party code only: `acorn/` (except `acorn/_vendor/`), `tests/`, `docs/` and `examples/`. The bundled CEBRA and XDS code keeps its own terms; see [Third-party code](third-party.md).
 
-Vendored `cebra/` and `xds/` keep their own terms:
-[Third-party code](third-party.md).
-
-Next: [Third-party code](third-party.md)
+```{literalinclude} ../../LICENSE
+:language: text
+```

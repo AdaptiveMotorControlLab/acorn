@@ -1,31 +1,19 @@
 # Recipes
 
-A recipe is an encoder container, decoder class, and trainer class
-registered under a name.
+A recipe is an encoder container, a decoder class and a trainer class registered under a name. The built-in recipes are `offset36_gru`, `offset36_cebra` and `offset36_ctc`. See [Customize the model](../guides/customize-the-model.md).
 
-```python
-from acorn import (
-    RecipeSpec,
-    SequenceRecipeSpec,
-    get_recipe,
-    get_sequence_recipe,
-    list_recipes,
-    register_recipe,
-    register_sequence_recipe,
-)
+```{eval-rst}
+.. autofunction:: acorn.list_recipes
+
+.. autofunction:: acorn.get_recipe
+
+.. autofunction:: acorn.get_sequence_recipe
+
+.. autofunction:: acorn.register_recipe
+
+.. autofunction:: acorn.register_sequence_recipe
+
+.. autoclass:: acorn.RecipeSpec
+
+.. autoclass:: acorn.SequenceRecipeSpec
 ```
-
-**`list_recipes(*, label_format=None)`** — Sorted names. Filter with
-`time_bin_aligned` or `sequence`.
-
-**`get_recipe(name)`** / **`get_sequence_recipe(name)`** — Look up one spec.
-Cross-family keys raise `KeyError` pointing at the other getter.
-
-**`register_recipe(spec)`** / **`register_sequence_recipe(spec)`** — Add a
-sibling bundle. Time-bin and sequence registries stay separate.
-
-**`RecipeSpec`** / **`SequenceRecipeSpec`** — The registered records.
-
-How-to: [Add a recipe](../guides/add-a-recipe.md).
-
-Next: [Evaluation](evaluation.md)

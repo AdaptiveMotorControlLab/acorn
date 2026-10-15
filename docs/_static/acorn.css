@@ -1,0 +1,1737 @@
+/* ACORN docs theme. The site is dark-only: there is no light palette and no
+ * theme switcher (see docs/_templates/layout.html for the lock).
+ *
+ * Palette: drawn from the acorn in the logo. A warm espresso page, deep cup
+ * brown and chestnut for fills and glows, toasted nut and caramel for links and
+ * active states, cream for text. Every token below is documented in one place
+ * (the :root block); nothing else in this file hard-codes a chrome colour.
+ *
+ * Pink (#FF55BB) is NOT a chrome colour. It means "ACORN" as data and is used
+ * only by the ACORN bars of the landing-page charts (--acorn-pink,
+ * --acorn-data-gradient), plus whatever the figures and acorn.viz tables draw.
+ *
+ * Fonts: Inter (text) and JetBrains Mono (code), loaded from Google Fonts in conf.py.
+ */
+
+/* ------------------------------------------------------------------ tokens */
+
+:root {
+  /* acorn hues */
+  --acorn-cup: #6b3d1f;            /* deep cup brown: glows, selection base, fills  */
+  --acorn-chestnut: #b0703c;       /* chestnut: accents on large shapes (4.8:1)     */
+  --acorn-toast: #c98d52;          /* toasted nut: borders on hover, bar rails (6.8:1) */
+  --acorn-caramel: #e3a867;        /* caramel: links, active states, kickers (9.3:1) */
+  --acorn-caramel-hi: #f3c88f;     /* light caramel: hover, focus ring (12.4:1)     */
+  --acorn-cream: #f3d9b6;          /* cream: text on dark brown, outline buttons    */
+  --acorn-gradient: linear-gradient(100deg, #c98d52 0%, #f3c88f 100%);
+  --acorn-text-gradient: linear-gradient(100deg, #f3d9b6 0%, #e3a867 100%);
+  --acorn-glow: rgba(201, 141, 82, 0.22);
+  --acorn-focus: #f3c88f;
+
+  /* surfaces: warm near-black (espresso) */
+  --acorn-bg: #110d0a;
+  --acorn-surface: #1a1410;
+  --acorn-tint: #150f0b;
+  --acorn-code-bg: #16110d;
+  --acorn-inline-bg: #271d15;
+  --acorn-border: #3a2d22;
+  --acorn-control-border: #85684c; /* borders of interactive controls (3.7:1)       */
+  --acorn-card-bg: var(--acorn-surface);
+  --acorn-card-border: var(--acorn-border);
+  --acorn-muted-bar: #cdbfae;
+  --acorn-muted-bar-text: #2a1d12;
+
+  /* text */
+  --acorn-text: #ece4da;           /* 15.4:1 on the page */
+  --acorn-heading: #fbf6ee;        /* 18.0:1 */
+  --acorn-muted: #b8a999;          /* 8.5:1 on the page, 8.0:1 on cards */
+
+  /* data only: "ACORN" in the landing-page bars. Never chrome. */
+  --acorn-pink: #ff55bb;
+  --acorn-pink-soft: #ff8fcb;
+  --acorn-data-gradient: linear-gradient(95deg, #ff55bb, #ff8fcb);
+
+  --pst-font-family-base: "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pst-font-family-heading: "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --pst-font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pst-font-size-base: 1rem;
+  --pst-font-size-h1: 2.4rem;
+  --pst-font-size-h2: 1.7rem;
+  --pst-font-size-h3: 1.3rem;
+  --pst-font-size-h4: 1.1rem;
+  --pst-icon-admonition-default: var(--pst-icon-circle-info);
+}
+
+/* The one palette. `html[data-theme]` matches the theme's own selectors (same
+ * specificity, loaded later), so these values win whatever the attribute says;
+ * `color-scheme: dark` keeps native widgets dark. pydata-sphinx-theme ships
+ * teal, purple and blue defaults for several tokens that are not obviously
+ * "primary" (link-higher-contrast, secondary-*, accent-bg, table borders,
+ * sphinx-design tab colours): they are all remapped here. */
+:root,
+html[data-theme] {
+  color-scheme: dark;
+  accent-color: var(--acorn-caramel);
+  caret-color: var(--acorn-caramel-hi);
+  scrollbar-color: #6b5340 var(--acorn-bg);
+
+  --pst-color-primary: var(--acorn-caramel);
+  --pst-color-primary-text: #22130a;
+  --pst-color-primary-highlight: var(--acorn-toast);
+  --pst-color-primary-highlight-text: #22130a;
+  --pst-color-primary-bg: #2a1d12;
+  --sd-color-primary-bg: #2a1d12;
+  --sd-color-primary-bg-text: var(--acorn-text);
+  --pst-color-secondary: #d4a373;
+  --pst-color-secondary-text: #22130a;
+  --pst-color-secondary-highlight: #e8bd8b;
+  --pst-color-secondary-highlight-text: #22130a;
+  --pst-color-secondary-bg: #33241a;
+  --sd-color-secondary-bg: #33241a;
+  --sd-color-secondary-bg-text: var(--acorn-text);
+  --pst-color-accent: var(--acorn-focus);
+  --pst-color-accent-bg: #33261a;
+  --pst-color-link: var(--acorn-caramel);
+  --pst-color-link-hover: var(--acorn-caramel-hi);
+  --pst-color-link-higher-contrast: #f0be84;
+  --pst-color-target: rgba(176, 112, 60, 0.3);
+  --pst-color-background: var(--acorn-bg);
+  --pst-color-on-background: var(--acorn-surface);
+  --pst-color-surface: var(--acorn-surface);
+  --pst-color-on-surface: var(--acorn-text);
+  --pst-color-text-base: var(--acorn-text);
+  --pst-color-text-muted: var(--acorn-muted);
+  --pst-color-heading: var(--acorn-heading);
+  --pst-color-border: var(--acorn-border);
+  --pst-color-border-muted: #2a2018;
+  --pst-color-shadow: rgba(0, 0, 0, 0.5);
+  --pst-color-inline-code: #efc08a;
+  --pst-color-blockquote-notch: #8a6a4d;
+  --pst-color-table: var(--acorn-text);
+  --pst-color-table-row-hover-bg: #21180f;
+  --pst-color-table-inner-border: #34281e;
+  --pst-color-table-heading-bg: var(--acorn-surface);
+  --pst-color-info: #79a3f2;
+  /* warning is gold, not orange, so it never reads as a brown chrome accent;
+     danger is a coral red rather than the theme's pink-salmon. */
+  --pst-color-warning: #f0b429;
+  --pst-color-warning-bg: #3f2e08;
+  --sd-color-warning-bg: #3f2e08;
+  --pst-color-danger: #f2836f;
+  --pst-color-danger-bg: #4a1a12;
+  --sd-color-danger-bg: #4a1a12;
+
+  --sd-color-tabs-overline: var(--acorn-border);
+  --sd-color-tabs-underline: var(--acorn-border);
+  --sd-color-tabs-underline-hover: var(--acorn-toast);
+  --sd-color-tabs-underline-active: var(--acorn-caramel);
+  --sd-color-tabs-label-active: var(--acorn-caramel);
+  --sd-color-tabs-label-hover: var(--acorn-caramel-hi);
+  --sd-color-tabs-label-inactive: var(--acorn-muted);
+
+  --mystnb-source-bg-color: var(--acorn-code-bg);
+  --mystnb-source-border-color: var(--acorn-border);
+  --mystnb-source-margin-color: var(--acorn-chestnut);
+  --mystnb-stdout-bg-color: #140f0b;
+  --mystnb-stdout-border-color: var(--acorn-border);
+  --mystnb-stderr-bg-color: #2a1612;
+  --mystnb-stderr-border-color: #5a2a20;
+  --mystnb-traceback-bg-color: #140f0b;
+  --mystnb-traceback-border-color: #5a2a20;
+  --mystnb-scrollbar-thumb-color: #6b5340;
+  --mystnb-scrollbar-thumb-hover-color: #85684c;
+}
+
+::selection {
+  background: rgba(214, 150, 82, 0.38);
+  color: #fff8ee;
+}
+
+/* Keyboard focus: one clearly visible light-caramel ring everywhere. The theme
+ * already draws a 3px ring in --pst-color-accent; this guarantees it on
+ * elements it forgets (cards, tabs, our own buttons) and on the caramel button
+ * itself, where the ring sits outside the fill. */
+:focus-visible {
+  outline: 3px solid var(--acorn-focus);
+  outline-offset: 2px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.bd-header {
+  backdrop-filter: saturate(160%) blur(12px);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  background-color: color-mix(in srgb, var(--pst-color-background) 84%, transparent) !important;
+  border-bottom: 1px solid var(--pst-color-border);
+  box-shadow: none;
+}
+
+/* The wordmark is a 264x72 asset (2x of 132x36): fixed height plus an explicit
+   aspect-ratio reserve the box before the image loads, so nothing shifts. */
+.bd-header .navbar-brand img {
+  height: 2.25rem;
+  width: auto;
+  aspect-ratio: 264 / 72;
+  max-width: none;
+}
+
+/* Narrow screens: pydata hides every child of the search button except an
+   <svg> (`> :not(svg) { display: none }`), but this build renders a Font
+   Awesome <i> glyph, so the mobile search button was an empty circle. */
+.navbar-persistent--mobile .search-button-field > i {
+  display: flex;
+}
+
+.bd-header .navbar-nav > li > a.nav-link {
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.35rem 0.65rem;
+}
+
+.bd-header .navbar-nav > li > a.nav-link:hover {
+  background: color-mix(in srgb, var(--acorn-caramel) 12%, transparent);
+  color: var(--acorn-caramel-hi);
+  text-decoration: none;
+}
+
+.bd-header .navbar-nav > li.current > a.nav-link,
+.bd-header .navbar-nav > li.active > a.nav-link {
+  color: var(--pst-color-primary);
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------------- sidebars */
+
+.bd-sidebar-primary {
+  border-right: 1px solid var(--pst-color-border);
+}
+
+.bd-sidebar-primary .nav-link,
+.bd-sidebar-primary a.reference {
+  border-radius: 8px;
+}
+
+.bd-sidebar-primary li.current > a.reference,
+.bd-sidebar-primary a.current {
+  color: var(--pst-color-primary);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--acorn-caramel);
+  background: color-mix(in srgb, var(--acorn-caramel) 9%, transparent);
+}
+
+/* Group captions in the section nav (the toctree `:caption:` of the demos):
+   small muted group labels, so the short entries beneath them read as lists. */
+.bd-sidebar-primary p.caption {
+  margin: 1.1rem 0 0.25rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pst-color-text-muted);
+}
+
+.bd-toc .nav-link.active {
+  color: var(--pst-color-primary);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ content */
+
+.bd-article h1,
+.bd-article h2,
+.bd-article h3,
+.bd-article h4 {
+  letter-spacing: -0.015em;
+  color: var(--pst-color-heading-color);
+}
+
+.bd-article h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin-bottom: 1.1rem;
+}
+
+.bd-article h2 {
+  font-weight: 700;
+  margin-top: 2.8rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--pst-color-border);
+}
+
+.bd-article h3 {
+  font-weight: 650;
+  margin-top: 2rem;
+}
+
+.bd-article p,
+.bd-article li {
+  line-height: 1.72;
+}
+
+.bd-article > section > h1 + p {
+  font-size: 1.1rem;
+  color: var(--pst-color-text-muted);
+}
+
+.bd-article a.reference.internal,
+.bd-article a.reference.external {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.bd-article a.headerlink {
+  color: var(--pst-color-text-muted);
+}
+
+.bd-article hr {
+  border-color: var(--pst-color-border);
+  opacity: 1;
+}
+
+/* inline code */
+.bd-article code.literal,
+.bd-article code.docutils.literal {
+  border: 1px solid var(--pst-color-border);
+  background: var(--acorn-inline-bg);
+  border-radius: 6px;
+  padding: 0.08em 0.38em;
+  font-size: 0.86em;
+}
+
+/* code blocks */
+.bd-article div[class*="highlight-"],
+.bd-article div.highlight {
+  border-radius: 12px;
+}
+
+.bd-article div[class*="highlight-"] {
+  border: 1px solid var(--pst-color-border);
+  background: var(--acorn-code-bg);
+  box-shadow: none;
+  margin: 1.1rem 0;
+}
+
+.bd-article div.highlight,
+.bd-article div.highlight pre {
+  background: transparent !important;
+}
+
+.bd-article div.highlight pre {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  padding: 1rem 1.2rem;
+  border: 0;
+  border-radius: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.bd-article button.copybtn {
+  border-radius: 8px;
+  opacity: 0.55;
+}
+
+.bd-article div:hover > button.copybtn,
+.bd-article button.copybtn:focus {
+  opacity: 1;
+}
+
+/* tables */
+.bd-article table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--pst-color-border);
+  border-radius: 12px;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+}
+
+.bd-article table thead th {
+  background: var(--pst-color-surface);
+  font-weight: 650;
+  text-align: left;
+  border-bottom: 1px solid var(--pst-color-border);
+  white-space: nowrap;
+}
+
+.bd-article table th,
+.bd-article table td {
+  padding: 0.62rem 0.95rem;
+  border: 0;
+  vertical-align: top;
+}
+
+.bd-article table tbody tr + tr td {
+  border-top: 1px solid var(--pst-color-border);
+}
+
+.bd-article table tbody tr:hover td {
+  background: var(--pst-color-table-row-hover-bg);
+}
+
+/* admonitions */
+.bd-article .admonition,
+.bd-article div.admonition,
+.bd-article details.admonition {
+  border: 1px solid var(--pst-color-border);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: var(--pst-color-surface);
+  box-shadow: none;
+  padding-bottom: 0.6rem;
+  overflow: hidden;
+}
+
+.bd-article .admonition > .admonition-title,
+.bd-article details.admonition > summary {
+  font-weight: 650;
+  background: transparent;
+  letter-spacing: -0.005em;
+}
+
+.bd-article .admonition.tip,
+.bd-article .admonition.important,
+.bd-article .admonition.hint {
+  border-left-color: var(--acorn-caramel);
+}
+
+.bd-article .admonition.tip > .admonition-title::before,
+.bd-article .admonition.important > .admonition-title::before,
+.bd-article .admonition.hint > .admonition-title::before {
+  color: var(--acorn-caramel);
+}
+
+.bd-article .admonition.tip > .admonition-title,
+.bd-article .admonition.important > .admonition-title,
+.bd-article .admonition.hint > .admonition-title {
+  background: color-mix(in srgb, var(--acorn-caramel) 11%, transparent);
+}
+
+/* figures */
+.bd-article figure {
+  margin: 1.6rem 0;
+}
+
+.bd-article figure figcaption,
+.bd-article figure .caption {
+  font-size: 0.9rem;
+  color: var(--pst-color-text-muted);
+  line-height: 1.6;
+}
+
+/* Figure cards. Paper figures and notebook plots are saved with white faces (so
+ * they also work on Colab and GitHub). On the dark page they sit on a rounded
+ * white card with padding and a soft border, so they read as deliberate panels
+ * instead of holes. The `:root[data-theme]` prefix outranks the theme's own
+ * white-background image rules. The landing-page figure has its own frame. */
+:root[data-theme] .bd-article figure:not(.al-figure) img,
+:root[data-theme] .bd-article .figure img,
+:root[data-theme] .bd-article div.cell_output img,
+:root[data-theme] .bd-article .acorn-nb-hero img,
+:root[data-theme] .bd-article p > img:only-child {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e8dccb;
+  border-radius: 14px;
+  box-shadow: 0 14px 32px -22px var(--acorn-glow), 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 720px) {
+  :root[data-theme] .bd-article figure:not(.al-figure) img,
+  :root[data-theme] .bd-article .figure img,
+  :root[data-theme] .bd-article div.cell_output img,
+  :root[data-theme] .bd-article .acorn-nb-hero img,
+  :root[data-theme] .bd-article p > img:only-child {
+    padding: 0.4rem;
+    border-radius: 10px;
+  }
+}
+
+/* Short animations (see acorn-video.js). The width and height attributes in the
+ * markup reserve the box (no layout shift); the clips have a pure black
+ * background, so the frame is black with a subtle border like the figure cards. */
+.acorn-video {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  background: #000000;
+  border: 1px solid var(--acorn-card-border);
+  border-radius: 14px;
+  box-shadow: 0 14px 32px -22px var(--acorn-glow), 0 1px 3px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.acorn-video[controls] {
+  cursor: auto;
+}
+
+.acorn-video:focus-visible {
+  outline: 3px solid var(--acorn-focus);
+  outline-offset: 3px;
+}
+
+.acorn-video-figure {
+  margin: 1.6rem 0;
+}
+
+.acorn-video-figure .acorn-video {
+  margin: 0 0 0.7rem;
+}
+
+.acorn-video-open {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .acorn-video {
+    border-radius: 10px;
+  }
+}
+
+/* blockquote, deflist */
+.bd-article blockquote {
+  border-left: 3px solid var(--acorn-chestnut);
+  background: transparent;
+  color: var(--pst-color-text-muted);
+}
+
+.bd-article dl.simple > dt,
+.bd-article dl.glossary > dt {
+  font-weight: 650;
+}
+
+/* prev / next */
+.prev-next-footer .prev-next-area a {
+  border: 1px solid var(--pst-color-border);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.prev-next-footer .prev-next-area a:hover {
+  border-color: var(--acorn-toast);
+  text-decoration: none;
+}
+
+/* ------------------------------------------------------------ sphinx-design */
+
+.sd-card {
+  border: 1px solid var(--acorn-card-border);
+  border-radius: 14px;
+  background: var(--acorn-card-bg);
+  box-shadow: 0 1px 2px var(--pst-color-shadow);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  overflow: hidden;
+}
+
+.sd-card.sd-card-hover:hover,
+.sd-card:has(a.sd-stretched-link):hover {
+  transform: translateY(-3px);
+  border-color: var(--acorn-toast) !important;
+  box-shadow: 0 14px 30px -14px var(--acorn-glow);
+}
+
+.sd-card .sd-card-title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--pst-color-heading-color);
+}
+
+.sd-card .sd-card-body {
+  padding: 1.15rem 1.25rem;
+}
+
+.sd-card .sd-card-text {
+  color: var(--pst-color-text-base);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.sd-card .sd-card-footer {
+  background: transparent;
+  border-top: 1px solid var(--acorn-card-border);
+  color: var(--pst-color-text-muted);
+  font-size: 0.82rem;
+  padding: 0.7rem 1.25rem;
+}
+
+.sd-card .sd-card-footer a {
+  position: relative;
+  z-index: 2;
+}
+
+.acorn-demo-card .sd-card-img-top {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  width: 100%;
+  height: auto;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  background: var(--acorn-bg) !important;
+}
+
+.sd-badge {
+  font-weight: 600;
+}
+
+.sd-tab-set > label.sd-tab-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.sd-tab-set > input:checked + label.sd-tab-label {
+  color: var(--pst-color-primary);
+  border-bottom-color: var(--acorn-caramel);
+}
+
+/* ------------------------------------------------------------------- footer */
+
+.acorn-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--pst-color-text-muted);
+  font-size: 0.88rem;
+}
+
+.acorn-footer p {
+  margin: 0;
+}
+
+.acorn-footer__links a {
+  margin-right: 1.1rem;
+  color: var(--pst-color-text-muted);
+}
+
+.acorn-footer__links a:hover {
+  color: var(--pst-color-primary);
+}
+
+.bd-footer {
+  border-top: 1px solid var(--pst-color-border);
+}
+
+/* ------------------------------------------------------------ small screens */
+
+.bd-main,
+.bd-content {
+  min-width: 0;
+}
+
+.bd-article-container {
+  overflow-wrap: anywhere;
+}
+
+.bd-article img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --pst-font-size-h1: 1.9rem;
+    --pst-font-size-h2: 1.45rem;
+    --pst-font-size-h3: 1.2rem;
+  }
+  .bd-article table {
+    font-size: 0.86rem;
+  }
+}
+
+/* =============================================================== LANDING === */
+
+.bd-article-container:has(.acorn-landing) {
+  max-width: none;
+  padding: 0;
+}
+
+.bd-article:has(.acorn-landing) {
+  padding: 0;
+}
+
+.bd-main:has(.acorn-landing) {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: none;
+}
+
+.bd-main:has(.acorn-landing) .bd-content,
+.bd-main:has(.acorn-landing) .bd-article-container {
+  width: 100%;
+  max-width: none;
+}
+
+/* the page title is replaced by the wordmark; keep it for screen readers */
+.bd-article:has(.acorn-landing) > section > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bd-article:has(.acorn-landing) .bd-header-article,
+.bd-article:has(.acorn-landing) .prev-next-footer,
+.bd-sidebar-primary:not(:has(*)),
+.bd-sidebar-secondary:not(:has(*)) {
+  display: none !important;
+}
+
+.bd-container:has(.acorn-landing) .bd-sidebar-primary,
+.bd-container:has(.acorn-landing) .bd-sidebar-secondary {
+  display: none !important;
+}
+
+.bd-container:has(.acorn-landing) .bd-container__inner,
+.bd-container:has(.acorn-landing) .bd-page-width {
+  max-width: none;
+  padding: 0;
+}
+
+.bd-main:has(.acorn-landing),
+.bd-main:has(.acorn-landing) .bd-content,
+.bd-main:has(.acorn-landing) .bd-article-container,
+.bd-main:has(.acorn-landing) .bd-article {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.acorn-landing {
+  --al-ink: var(--pst-color-text-base);
+  --al-muted: var(--pst-color-text-muted);
+  width: 100%;
+  color: var(--al-ink);
+}
+
+.acorn-landing * {
+  box-sizing: border-box;
+}
+
+.acorn-landing a {
+  text-decoration: none;
+}
+
+.acorn-landing .al-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  width: 100%;
+}
+
+/* hero */
+.acorn-landing .al-hero {
+  position: relative;
+  overflow: hidden;
+  color: #f8efe4;
+  background:
+    radial-gradient(ellipse 60% 70% at 75% -10%, rgba(201, 141, 82, 0.30), transparent 62%),
+    radial-gradient(ellipse 50% 60% at 8% 110%, rgba(107, 61, 31, 0.40), transparent 60%),
+    linear-gradient(165deg, #20150c 0%, #130e0a 55%, #0b0806 100%);
+  padding: 4.5rem 0 4rem;
+  text-align: center;
+}
+
+.acorn-landing .al-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 78% 18%, transparent 0 120px, rgba(243, 200, 143, 0.15) 121px 122px, transparent 123px),
+    radial-gradient(circle at 78% 18%, transparent 0 210px, rgba(243, 200, 143, 0.10) 211px 212px, transparent 213px),
+    radial-gradient(circle at 78% 18%, transparent 0 300px, rgba(243, 200, 143, 0.065) 301px 302px, transparent 303px),
+    radial-gradient(circle at 78% 18%, transparent 0 390px, rgba(243, 200, 143, 0.045) 391px 392px, transparent 393px);
+  pointer-events: none;
+}
+
+.acorn-landing .al-hero__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.acorn-landing .al-hero__wordmark {
+  display: block;
+  width: min(480px, 84vw);
+  margin: 0.2rem 0 1.1rem;
+}
+
+.acorn-landing .al-hero__wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 480 / 131;
+}
+
+.acorn-landing .al-tagline {
+  font-size: clamp(1.2rem, 2.6vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 820px;
+  margin: 0 0 1rem;
+  color: #fffaf2;
+  line-height: 1.3;
+}
+
+.acorn-landing .al-lede {
+  max-width: 740px;
+  margin: 0 0 2rem;
+  font-size: 1.1rem;
+  line-height: 1.65;
+  color: #e0d3c3;
+}
+
+.acorn-landing .al-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-bottom: 1.8rem;
+}
+
+.acorn-landing .al-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.45rem;
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  border: 1.5px solid transparent;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.acorn-landing .al-btn--primary {
+  background: linear-gradient(100deg, #d99a55, #f3c88f);
+  color: #2a1608;
+  box-shadow: 0 10px 28px -10px rgba(217, 154, 85, 0.75);
+}
+
+.acorn-landing .al-btn--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -10px rgba(243, 200, 143, 0.7);
+  color: #2a1608;
+}
+
+.acorn-landing .al-btn--outline {
+  border-color: #d9a066;
+  color: var(--acorn-cream);
+}
+
+.acorn-landing .al-btn--outline:hover {
+  background: rgba(227, 168, 103, 0.14);
+  color: #fffaf2;
+  transform: translateY(-2px);
+}
+
+.acorn-landing .al-btn--ghost {
+  background: rgba(255, 244, 230, 0.08);
+  color: #fffaf2;
+}
+
+.acorn-landing .al-btn--ghost:hover {
+  background: rgba(255, 244, 230, 0.16);
+  color: #fffaf2;
+  transform: translateY(-2px);
+}
+
+.acorn-landing .al-btn--muted {
+  border: 1.5px dashed rgba(255, 238, 215, 0.30);
+  color: #cdbfae;
+  cursor: default;
+}
+
+.acorn-landing .al-authors {
+  max-width: 760px;
+  margin: 0;
+  font-size: 0.92rem;
+  color: #c3b5a4;
+  line-height: 1.6;
+}
+
+/* sections */
+.acorn-landing .al-section {
+  padding: 4.2rem 0;
+  background: var(--pst-color-background);
+}
+
+.acorn-landing .al-section--tint {
+  background: var(--acorn-tint);
+  border-top: 1px solid var(--pst-color-border);
+  border-bottom: 1px solid var(--pst-color-border);
+}
+
+.acorn-landing .al-section--tint:has(+ .al-band) {
+  border-bottom: 0;
+}
+
+.acorn-landing .al-section:has(+ .al-band) {
+  padding-bottom: 1.4rem;
+}
+
+/* Full-width background behind a block that is not a raw-html section (the code
+ * tabs, the citation). A tinted band closes with the same rule a tinted section has. */
+.acorn-landing .al-band {
+  background: var(--pst-color-background);
+}
+
+.acorn-landing .al-band-tint {
+  background: var(--acorn-tint);
+  border-bottom: 1px solid var(--pst-color-border);
+}
+
+.acorn-landing .al-h2 {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-align: center;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  border: 0;
+  color: var(--pst-color-heading-color);
+}
+
+.acorn-landing .al-h2::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  border-radius: 4px;
+  margin: 0.8rem auto 0;
+  background: var(--acorn-gradient);
+}
+
+.acorn-landing .al-sub {
+  text-align: center;
+  max-width: 720px;
+  margin: 0.4rem auto 2.2rem;
+  color: var(--al-muted);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.acorn-landing .al-sub a,
+.acorn-landing .al-more a,
+.acorn-landing figcaption a {
+  color: var(--pst-color-link);
+  font-weight: 600;
+}
+
+.acorn-landing .al-sub a:hover,
+.acorn-landing .al-more a:hover,
+.acorn-landing figcaption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.acorn-landing .al-sub code {
+  font-size: 0.85em;
+  word-break: break-word;
+}
+
+.acorn-landing .al-more {
+  text-align: center;
+  margin: 2rem 0 0;
+  font-size: 1rem;
+}
+
+/* generic card */
+.acorn-landing .al-card {
+  background: var(--acorn-card-bg);
+  border: 1px solid var(--acorn-card-border);
+  border-radius: 18px;
+  padding: 1.6rem;
+  box-shadow: 0 1px 2px var(--pst-color-shadow), 0 18px 36px -26px var(--acorn-glow);
+}
+
+.acorn-landing .al-card h3 {
+  margin: 0 0 0.55rem;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--pst-color-heading-color);
+}
+
+.acorn-landing .al-card p {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--al-ink);
+  font-size: 0.97rem;
+}
+
+/* figure */
+.acorn-landing .al-figure {
+  margin: 1.5rem 0 0;
+}
+
+.acorn-landing .al-figure__frame {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: clamp(0.7rem, 2vw, 1.5rem);
+  border: 1px solid var(--acorn-card-border);
+  box-shadow: 0 30px 60px -36px var(--acorn-glow), 0 2px 6px var(--pst-color-shadow);
+}
+
+.acorn-landing .al-figure__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 10px;
+}
+
+.acorn-landing .al-figure + .al-figure {
+  margin-top: 2.6rem;
+}
+
+.acorn-landing .al-figure .acorn-video {
+  border-radius: clamp(10px, 2vw, 22px);
+  box-shadow: 0 30px 60px -36px var(--acorn-glow), 0 2px 6px var(--pst-color-shadow);
+}
+
+.acorn-landing .al-figure figcaption .acorn-video-open a {
+  font-weight: 500;
+}
+
+.acorn-landing .al-figure figcaption {
+  text-align: center;
+  max-width: 760px;
+  margin: 1rem auto 0;
+  color: var(--al-muted);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+/* steps */
+.acorn-landing .al-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+  margin-top: 2rem;
+}
+
+.acorn-landing .al-step {
+  position: relative;
+  padding-top: 2.6rem;
+}
+
+.acorn-landing .al-step__n {
+  position: absolute;
+  top: -1.1rem;
+  left: 1.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: var(--acorn-gradient);
+  color: #2a1608;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -8px rgba(217, 154, 85, 0.7);
+}
+
+/* stats */
+.acorn-landing .al-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem;
+}
+
+.acorn-landing .al-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.acorn-landing .al-stat__kicker {
+  font-size: 0.78rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--pst-color-primary) !important;
+}
+
+.acorn-landing .al-stat__big {
+  font-size: clamp(2.2rem, 5vw, 3rem) !important;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1 !important;
+  background: var(--acorn-text-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+.acorn-landing .al-stat__big span {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  -webkit-text-fill-color: var(--al-muted);
+  color: var(--al-muted);
+  margin-left: 0.2rem;
+}
+
+.acorn-landing .al-stat__note {
+  margin-top: auto !important;
+  padding-top: 0.6rem;
+  font-size: 0.88rem !important;
+  color: var(--al-muted) !important;
+  line-height: 1.55 !important;
+}
+
+.acorn-landing .al-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0.5rem 0 0.2rem;
+}
+
+.acorn-landing .al-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  width: var(--w, 100%);
+  min-width: 9.5rem;
+  max-width: 100%;
+  height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  background: var(--acorn-muted-bar);
+  color: var(--acorn-muted-bar-text);
+  font-size: 0.82rem;
+  font-style: normal;
+}
+
+.acorn-landing .al-bar b {
+  font-weight: 650;
+}
+
+.acorn-landing .al-bar i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.acorn-landing .al-bar--acorn {
+  /* The one place pink survives: ACORN as data. */
+  background: var(--acorn-data-gradient);
+  color: #230615;
+}
+
+.acorn-landing .al-bar--corp {
+  background: #ffbc6b;
+  color: #3a2410;
+}
+
+.acorn-landing .al-bar--cyclegan {
+  background: #b67f48;
+  color: #26140a;
+}
+
+/* "Zero-shot" card: instead of a bare number, a small diagram of the idea.
+ * Earlier days train the model (filled tiles); the encoder and decoder are then
+ * frozen (lock + arrow); new days (dashed tiles) are decoded with no update.
+ * Pure CSS plus one inline SVG lock; it scales with the card and never wraps
+ * below 300 px. */
+.acorn-landing .al-stat--zero {
+  background:
+    radial-gradient(ellipse 80% 90% at 85% 0%, rgba(201, 141, 82, 0.16), transparent 65%),
+    var(--acorn-card-bg);
+}
+
+.acorn-landing .al-stat__big--word {
+  font-size: clamp(2rem, 4.4vw, 2.7rem) !important;
+  letter-spacing: -0.025em;
+}
+
+.acorn-landing .al-zs {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.8rem 0 0.4rem;
+}
+
+.acorn-landing .al-zs__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+
+.acorn-landing .al-zs__label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--al-muted);
+  white-space: nowrap;
+}
+
+.acorn-landing .al-zs__days {
+  display: flex;
+  gap: 5px;
+}
+
+.acorn-landing .al-zs__days i {
+  display: block;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.acorn-landing .al-zs__days--train i {
+  background: linear-gradient(135deg, var(--acorn-chestnut), var(--acorn-caramel));
+}
+
+.acorn-landing .al-zs__days--new i {
+  border: 1.5px dashed var(--acorn-caramel);
+  background: color-mix(in srgb, var(--acorn-caramel) 12%, transparent);
+}
+
+.acorn-landing .al-zs__mid {
+  flex: 1 1 3rem;
+  min-width: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--acorn-caramel);
+}
+
+.acorn-landing .al-zs__lock {
+  width: 1.6rem;
+  height: 1.6rem;
+  display: block;
+}
+
+.acorn-landing .al-zs__arrow {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+
+.acorn-landing .al-zs__arrow::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: -4px;
+  border-left: 7px solid currentColor;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.acorn-landing .al-zs__mid small {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--al-muted);
+}
+
+/* datasets */
+.acorn-landing .al-datasets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+}
+
+.acorn-landing .al-ds p + p {
+  margin-top: 0.3rem;
+}
+
+.acorn-landing .al-ds p:not(.al-chips) {
+  color: var(--al-muted);
+  font-size: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.acorn-landing .al-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.35rem !important;
+}
+
+.acorn-landing .al-chips span {
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--acorn-card-border);
+  background: color-mix(in srgb, var(--acorn-caramel) 10%, var(--acorn-card-bg));
+  font-weight: 650;
+  font-size: 0.88rem;
+  color: var(--pst-color-heading-color);
+}
+
+/* code tabs */
+.acorn-landing .al-code {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4.2rem;
+}
+
+.acorn-landing .al-code .sd-tab-set {
+  margin: 0;
+}
+
+.acorn-landing .al-code div[class*="highlight-"] {
+  margin: 0;
+}
+
+.acorn-landing .al-cite-code {
+  padding-bottom: 3.5rem;
+}
+
+/* gallery */
+.acorn-landing .al-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.acorn-landing .al-demo {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  color: var(--al-ink);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.acorn-landing .al-demo:hover {
+  transform: translateY(-4px);
+  border-color: var(--acorn-toast);
+  box-shadow: 0 18px 36px -18px var(--acorn-glow);
+}
+
+.acorn-landing .al-demo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--acorn-bg);
+}
+
+.acorn-landing .al-demo__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.95rem 1.05rem 1.1rem;
+}
+
+.acorn-landing .al-demo__body b {
+  font-weight: 650;
+  line-height: 1.3;
+  font-size: 0.97rem;
+  color: var(--pst-color-heading-color);
+}
+
+.acorn-landing .al-demo__body i {
+  font-style: normal;
+  font-size: 0.82rem;
+  color: var(--al-muted);
+}
+
+/* footer band */
+.acorn-landing .al-footer {
+  background: #0d0907;
+  color: #cdbfae;
+  padding: 2rem 0;
+}
+
+.acorn-landing .al-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acorn-landing .al-footer__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.acorn-landing .al-footer__brand b {
+  color: var(--acorn-caramel);
+  letter-spacing: 0.06em;
+}
+
+.acorn-landing .al-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+}
+
+.acorn-landing .al-footer__links a {
+  color: #eadfd0;
+  font-weight: 500;
+  font-size: 0.93rem;
+}
+
+.acorn-landing .al-footer__links a:hover {
+  color: var(--acorn-caramel-hi);
+}
+
+@media (max-width: 1000px) {
+  .acorn-landing .al-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .acorn-landing .al-steps,
+  .acorn-landing .al-datasets,
+  .acorn-landing .al-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acorn-landing .al-steps {
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .acorn-landing .al-zs__days i {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .acorn-landing .al-zs__days {
+    gap: 4px;
+  }
+  .acorn-landing .al-zs {
+    gap: 0.5rem;
+  }
+  .acorn-landing .al-hero {
+    padding: 3rem 0 2.8rem;
+  }
+  .acorn-landing .al-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acorn-landing .al-section {
+    padding: 3rem 0;
+  }
+  .acorn-landing .al-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .acorn-landing .al-wrap,
+  .acorn-landing .al-code {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .acorn-landing .al-bar {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .acorn-landing *,
+  .sd-card {
+    transition: none !important;
+  }
+}
+
+/* ---------------------------------------------------------- scroll reveal */
+
+/* Landing-page sections fade and rise into view (acorn-reveal.js). Nothing is
+ * hidden unless the script has put `acorn-reveal` on <html> (an inline snippet
+ * in <head>, so there is no flash), which it only does with JavaScript on, an
+ * IntersectionObserver, and no `prefers-reduced-motion`. Only opacity and the
+ * individual `translate`/`scale` properties move, so nothing reflows and card
+ * hovers (which use `transform`) are unaffected. The script removes the classes
+ * once an element has settled, so the cards get their own transitions back. */
+:root {
+  --al-reveal-dur: 640ms;
+  --al-reveal-dist: 22px;
+  --al-reveal-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+html.acorn-reveal .acorn-landing .al-reveal {
+  transition:
+    opacity var(--al-reveal-dur) var(--al-reveal-ease),
+    translate var(--al-reveal-dur) var(--al-reveal-ease),
+    scale var(--al-reveal-dur) var(--al-reveal-ease);
+}
+
+html.acorn-reveal .acorn-landing .al-reveal:not(.is-in) {
+  opacity: 0;
+  translate: 0 var(--al-reveal-dist);
+}
+
+html.acorn-reveal .acorn-landing .al-reveal.is-in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* hero: a slower, shorter rise; the wordmark also settles from 96.5% */
+html.acorn-reveal .acorn-landing .al-hero .al-reveal {
+  --al-reveal-dur: 820ms;
+  --al-reveal-dist: 14px;
+}
+
+html.acorn-reveal .acorn-landing .al-hero__wordmark.al-reveal:not(.is-in) {
+  scale: 0.965;
+}
+
+html.acorn-reveal .acorn-landing .al-hero__wordmark.al-reveal.is-in {
+  scale: 1;
+}
+
+html.acorn-reveal .acorn-landing .al-hero::before {
+  animation: al-fade-in 1.4s ease-out both;
+}
+
+/* section titles: the little bar under them draws out from the centre */
+html.acorn-reveal .acorn-landing .al-h2.al-reveal::after {
+  transform: scaleX(0.2);
+  transition: transform 700ms var(--al-reveal-ease) 200ms;
+}
+
+html.acorn-reveal .acorn-landing .al-h2.al-reveal.is-in::after {
+  transform: scaleX(1);
+}
+
+@keyframes al-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  html.acorn-reveal .acorn-landing .al-reveal,
+  html.acorn-reveal .acorn-landing .al-reveal:not(.is-in),
+  html.acorn-reveal .acorn-landing .al-hero__wordmark.al-reveal:not(.is-in) {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    transition: none !important;
+  }
+  html.acorn-reveal .acorn-landing .al-h2.al-reveal::after {
+    transform: none !important;
+    transition: none !important;
+  }
+  html.acorn-reveal .acorn-landing .al-hero::before {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- code colours */
+
+/* The Pygments "github-dark" style ships salmon, purple and blue tokens. These
+ * remap its classes to the acorn palette (every pair is at least 6.7:1 on the
+ * code background). Selector weight matches the theme's own pygments rules;
+ * this file loads later, so it wins. Strings are a muted oak-leaf green so
+ * they stay distinguishable from keywords in a warm-only palette. */
+html[data-theme] .highlight,
+html[data-theme] .highlight .g,
+html[data-theme] .highlight .n,
+html[data-theme] .highlight .na,
+html[data-theme] .highlight .nb,
+html[data-theme] .highlight .nx,
+html[data-theme] .highlight .p,
+html[data-theme] .highlight .pm,
+html[data-theme] .highlight .x,
+html[data-theme] .highlight .bp {
+  color: var(--acorn-text);
+}
+
+html[data-theme] .highlight .c,
+html[data-theme] .highlight .ch,
+html[data-theme] .highlight .cm,
+html[data-theme] .highlight .cp,
+html[data-theme] .highlight .cpf,
+html[data-theme] .highlight .c1,
+html[data-theme] .highlight .cs,
+html[data-theme] .highlight .go,
+html[data-theme] .highlight .gp {
+  color: #a89887;
+}
+
+html[data-theme] .highlight .k,
+html[data-theme] .highlight .kd,
+html[data-theme] .highlight .kn,
+html[data-theme] .highlight .kr,
+html[data-theme] .highlight .kt,
+html[data-theme] .highlight .nn,
+html[data-theme] .highlight .o,
+html[data-theme] .highlight .ow,
+html[data-theme] .highlight .nd,
+html[data-theme] .highlight .gt {
+  color: #e8a35c;
+}
+
+html[data-theme] .highlight .kc,
+html[data-theme] .highlight .kp,
+html[data-theme] .highlight .no,
+html[data-theme] .highlight .nl,
+html[data-theme] .highlight .nv,
+html[data-theme] .highlight .py,
+html[data-theme] .highlight .vc,
+html[data-theme] .highlight .vg,
+html[data-theme] .highlight .vi,
+html[data-theme] .highlight .vm,
+html[data-theme] .highlight .l,
+html[data-theme] .highlight .ld,
+html[data-theme] .highlight .m,
+html[data-theme] .highlight .mb,
+html[data-theme] .highlight .mf,
+html[data-theme] .highlight .mh,
+html[data-theme] .highlight .mi,
+html[data-theme] .highlight .mo,
+html[data-theme] .highlight .il {
+  color: #f5d28a;
+}
+
+html[data-theme] .highlight .s,
+html[data-theme] .highlight .s1,
+html[data-theme] .highlight .s2,
+html[data-theme] .highlight .sa,
+html[data-theme] .highlight .sb,
+html[data-theme] .highlight .sc,
+html[data-theme] .highlight .dl,
+html[data-theme] .highlight .sd,
+html[data-theme] .highlight .se,
+html[data-theme] .highlight .sh,
+html[data-theme] .highlight .si,
+html[data-theme] .highlight .sx,
+html[data-theme] .highlight .sr,
+html[data-theme] .highlight .ss,
+html[data-theme] .highlight .nt {
+  color: #b7cf98;
+}
+
+html[data-theme] .highlight .nf,
+html[data-theme] .highlight .fm {
+  color: #f3d6a4;
+}
+
+html[data-theme] .highlight .nc,
+html[data-theme] .highlight .ne,
+html[data-theme] .highlight .ni {
+  color: #f2b877;
+}
+
+html[data-theme] .highlight .gh,
+html[data-theme] .highlight .gu {
+  color: var(--acorn-caramel-hi);
+}
+
+html[data-theme] .highlight .err,
+html[data-theme] .highlight .gr {
+  color: #f2836f;
+}
+
+/* ANSI magenta in notebook output text */
+div.highlight .-Color[class*="-Magenta"] {
+  color: #d9a27c;
+}
+
+div.highlight .-Color[class*="-BGMagenta"] {
+  background-color: #8b5a3c;
+}
+
+/* --------------------------------------------------------- interactive bits */
+
+/* Borders of controls (search field, copy buttons) are held to 3:1 against the
+ * page so they read as controls; decorative card borders stay quiet. */
+.bd-header .search-button-field,
+.bd-search .form-control {
+  border-color: var(--acorn-control-border);
+}
+
+.bd-header .search-button-field:hover {
+  border-color: var(--acorn-caramel);
+  color: var(--acorn-caramel-hi);
+}
+
+.bd-article button.copybtn {
+  border: 1px solid transparent;
+}
+
+.bd-article div:hover > button.copybtn,
+.bd-article button.copybtn:focus-visible {
+  border-color: var(--acorn-control-border);
+}
+
+/* ------------------------------------------------------------------ extras */
+
+body:has(.acorn-landing) .bd-footer,
+body:has(.acorn-landing) .prev-next-footer {
+  display: none;
+}
+
+.sd-tab-set > .sd-tab-content {
+  border: 1px solid var(--pst-color-border);
+  border-radius: 0 12px 12px 12px;
+  padding: 0.9rem;
+}
+
+.sd-tab-set > .sd-tab-content div[class*="highlight-"] {
+  border: 0;
+  margin: 0;
+}
+
+.sd-tab-set > .sd-tab-content {
+  border: 1px solid var(--pst-color-border) !important;
+}
+
+.acorn-landing .al-hero__wordmark img,
+.acorn-landing .al-footer img,
+.acorn-landing .al-demo img {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+.acorn-landing .al-figure__frame img {
+  background: #ffffff !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+}
+
+/* The theme dims images in dark mode; our white figure frames should stay white. */
+.bd-content img,
+.acorn-landing img {
+  filter: none !important;
+}

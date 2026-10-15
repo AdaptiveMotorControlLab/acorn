@@ -1,3 +1,5 @@
+/* Rendered demo notebooks (dark-only site). The white figure cards around
+ * notebook output images live in acorn.css. */
 div.cell {
   margin: 1.25rem 0;
 }
@@ -5,8 +7,10 @@ div.cell_input,
 div.cell_output {
   overflow-x: auto;
 }
-div.cell_input {
-  border-left: 4px solid var(--pst-color-primary, #0a7d54);
+/* The theme's own rule (`div.cell > div.cell_input`) paints this margin green;
+ * match its weight and use the chestnut of the palette. */
+div.cell > div.cell_input {
+  border-left: 4px solid var(--acorn-chestnut);
 }
 .acorn-nb-hero img,
 p.acorn-nb-hero img {
@@ -20,30 +24,35 @@ div.output.stderr {
 .acorn-colab {
   margin: 0 0 1rem;
 }
-
-html[data-theme="dark"] .bd-article,
-html[data-theme="dark"] .bd-content,
-html[data-theme="dark"] .bd-article-container,
-html[data-theme="dark"] .bd-main,
-html[data-theme="dark"] div.cell,
-html[data-theme="dark"] div.cell_input,
-html[data-theme="dark"] div.cell_output,
-html[data-theme="dark"] div.output,
-html[data-theme="dark"] .nboutput,
-html[data-theme="dark"] figure.align-default,
-html[data-theme="dark"] .output_area {
+/* Seat the Colab badge on a small white pill so it reads on the dark page. */
+.acorn-colab img {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #ffffff;
+  border-radius: 8px;
+}
+.bd-article,
+.bd-content,
+.bd-article-container,
+.bd-main,
+div.cell,
+div.cell_input,
+div.cell_output,
+div.output,
+.nboutput,
+.output_area {
   background: transparent !important;
   background-color: transparent !important;
 }
 
-html[data-theme="dark"] .bd-content img:not(.only-dark, .dark-light),
-html[data-theme="dark"] .bd-content img.dark-light,
-html[data-theme="dark"] .bd-content div.cell_output img,
-html[data-theme="dark"] .bd-content div.cell_output .text_html:not(:has(table.dataframe)),
-html[data-theme="dark"] .bd-content div.cell_output .widget-subarea,
-html[data-theme="dark"] .bd-content .nboutput .output_area .widget-subarea,
-html[data-theme="dark"] .bd-content .nboutput .output_area.rendered_html:not(:has(table.dataframe)),
-html[data-theme="dark"] .bd-article img {
-  background-color: var(--pst-color-on-background);
-  border-radius: 8px;
+/* HTML outputs (acorn.viz decoded-sentence tables, pandas frames). In dark mode
+ * pydata-sphinx-theme paints non-DataFrame `.text_html` outputs as a light card
+ * with near-black text (`color: on-background`). The card is removed above, but
+ * the dark text stayed, and acorn.viz tables inherit their text colour: black on
+ * the dark page. Give those outputs the page text colour and no card padding. The
+ * `:root[data-theme]` prefix outranks the theme rule. */
+:root[data-theme] .bd-content div.cell_output div.output.text_html {
+  color: var(--pst-color-text-base);
+  padding: 0;
+  border-radius: 0;
 }

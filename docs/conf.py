@@ -1,32 +1,45 @@
-"""Sphinx config for optional local HTML (``uv pip install -e ".[docs]"``)."""
+"""Sphinx config for the ACORN documentation.
+
+Build locally::
+
+    uv pip install -e ".[docs]"
+    python -m sphinx -W -b html docs docs/_build/html
+"""
 
 from __future__ import annotations
 
 import json
 import os
 import re
-import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from docutils import nodes
 from pydantic import BaseModel
 
-_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_ROOT))
+_DOCS = Path(__file__).resolve().parent
+_ROOT = _DOCS.parent
 
-project = "Acorn"
-copyright = "2026, acorn contributors"
-author = "acorn contributors"
+# -- Project ---------------------------------------------------------------
+
+project = "ACORN"
+author = "ACORN contributors"
+copyright = "2026, ACORN contributors"
 release = "0.1.0"
 version = "0.1.0"
 
+_GITHUB = "https://github.com/AdaptiveMotorControlLab/acorn"
+
+# -- Extensions ------------------------------------------------------------
+
 extensions = [
     "myst_nb",
-    "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",
-    "sphinx.ext.viewcode",
+    "sphinx_design",
     "sphinx_copybutton",
     "sphinxcontrib.mermaid",
+    "sphinxext.opengraph",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
+    "sphinx.ext.intersphinx",
 ]
 
 root_doc = "index"
@@ -37,20 +50,30 @@ exclude_patterns = [
     "Thumbs.db",
     ".DS_Store",
     "**.ipynb_checkpoints",
+    "**-readme.gif",  # README-only (docs/_static/media); the site plays the mp4 clips
 ]
 
-myst_enable_extensions = []
-myst_heading_anchors = 2
+# -- MyST / notebooks ------------------------------------------------------
+
+myst_enable_extensions = [
+    "colon_fence",
+    "dollarmath",
+    "deflist",
+    "attrs_inline",
+    "attrs_block",
+]
+myst_heading_anchors = 3
 myst_fence_as_directive = ["mermaid"]
 
 nb_execution_mode = "off"
 nb_merge_streams = True
 # Prefer stored PNG/SVG over matplotlib text/plain reprs when both exist.
-# Do not set text/plain to priority 0 (that would hide images).
 nb_mime_priority_overrides = [
     ("html", "image/png", 10),
     ("html", "image/svg+xml", 20),
 ]
+
+# -- Autodoc / napoleon ----------------------------------------------------
 
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True
@@ -73,94 +96,147 @@ autodoc_default_options = {
     ),
 }
 
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "torch": ("https://pytorch.org/docs/stable/", None),
+}
+intersphinx_timeout = 10
+
+# -- HTML ------------------------------------------------------------------
+
 html_theme = "pydata_sphinx_theme"
+html_title = "ACORN"
 html_static_path = ["_static"]
-html_css_files = ["notebooks.css"]
+html_css_files = [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800"
+    "&family=JetBrains+Mono:wght@400;500;600&display=swap",
+    "acorn.css",
+    "notebooks.css",
+]
+# acorn-video.js plays the short animations (``video.acorn-video``) only while they
+# are on screen; acorn-reveal.js fades the landing-page sections in as they scroll
+# into view (a no-op under reduced motion; see _templates/layout.html).
+html_js_files = [
+    ("acorn-video.js", {"defer": "defer"}),
+    ("acorn-reveal.js", {"defer": "defer"}),
+]
+html_favicon = "_static/brand/favicon.ico"
 html_copy_source = True
+html_show_sourcelink = False
 templates_path = ["_templates"]
-html_title = "Acorn"
+
+# The site is dark-only: no theme switcher, ``default_mode`` is "dark", and
+# ``_templates/layout.html`` pins the theme attributes and stored mode to dark
+# in <head> before first paint. ``_templates/navbar-logo.html`` emits one logo
+# (the wordmark image alone; the theme's ``logo.text`` is deliberately unset).
 html_theme_options = {
-    "header_links_before_dropdown": 5,
-    "navbar_align": "left",
+    "logo": {
+        "image_light": "_static/brand/acorn-wordmark-nav.webp",
+        "image_dark": "_static/brand/acorn-wordmark-nav.webp",
+        "alt_text": "ACORN",
+    },
+    "navbar_start": ["navbar-logo"],
+    "navbar_center": ["navbar-nav"],
+    "navbar_end": ["navbar-icon-links"],
     "navbar_persistent": ["search-button-field"],
-    "show_nav_level": 3,
-    "navigation_depth": 4,
-    "show_toc_level": 2,
-    "logo": {"text": "Acorn"},
+    "navbar_align": "left",
+    "header_links_before_dropdown": 7,
     "icon_links": [
         {
             "name": "GitHub",
-            "url": "https://github.com/alijabbari00/acorn",
+            "url": _GITHUB,
             "icon": "fa-brands fa-github",
             "type": "fontawesome",
         }
     ],
-    "footer_start": ["copyright", "footer_project"],
+    "show_nav_level": 1,
+    "navigation_depth": 3,
+    "show_toc_level": 2,
+    "collapse_navigation": False,
+    "secondary_sidebar_items": ["page-toc"],
+    "footer_start": ["acorn-footer"],
+    "footer_center": [],
+    "footer_end": [],
+    "back_to_top_button": True,
+    # Dark-only: the "light" slot uses the same dark style, so no light syntax CSS ships.
+    "pygments_light_style": "github-dark",
+    "pygments_dark_style": "github-dark",
 }
 
-suppress_warnings = ["toc.not_included"]
+html_sidebars = {
+    "index": [],
+    "**": ["sidebar-nav-bs"],
+}
 
-# Off while the repository is private. After it is public:
-# ``ACORN_DOCS_COLAB=1 sphinx-build ...`` injects an Open-in-Colab badge on
-# rendered notebook pages. Notebook sources stay badge-free.
+html_context = {"default_mode": "dark"}
+
+# -- Social cards ----------------------------------------------------------
+
+ogp_site_url = "https://adaptivemotorcontrollab.github.io/acorn/"
+ogp_description_length = 200
+ogp_image = ogp_site_url + "_static/brand/acorn-og.jpg"
+ogp_image_alt = "ACORN: a zebra-striped wordmark whose O is an acorn"
+ogp_custom_meta_tags = ['<meta name="twitter:card" content="summary_large_image">']
+
+# The build must pass with ``-W``; keep this list empty unless a warning is understood.
+suppress_warnings: list[str] = []
+
+# -- Notebook staging ------------------------------------------------------
+#
+# ``examples/notebooks/*.ipynb`` is copied into ``docs/demos/notebooks/``
+# (gitignored) at build time, so the notebooks have one source of truth.
+# Every notebook found is staged; nothing is hard-coded except the *planned*
+# demo names below. A planned demo without a notebook yet gets a "coming soon"
+# stub page so that the gallery links resolve.
+
+_PLANNED_DEMOS = {
+    "demo_macaque_iwj": "Macaque motor decoding on IW-J",
+    "demo_macaque_multi": "ACORN-Multi on the four macaque motor datasets",
+    "demo_perich_single": "Perich reaching, one session",
+    "demo_perich_multi": "Perich reaching, many sessions with ACORN-Multi",
+    "demo_nlp21": "Handwriting decoding on NLP21",
+    "demo_nlp21_lm": "NLP21 with language-model rescoring",
+    "demo_language_multi": "ACORN-Multi on the four language datasets",
+    "demo_hippocampus_single": "Beyond the paper: rat hippocampus, one rat",
+    "demo_hippocampus_multi": "Beyond the paper: rat hippocampus, four rats",
+}
+# Old notebook names, staged under the new name until the notebooks are renamed.
+_LEGACY_NOTEBOOK_NAMES = {
+    "demo_sequence_multi": "demo_language_multi",
+}
+
 _ACORN_COLAB = os.environ.get("ACORN_DOCS_COLAB", "").strip() == "1"
-_COLAB_NB_ROOT = (
-    "https://colab.research.google.com/github/alijabbari00/acorn/blob/main/examples/notebooks"
-)
+_COLAB_NB_ROOT = "https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks"
 
-_DEMO_NOTEBOOKS = (
-    "demo_perich_single",
-    "demo_perich_multi",
-    "demo_hippo_single",
-    "demo_hippo_multi",
-    "demo_macaque_iwj",
-    "demo_macaque_multi",
-    "demo_nlp21",
-    "demo_nlp21_lm",
-    "demo_sequence_multi",
-)
-
-_NB_HREF = re.compile(r"\]\((?:(?:\.\./)+|/)?examples/notebooks/(demo_[A-Za-z0-9_]+)\.ipynb\)")
-_REPO_FILE_HREF = re.compile(r"\]\(/((?:examples|acorn)/[^)\s]+)\)")
 _TQDM_LINE = re.compile(r"(?:it/s|\?it/s|%\|)")
 _DOCS_PAGE_HREF = re.compile(r"\]\((?:\.\./)+docs/([^)\s]+\.md)\)|\]\(/docs/([^)\s]+\.md)\)")
 
 
 def _rewrite_docs_page_hrefs(text: str) -> str:
-    """Map repo-root ``/docs/foo.md`` to the Sphinx page ``/foo.md``."""
-
-    def repl(match):
-        page = match.group(1) or match.group(2)
-        return f"](/{page})"
-
-    return _DOCS_PAGE_HREF.sub(repl, text)
+    """Map repo-root ``/docs/foo.md`` links in notebooks to the Sphinx page ``/foo.md``."""
+    return _DOCS_PAGE_HREF.sub(lambda m: f"](/{m.group(1) or m.group(2)})", text)
 
 
 def _stream_text(out: dict) -> str:
     text = out.get("text", "")
-    if isinstance(text, list):
-        return "".join(text)
-    return str(text)
+    return "".join(text) if isinstance(text, list) else str(text)
 
 
 def _mime_blob(data: dict, mime: str) -> str:
-    """Join Jupyter mime payloads (string or list-of-base64-chunks after json.dumps)."""
     value = data.get(mime, "")
     if isinstance(value, list):
         return "".join(str(part) for part in value)
-    if value is None:
-        return ""
-    return str(value)
+    return "" if value is None else str(value)
 
 
 def _output_has_image(out: dict) -> bool:
     data = out.get("data")
     if not isinstance(data, dict):
         return False
-    for mime in ("image/png", "image/svg+xml"):
-        if mime in data and _mime_blob(data, mime).strip():
-            return True
-    return False
+    return any(
+        mime in data and _mime_blob(data, mime).strip() for mime in ("image/png", "image/svg+xml")
+    )
 
 
 def _is_matplotlib_repr_only(out: dict) -> bool:
@@ -172,10 +248,6 @@ def _is_matplotlib_repr_only(out: dict) -> bool:
     data = out.get("data") if isinstance(out.get("data"), dict) else {}
     text = _mime_blob(data, "text/plain")
     return any(marker in text for marker in ("Figure size", "[<Figure", "Axes"))
-
-
-def _is_tqdm_progress(text: str) -> bool:
-    return bool(_TQDM_LINE.search(text))
 
 
 def _sanitize_notebook(nb: dict) -> dict:
@@ -197,7 +269,7 @@ def _sanitize_notebook(nb: dict) -> dict:
             if out.get("output_type") == "stream":
                 out.setdefault("name", "stdout")
                 text = _stream_text(out)
-                if out.get("name") == "stderr" and _is_tqdm_progress(text):
+                if out.get("name") == "stderr" and _TQDM_LINE.search(text):
                     last_tqdm = text.strip().splitlines()[-1] if text.strip() else text.strip()
                     n_tqdm += 1
                     continue
@@ -216,244 +288,55 @@ def _sanitize_notebook(nb: dict) -> dict:
     return nb
 
 
+def _stub_notebook(name: str, title: str) -> dict:
+    text = (
+        f"# {title}\n\n"
+        "```{note}\nThis demo notebook is coming soon. "
+        "See the [demo gallery](../index.md) for the notebooks that are available now.\n```\n"
+    )
+    return {
+        "cells": [{"cell_type": "markdown", "metadata": {}, "source": text.splitlines(True)}],
+        "metadata": {
+            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+
+
 def _stage_notebooks() -> None:
-    dest_dir = Path(__file__).resolve().parent / "demos" / "notebooks"
+    dest_dir = _DOCS / "demos" / "notebooks"
     dest_dir.mkdir(parents=True, exist_ok=True)
     src_dir = _ROOT / "examples" / "notebooks"
-    wanted = {f"{name}.ipynb" for name in _DEMO_NOTEBOOKS}
-    for name in _DEMO_NOTEBOOKS:
-        src = src_dir / f"{name}.ipynb"
-        if not src.is_file():
-            raise FileNotFoundError(src)
-        dest = dest_dir / f"{name}.ipynb"
-        if dest.is_symlink() or dest.exists():
-            dest.unlink()
+    staged: set[str] = set()
+    for src in sorted(src_dir.glob("*.ipynb")):
+        stem = _LEGACY_NOTEBOOK_NAMES.get(src.stem, src.stem)
+        if stem in staged:  # new name wins over a legacy copy
+            continue
         nb = json.loads(src.read_text(encoding="utf-8"))
-        dest.write_text(json.dumps(_sanitize_notebook(nb)), encoding="utf-8")
+        (dest_dir / f"{stem}.ipynb").write_text(
+            json.dumps(_sanitize_notebook(nb)), encoding="utf-8"
+        )
+        staged.add(stem)
+    for stem, title in _PLANNED_DEMOS.items():
+        if stem not in staged:
+            stub = _stub_notebook(stem, title)
+            (dest_dir / f"{stem}.ipynb").write_text(json.dumps(stub), encoding="utf-8")
+            staged.add(stem)
     for leftover in dest_dir.glob("*.ipynb"):
-        if leftover.name not in wanted:
+        if leftover.stem not in staged:
             leftover.unlink()
 
 
 _stage_notebooks()
 
-_SECTION_TOCS: dict[str, str] = {
-    "index": """
-```{toctree}
-:hidden:
-:maxdepth: 2
 
-start/index
-learn/index
-guides/index
-demos/index
-api/index
-```
-""",
-    "start/index": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-faq
-```
-""",
-    "learn/index": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-why-acorn
-families-and-metrics
-glossary
-```
-""",
-    "guides/index": """
-```{toctree}
-:hidden:
-:maxdepth: 2
-
-time-bin
-sequence
-save-and-resume
-evaluation
-/language_model
-datasets/index
-add-a-time-bin-dataset
-add-a-sequence-dataset
-add-a-recipe
-architecture
-```
-""",
-    "guides/datasets/index": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-dandi
-figshare
-drive
-dryad
-```
-""",
-    "demos/index": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-reaching
-hippocampus
-macaque
-handwriting
-multi-session
-scripts
-```
-""",
-    "demos/reaching": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-Perich — one session <notebooks/demo_perich_single>
-Perich — four sessions <notebooks/demo_perich_multi>
-```
-""",
-    "demos/hippocampus": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-Hippocampus — one rat <notebooks/demo_hippo_single>
-Hippocampus — four rats <notebooks/demo_hippo_multi>
-```
-""",
-    "demos/macaque": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-IW-J <notebooks/demo_macaque_iwj>
-Four motor datasets <notebooks/demo_macaque_multi>
-```
-""",
-    "demos/handwriting": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-NLP21 brain-to-text <notebooks/demo_nlp21>
-NLP21 language-model scores <notebooks/demo_nlp21_lm>
-```
-""",
-    "demos/multi-session": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-Four brain-to-text corpora <notebooks/demo_sequence_multi>
-```
-""",
-    "api/index": """
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-training
-data
-recipes
-evaluation
-language-model
-```
-""",
-}
-
-_API_AUTODOC: dict[str, str] = {
-    "api/training": """
-```{eval-rst}
-.. autofunction:: acorn.runners.dispatch.train_model
-.. autoclass:: acorn.train.config.TrainConfig
-.. autoclass:: acorn.train.sequence.config.SequenceTrainConfig
-.. autoclass:: acorn.train.config.AdvConfig
-.. autoclass:: acorn.train.result.TrainResult
-.. autofunction:: acorn.train.config.set_seed
-```
-""",
-    "api/data": """
-```{eval-rst}
-.. autoclass:: acorn.data.registry.DatasetSpec
-.. autoclass:: acorn.data.sequence.registry.SequenceDatasetSpec
-.. autofunction:: acorn.data.registry.list_datasets
-.. autofunction:: acorn.data.registry.get_dataset
-.. autofunction:: acorn.data.sequence.registry.get_sequence_dataset
-```
-""",
-    "api/recipes": """
-```{eval-rst}
-.. autoclass:: acorn.models.registry.RecipeSpec
-.. autoclass:: acorn.models.registry.SequenceRecipeSpec
-.. autofunction:: acorn.models.registry.list_recipes
-.. autofunction:: acorn.models.registry.get_recipe
-.. autofunction:: acorn.models.registry.get_sequence_recipe
-.. autofunction:: acorn.models.registry.register_recipe
-.. autofunction:: acorn.models.registry.register_sequence_recipe
-```
-""",
-    "api/evaluation": """
-```{eval-rst}
-.. autofunction:: acorn.eval.windowed.evaluate_r2
-.. autofunction:: acorn.eval.decoder_probe.evaluate_embedding_decoders
-.. autofunction:: acorn.eval.sequence.ctc_probe.evaluate_sequence_sessions
-.. autofunction:: acorn.eval.sequence.export.export_all_sessions
-```
-""",
-    "api/language-model": """
-```{eval-rst}
-.. autofunction:: acorn.lm.runtime.rescore_export
-.. autoexception:: acorn.lm.errors.LmPrerequisiteError
-```
-""",
-}
-
-
-def _nb_href(docname: str, stem: str) -> str:
-    src_dir = PurePosixPath(docname).parent
-    dest = PurePosixPath("demos/notebooks") / stem
-    src_parts = () if str(src_dir) == "." else src_dir.parts
-    dest_parts = dest.parts
-    i = 0
-    for left, right in zip(src_parts, dest_parts, strict=False):
-        if left != right:
-            break
-        i += 1
-    ups = ("..",) * (len(src_parts) - i)
-    rest = dest_parts[i:]
-    return "/".join((*ups, *rest)) if (ups or rest) else "."
-
-
-def _rewrite_notebook_hrefs(docname: str, text: str) -> str:
-    return _NB_HREF.sub(lambda m: f"]({_nb_href(docname, m.group(1))})", text)
-
-
-def _repo_file_href(docname: str, repo_path: str) -> str:
-    src_dir = PurePosixPath(docname).parent
-    depth = 0 if str(src_dir) == "." else len(src_dir.parts)
-    ups = "/".join(("..",) * (depth + 1))
-    return f"{ups}/{repo_path}"
-
-
-def _rewrite_repo_file_hrefs(docname: str, text: str) -> str:
-    return _REPO_FILE_HREF.sub(lambda m: f"]({_repo_file_href(docname, m.group(1))})", text)
-
-
-def _inject_sphinx_markup(app, docname, source):
-    text = _rewrite_notebook_hrefs(docname, source[0])
-    source[0] = _rewrite_repo_file_hrefs(docname, text)
-    extra = _SECTION_TOCS.get(docname, "") + _API_AUTODOC.get(docname, "")
-    if extra:
-        source[0] = source[0] + extra
+# -- Hooks -----------------------------------------------------------------
 
 
 def _pydantic_field_docs(app, what, name, obj, options, lines):
+    """List pydantic fields (with their descriptions) under each config class."""
     if what != "class" or not isinstance(obj, type):
         return
     try:
@@ -476,28 +359,22 @@ def _pydantic_field_docs(app, what, name, obj, options, lines):
 
 
 def _notebook_chrome(app, doctree, docname):
-    if not docname.startswith("demos/notebooks/"):
+    """Optionally add an Open-in-Colab badge at the top of each demo notebook page."""
+    if not _ACORN_COLAB or not docname.startswith("demos/notebooks/"):
         return
-    for img in doctree.findall(nodes.image):
-        classes = img.get("classes", [])
-        if "dark-light" not in classes:
-            img["classes"] = [*classes, "dark-light"]
     stem = docname.rsplit("/", 1)[-1]
-    chunks: list[str] = []
-    if _ACORN_COLAB:
-        url = f"{_COLAB_NB_ROOT}/{stem}.ipynb"
-        chunks.append(
-            f'<p class="acorn-colab"><a href="{url}">'
-            '<img alt="Open in Colab" '
-            'src="https://colab.research.google.com/assets/colab-badge.svg">'
-            "</a></p>"
-        )
-    if chunks:
-        doctree.insert(0, nodes.raw("", "\n".join(chunks), format="html"))
+    if stem == "demo_nlp21_lm":  # runs in Docker, which Colab never has: no badge
+        return
+    url = f"{_COLAB_NB_ROOT}/{stem}.ipynb"
+    badge = (
+        f'<p class="acorn-colab"><a href="{url}">'
+        '<img alt="Open in Colab" '
+        'src="https://colab.research.google.com/assets/colab-badge.svg"></a></p>'
+    )
+    doctree.insert(0, nodes.raw("", badge, format="html"))
 
 
 def setup(app):
-    app.connect("source-read", _inject_sphinx_markup)
     app.connect("autodoc-process-docstring", _pydantic_field_docs)
     app.connect("doctree-resolved", _notebook_chrome)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

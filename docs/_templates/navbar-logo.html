@@ -1,0 +1,14 @@
+{# Single-logo navbar brand. The site is dark-only, so one logo is emitted
+   (the theme's default emits a light and a dark copy). The logo is the ACORN
+   wordmark image alone: its alt text is the brand name, so no text is printed
+   beside it. The theme also renders this component once before it has resolved
+   the logo paths, so every lookup is guarded. width/height are the intrinsic
+   pixels of the 2x asset; acorn.css sets the displayed size. #}
+{% set logo_src = (theme_logo.get("image_relative") or {}).get("dark") %}
+<a class="navbar-brand logo" href="{{ pathto(root_doc) }}">
+  {% if logo_src %}
+  <img src="{{ logo_src }}" class="logo__image" alt="{{ theme_logo.get('alt_text') or docstitle }}" width="264" height="72"/>
+  {% else %}
+  <span class="visually-hidden">{{ theme_logo.get("alt_text") or docstitle }}</span>
+  {% endif %}
+</a>

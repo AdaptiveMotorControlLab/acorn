@@ -1,0 +1,49 @@
+{# The ACORN docs are dark-only. This runs in <head>, after the theme's own
+   mode script and before first paint: it pins the theme attributes to "dark",
+   overwrites any stored mode/theme, and reverts any later attempt to change
+   them. The static `data-theme="dark"` on <html> comes from `default_mode`
+   in conf.py, so the page is dark even with JavaScript off. #}
+{% extends "!layout.html" %}
+
+{%- block extrahead %}
+  <meta name="color-scheme" content="dark"/>
+  <meta name="theme-color" content="#110d0a"/>
+  <link rel="apple-touch-icon" href="{{ pathto('_static/brand/apple-touch-icon.png', 1) }}"/>
+  <script data-cfasync="false">
+    (function () {
+      var root = document.documentElement;
+      function lock() {
+        if (root.dataset.theme !== "dark") root.dataset.theme = "dark";
+        if (root.dataset.mode !== "dark") root.dataset.mode = "dark";
+      }
+      lock();
+      try {
+        localStorage.setItem("theme", "dark");
+        localStorage.setItem("mode", "dark");
+      } catch (e) {}
+      new MutationObserver(lock).observe(root, {
+        attributes: true,
+        attributeFilter: ["data-theme", "data-mode"]
+      });
+    })();
+  </script>
+  {# Landing-page scroll reveal (docs/_static/acorn-reveal.js). The class is set
+     here, before first paint, so elements marked `al-reveal` never flash visible
+     and then hide. It is skipped under reduced motion or without
+     IntersectionObserver, and removed after 3 s if the script has not started,
+     so nothing can stay hidden. Without JavaScript the class is never set. #}
+  <script data-cfasync="false">
+    (function () {
+      try {
+        var root = document.documentElement;
+        if (!window.IntersectionObserver) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        root.classList.add("acorn-reveal");
+        window.setTimeout(function () {
+          if (!root.classList.contains("acorn-reveal-ready")) root.classList.remove("acorn-reveal");
+        }, 3000);
+      } catch (e) {}
+    })();
+  </script>
+  {{ super() }}
+{%- endblock extrahead %}
