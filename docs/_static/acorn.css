@@ -1744,3 +1744,11 @@ body:has(.acorn-landing) .prev-next-footer {
 .acorn-landing img {
   filter: none !important;
 }
+
+table.acorn-experiments td:first-child,
+table.acorn-experiments th:first-child {
+  white-space: nowrap;
+}
+table.acorn-experiments code {
+  font-size: 0.8em;
+}

@@ -21,10 +21,19 @@ from acorn import TrainResult
 HIPPO_CLEAN_TIME = {"hidden_dim": 32, "embedding_dim": 64, "offset": 1}
 
 
-def robustness_hippocampus(result: TrainResult, x_by_key, y_by_key, *, mlp: bool = False) -> dict:
+def robustness_hippocampus(
+    result: TrainResult, x_by_key, y_by_key, *, mlp: bool = False, noise_repeats: int = 20
+) -> dict:
     return {
         "mlp": mlp,
-        "noise": score_result_noise(result, x_by_key, y_by_key, HIPPO_NOISE_GRID),
+        "noise": score_result_noise(
+            result,
+            x_by_key,
+            y_by_key,
+            HIPPO_NOISE_GRID,
+            n_repeats=noise_repeats,
+            seed_schedule="hippo_single",
+        ),
         "adv": score_result_adv(result, x_by_key, y_by_key, epsilon=0.5),
         "clean_time_hypers": HIPPO_CLEAN_TIME,
     }

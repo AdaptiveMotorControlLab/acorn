@@ -46,6 +46,100 @@ def test_language_defaults_are_the_paper_settings():
     assert (cfg.cont_batch, cfg.temperature, cfg.validation_every) == (1024, 0.4, 50)
 
 
+def test_opt_in_knobs_default_to_the_established_behaviour():
+    cfg = TrainConfig(**MOTOR)
+    assert (cfg.encoder_val_every, cfg.encoder_min_epochs, cfg.encoder_patience) == (
+        500,
+        None,
+        None,
+    )
+    assert (cfg.decoder_val_every, cfg.decoder_min_epochs, cfg.decoder_patience) == (None,) * 3
+    assert cfg.decoder_amp_enabled is None
+    assert cfg.decoder_score_window_batch_size is None
+    assert cfg.decoder_adv_style is None
+    assert cfg.decoder_adv_final_grad_clip is None
+    assert cfg.decoder_adv_val_schedule is False
+    assert cfg.decoder_force_packing is None
+    assert cfg.random_l2_noise is False
+    assert cfg.adv.cache_pos_neg is True
+    assert SequenceTrainConfig(**LANGUAGE).checkpoint_selection == "best"
+
+
+def test_the_gaussian_attack_style_is_accepted():
+    assert AdvConfig(style="gaussian").style == "gaussian"
+    with pytest.raises(ValidationError):
+        AdvConfig(style="pgd")
+
+
+def test_validation_intervals_round_trip_and_must_be_positive():
+    cfg = TrainConfig(
+        **MOTOR,
+        encoder_val_every=1,
+        encoder_min_epochs=10000,
+        encoder_patience=2000,
+        decoder_val_every=1,
+        decoder_min_epochs=10000,
+        decoder_patience=2000,
+        decoder_amp_enabled=False,
+        decoder_score_window_batch_size=1,
+    )
+    legacy = cfg.to_legacy_dict()
+    assert legacy["encoder_val_every"] == 1
+    assert legacy["encoder_min_epochs"] == 10000
+    assert legacy["encoder_patience"] == 2000
+    assert legacy["decoder_val_every"] == 1
+    assert legacy["decoder_min_epochs"] == 10000
+    assert legacy["decoder_patience"] == 2000
+    assert legacy["decoder_amp_enabled"] is False
+    assert legacy["decoder_score_window_batch_size"] == 1
+    for bad in (
+        {"encoder_val_every": 0},
+        {"decoder_val_every": 0},
+        {"encoder_min_epochs": -1},
+        {"decoder_patience": 0},
+        {"decoder_score_window_batch_size": 0},
+    ):
+        with pytest.raises(ValidationError):
+            TrainConfig(**MOTOR, **bad)
+
+
+def test_decoder_attack_geometry_accepts_legacy_names():
+    assert (
+        TrainConfig(**MOTOR, decoder_adv="pgd", decoder_adv_style="bin").decoder_adv_style
+        == "channel"
+    )
+    assert (
+        TrainConfig(**MOTOR, decoder_adv="pgd", decoder_adv_style="global").decoder_adv_style
+        == "global"
+    )
+    with pytest.raises(ValidationError):
+        TrainConfig(**MOTOR, decoder_adv="pgd", decoder_adv_style="time_bin")
+
+
+def test_random_noise_requires_exclusive_encoder_mode_and_gru_decoder():
+    off = AdvConfig(enabled=False, eps=0.5, style="channel")
+    assert TrainConfig(**MOTOR, random_l2_noise=True, adv=off).to_legacy_dict()["random_l2_noise"]
+    with pytest.raises(ValidationError, match="requires adv.enabled=False"):
+        TrainConfig(**MOTOR, random_l2_noise=True)
+    with pytest.raises(ValidationError, match="not supported with mlp_decoder"):
+        TrainConfig(**MOTOR, random_l2_noise=True, mlp_decoder=True, adv=off)
+    with pytest.raises(ValidationError, match="requires adv.style"):
+        TrainConfig(**MOTOR, random_l2_noise=True, adv=AdvConfig(enabled=False, style="time_bin"))
+    with pytest.raises(ValidationError, match="requires decoder_adv"):
+        TrainConfig(**MOTOR, random_l2_noise=True, decoder_adv="pgd", adv=off)
+
+
+def test_sequence_config_checkpoint_selection_and_attack_style():
+    assert SequenceTrainConfig(**LANGUAGE, checkpoint_selection="last_periodic")
+    with pytest.raises(ValidationError):
+        SequenceTrainConfig(**LANGUAGE, checkpoint_selection="first")
+    assert SequenceTrainConfig(**LANGUAGE, adv=AdvConfig(style="gaussian"))
+    with pytest.raises(ValidationError, match="sequence adversarial training supports"):
+        SequenceTrainConfig(**LANGUAGE, adv=AdvConfig(style="time_bin"))
+    # An inactive attack style is unused, so it does not block a clean run.
+    assert SequenceTrainConfig(**LANGUAGE, adv=AdvConfig(enabled=False, style="time_bin"))
+
+
 def test_the_runner_dict_carries_every_setting_under_its_runner_name():
     cfg = TrainConfig(
         dataset_keys=["iw_j", "pg_p"],
@@ -140,3 +234,18 @@ def test_cebra_dataset_receives_the_device_in_the_form_sklearn_expects(monkeypat
     cpu = torch.device("cpu")
     build_cebra_train_dataset(x, y, offset, cpu)
     assert received[-1] is cpu
+
+
+def test_ignored_decoder_knobs_raise_instead_of_being_recorded():
+    pgd_only = (
+        {"decoder_adv_style": "global"},
+        {"decoder_adv_final_grad_clip": 1.0},
+        {"decoder_adv_val_schedule": True},
+    )
+    for bad in pgd_only:
+        with pytest.raises(ValidationError, match="decoder_adv='pgd'"):
+            TrainConfig(**MOTOR, **bad)
+        assert TrainConfig(**MOTOR, decoder_adv="pgd", **bad)
+    for bad in ({"decoder_val_every": 1}, {"decoder_amp_enabled": False}, *pgd_only):
+        with pytest.raises(ValidationError, match="mlp_decoder"):
+            TrainConfig(**MOTOR, mlp_decoder=True, decoder_adv="pgd", **bad)

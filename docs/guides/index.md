@@ -28,6 +28,13 @@ Train handwriting and speech decoders, and add the optional language-model stage
 Seen versus unseen days, plus the Gaussian-noise and PGD robustness tests.
 :::
 
+:::{grid-item-card} Reproduce the paper
+:link: ../reproduce
+:link-type: doc
+
+One command per experiment, at its full schedule, with the id for every figure and table.
+:::
+
 :::{grid-item-card} Save and share runs
 :link: save-and-share-runs
 :link-type: doc

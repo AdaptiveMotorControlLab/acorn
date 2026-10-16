@@ -30,7 +30,6 @@ from acorn.data.aliases import (
 )
 
 __all__ = [
-    "ADV_STYLES",
     "LEGACY_ADV_STYLES",
     "LEGACY_CONFIG_KEYS",
     "LEGACY_DATASET_KEYS",
@@ -57,9 +56,6 @@ LEGACY_CONFIG_KEYS: dict[str, str] = {
     "ceb_hidden": "hidden_dim",
     "periodic_eval_every": "validation_every",
 }
-
-#: Current adversarial PGD geometries (``AdvConfig.style``).
-ADV_STYLES: frozenset[str] = frozenset({"channel", "global", "oneshot", "time_bin"})
 
 #: Old adversarial style -> current style.
 LEGACY_ADV_STYLES: dict[str, str] = {"bin": "channel", "cluster_pgd": "time_bin"}

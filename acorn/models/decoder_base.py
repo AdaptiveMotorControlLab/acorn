@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import random
+from contextlib import nullcontext
 
 import numpy as np
 import torch
@@ -17,6 +18,7 @@ from torch import optim
 
 from acorn.log import get_logger, trange
 from acorn.utils.amp import amp_ctx
+from acorn.utils.l2_attack import fixed_radius_l2_noise
 from acorn.utils.validation import VAL_FRAC, early_stop_schedule, split_time_aware
 
 DEC_WINDOW_SIZE = 256
@@ -24,6 +26,17 @@ logger = get_logger(__name__)
 DEC_BATCH_SIZE = 32
 DEC_LR = 1e-3
 DEC_L2_DECAY = 1e-5
+DEC_RANDOM_L2_NOISE_EPS = 0.1
+
+
+def _decoder_precision_context(device, amp_enabled: bool):
+    """Autocast context for the decoder alone; ``amp_enabled=False`` forces fp32."""
+    device = torch.device(device)
+    if amp_enabled:
+        return amp_ctx(device)
+    if device.type in {"cuda", "cpu"}:
+        return torch.autocast(device_type=device.type, enabled=False)
+    return nullcontext()
 
 
 def _setup_seed(seed: int = 42):
@@ -84,6 +97,10 @@ class BaseGRUDecoder(nn.Module):
         kb_score_every=50,
         val_frac=VAL_FRAC,
         device=None,
+        random_l2_noise=False,
+        amp_enabled=True,
+        score_window_batch_size=None,
+        force_packing=False,
     ):
         super().__init__()
         self.use_gru = use_gru
@@ -97,6 +114,14 @@ class BaseGRUDecoder(nn.Module):
         self.kb_score_every = max(1, int(kb_score_every))
         self.val_frac = val_frac
         self.device = device
+        self.random_l2_noise = bool(random_l2_noise)
+        self.amp_enabled = bool(amp_enabled)
+        if score_window_batch_size is not None:
+            score_window_batch_size = int(score_window_batch_size)
+            if score_window_batch_size < 1:
+                raise ValueError("score_window_batch_size must be positive or None")
+        self.score_window_batch_size = score_window_batch_size
+        self.force_packing = bool(force_packing)
         self.best_epoch_ = 0
         self.best_val_r2_ = float("nan")
         if use_gru:
@@ -114,10 +139,19 @@ class BaseGRUDecoder(nn.Module):
             self.linear = nn.Linear(embedding_dim, n_labels)
 
     def forward(self, embs: torch.Tensor, lengths: torch.Tensor | None = None) -> torch.Tensor:
+        if not self.amp_enabled:
+            with _decoder_precision_context(embs.device, False):
+                return self._forward_impl(embs.float(), lengths)
+        return self._forward_impl(embs, lengths)
+
+    def _forward_impl(
+        self, embs: torch.Tensor, lengths: torch.Tensor | None = None
+    ) -> torch.Tensor:
         if not self.use_gru:
             return self.linear(embs)
-        if _lengths_need_pack(lengths, embs.shape[1]):
-            assert lengths is not None
+        if lengths is not None and (
+            self.force_packing or _lengths_need_pack(lengths, embs.shape[1])
+        ):
             packed = nn.utils.rnn.pack_padded_sequence(
                 embs,
                 lengths.cpu(),
@@ -323,8 +357,11 @@ class BaseGRUDecoder(nn.Module):
         x_batch, y_batch, lengths = sample_embedding_windows(
             train_x, train_y, self.batch_size, window_size, device
         )
-        with amp_ctx(device):
-            pred = self.forward(x_batch, lengths)
+        x_in = x_batch
+        if self.random_l2_noise:
+            x_in = x_batch + fixed_radius_l2_noise(x_batch, DEC_RANDOM_L2_NOISE_EPS, "global")
+        with _decoder_precision_context(device, self.amp_enabled):
+            pred = self.forward(x_in, lengths)
             loss = mse_fn(pred, y_batch)
         if not torch.isfinite(loss):
             return None
@@ -334,6 +371,14 @@ class BaseGRUDecoder(nn.Module):
         optimizer.step()
         return loss
 
+    def _window_lengths(self, window_x: torch.Tensor, window_size: int) -> torch.Tensor | None:
+        """Full-length ``lengths`` for scoring windows when packing is forced, else None."""
+        if not self.force_packing:
+            return None
+        return torch.full(
+            (window_x.shape[0],), window_size, device=window_x.device, dtype=torch.long
+        )
+
     def score(self, test_x, test_y, device) -> float:
         self.eval()
         test_x = test_x.float().to(device)
@@ -342,11 +387,26 @@ class BaseGRUDecoder(nn.Module):
         idx = _nonoverlapping_window_index(test_x.shape[0], window_size, test_x.device)
         if idx is None:
             return float("nan")
-        with torch.no_grad(), amp_ctx(device):
-            pred = self.forward(test_x[idx], None)
-            labels = test_y[idx]
-        preds = pred.reshape(-1, pred.shape[-1]).float().cpu().numpy()
-        labels_np = labels.reshape(-1, labels.shape[-1]).float().cpu().numpy()
+        window_batch_size = self.score_window_batch_size or int(idx.shape[0])
+        pred_chunks = []
+        label_chunks = []
+        with torch.no_grad(), _decoder_precision_context(device, self.amp_enabled):
+            for start in range(0, int(idx.shape[0]), window_batch_size):
+                batch_idx = idx[start : start + window_batch_size]
+                window_x = test_x[batch_idx]
+                lengths = self._window_lengths(window_x, window_size)
+                pred_chunks.append(self.forward(window_x, lengths))
+                label_chunks.append(test_y[batch_idx])
+        preds = (
+            torch.cat(pred_chunks, dim=0)
+            .reshape(-1, self.linear.out_features)
+            .float()
+            .cpu()
+            .numpy()
+        )
+        labels_np = (
+            torch.cat(label_chunks, dim=0).reshape(-1, test_y.shape[-1]).float().cpu().numpy()
+        )
         if not np.isfinite(preds).all():
             return float("nan")
         return float(r2_score(labels_np, preds, multioutput="uniform_average"))
@@ -361,7 +421,8 @@ class BaseGRUDecoder(nn.Module):
             empty_pred = test_x.new_zeros((0, self.linear.out_features))
             empty_y = test_y[:0]
             return empty_pred, empty_y
-        with amp_ctx(device):
-            pred = self.forward(test_x[idx], None)
+        with _decoder_precision_context(device, self.amp_enabled):
+            window_x = test_x[idx]
+            pred = self.forward(window_x, self._window_lengths(window_x, window_size))
         labels = test_y[idx]
         return pred.reshape(-1, pred.shape[-1]).float(), labels.reshape(-1, labels.shape[-1])

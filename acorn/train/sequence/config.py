@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.models.registry import DEFAULT_SEQUENCE_RECIPE
@@ -73,6 +73,13 @@ class SequenceTrainConfig(BaseModel):
         validation_alias=AliasChoices("validation_every", "periodic_eval_every"),
         description="Score the validation split (greedy CTC error rate) every N steps.",
     )
+    checkpoint_selection: str = Field(
+        default="best",
+        description=(
+            "Weights restored after training: best (lowest validation error rate) or "
+            "last_periodic (state at the last validation step)."
+        ),
+    )
     assume_yes: bool = Field(
         default=False,
         description="Skip Dryad download confirmation prompts.",
@@ -87,6 +94,21 @@ class SequenceTrainConfig(BaseModel):
         if folded == "cuda:0":
             return "cuda"
         return folded
+
+    @field_validator("checkpoint_selection")
+    @classmethod
+    def _validate_checkpoint_selection(cls, v: str) -> str:
+        if v not in {"best", "last_periodic"}:
+            raise ValueError("checkpoint_selection must be 'best' or 'last_periodic'")
+        return v
+
+    @model_validator(mode="after")
+    def _validate_sequence_adv_style(self):
+        if self.adv.enabled and self.adv.style not in {"channel", "gaussian"}:
+            raise ValueError(
+                "sequence adversarial training supports adv.style 'channel' or 'gaussian'"
+            )
+        return self
 
     @field_validator("dataset_keys")
     @classmethod

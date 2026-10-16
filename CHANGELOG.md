@@ -13,6 +13,28 @@ metrics, a self-contained package, a documentation site and rewritten demo noteb
 Every renamed item keeps its old name as an alias, so existing scripts, saved runs,
 checkpoints and Hugging Face packs keep loading.
 
+### Reproduction
+
+- **Paper experiments** in `examples/reproduction/`: a registry (`experiments.py`, ids named as
+  in the paper, for example `nlp21-acorn` or `macaque-iwj-acorn`) and a CLI with `run.py list`,
+  `run <id>` (full training schedule; `--seed`, `--output-dir`, `--steps-scale`, `--dry-run`,
+  `--evaluate`) and `eval <run-dir>` (clean, Gaussian noise and PGD scores of a saved
+  time-bin run, written to `robustness.json`). It lives outside the pip package.
+- **`acorn.io.load_run(config=...)`** rebuilds the model from a given config before loading the
+  weights, so a saved run can be re-scored without retraining.
+- **Gaussian-noise seed schedules** in `examples/eval_noise.py` (`gaussian_noise_seeds`,
+  `seed_schedule`), used by the `eval_robustness_*` scripts.
+- **Opt-in core knobs**: the `gaussian` adversarial style (`uses_pgd_loop` tells the
+  single-sample styles from PGD), `random_l2_noise`, `AdvConfig.cache_pos_neg`,
+  `encoder_val_every`, `encoder_min_epochs`, `encoder_patience` and the matching
+  `decoder_val_every`, `decoder_min_epochs`, `decoder_patience`, plus `decoder_amp_enabled`,
+  `decoder_score_window_batch_size`, `decoder_force_packing`, the pgd-decoder options
+  `decoder_adv_style`, `decoder_adv_final_grad_clip` and `decoder_adv_val_schedule`, and
+  sequence `checkpoint_selection`. Defaults are unchanged (bitwise identical to
+  the previous release). Knobs that would be ignored (pgd-decoder options without
+  `decoder_adv="pgd"`, GRU-decoder options with `mlp_decoder=True`) raise a `ValueError`. The
+  pure l2 primitives live in `acorn.utils.l2_attack`.
+
 ### Highlights
 
 - **Paper names everywhere.** Datasets (`iw_j`, `co_m`, `rt_m`, `pg_p`, `perich_co_c_1`, ...),

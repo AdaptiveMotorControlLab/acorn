@@ -231,7 +231,7 @@ result = acorn.load_pretrained("nlp21-acorn")
         <span class="al-demo__body"><b>ACORN-Multi on four language datasets</b><i>Language &middot; NLP10, NLP21, Speech24, Speech45</i></span>
       </a>
     </div>
-    <p class="al-more al-reveal"><a href="demos/index.html">Browse all demos &rarr;</a></p>
+    <p class="al-more al-reveal"><a href="demos/index.html">Browse all demos &rarr;</a> &nbsp;&middot;&nbsp; <a href="reproduce.html">Reproduce the paper &rarr;</a></p>
   </div>
 </section>
 

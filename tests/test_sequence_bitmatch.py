@@ -7,6 +7,7 @@ import torch.nn.functional as F
 
 from acorn.models.sequence.multi_task_model import SequenceMultiTaskModel
 from acorn.models.sequence.unfolder import Unfolder
+from acorn.train.adversarial import init_adv_noise
 from acorn.train.config import AdvConfig
 from acorn.train.sequence.adversarial_ctc import l2_adv_ctc
 from acorn.train.sequence.config import SequenceTrainConfig
@@ -168,3 +169,149 @@ def test_ctc_gru_is_bidirectional():
     gru = model.session_decoder("nlp21").gru
     assert gru.bidirectional is True
     assert model.bidir is True
+
+
+def test_l2_adv_ctc_gaussian_skips_the_pgd_inner_loop():
+    from acorn._vendor import cebra
+
+    torch.manual_seed(3)
+    device = torch.device("cpu")
+    model = _tiny_ctc_model()
+    model.train()
+    x = torch.randn(2, 40, 6)
+    x_len = torch.tensor([40, 36], dtype=torch.long)
+    y = torch.tensor([[1, 2, 3, 0], [2, 1, 0, 0]], dtype=torch.long)
+    y_len = torch.tensor([3, 2], dtype=torch.long)
+    ctc_criterion = torch.nn.CTCLoss(blank=0, reduction="mean", zero_infinity=True)
+    infonce = cebra.models.FixedCosineInfoNCE(0.4).to(device)
+    opt = torch.optim.Adam(model.parameters(), lr=0.02)
+    with torch.no_grad():
+        model(x, x_len, "nlp21")
+        embeddings, emb_lengths = model.get_cebra_embs()
+    triples = get_batch(embeddings, emb_lengths, 8, 2)[3:]
+    torch.manual_seed(9)
+    expect = init_adv_noise(x, 0.8, "gaussian", device)
+    torch.manual_seed(9)
+    _loss, x_adv = l2_adv_ctc(
+        model,
+        opt,
+        x,
+        y,
+        x_len,
+        y_len,
+        "nlp21",
+        ctc_criterion,
+        infonce,
+        triples,
+        adv_eps=0.8,
+        adv_steps=10,
+        adv_style="gaussian",
+    )
+    assert torch.allclose(x_adv, expect, atol=1e-5, rtol=1e-5)
+
+
+def test_l2_adv_ctc_rejects_other_geometries():
+    import pytest
+
+    with pytest.raises(ValueError, match="'channel' or 'gaussian'"):
+        l2_adv_ctc(
+            *([None] * 2),
+            torch.zeros(1),
+            *([None] * 3),
+            "nlp21",
+            None,
+            None,
+            None,
+            adv_eps=0.8,
+            adv_steps=10,
+            adv_style="time_bin",
+        )
+
+
+def test_ctc_trainer_forwards_the_attack_style(monkeypatch):
+    from acorn.train.sequence import ctc_trainer
+
+    seen = {}
+
+    def _spy(*args, **kwargs):
+        seen["adv_style"] = kwargs["adv_style"]
+        return torch.zeros(()), torch.zeros(1)
+
+    monkeypatch.setattr(ctc_trainer, "l2_adv_ctc", _spy)
+    cfg = SequenceTrainConfig(
+        dataset_keys=["nlp21"], n_batch=1, adv=AdvConfig(enabled=True, style="gaussian")
+    )
+    trainer = ctc_trainer.CtcTrainer(object(), {}, torch.device("cpu"), cfg)
+    trainer._adversarial_step(None, None, None, None, "nlp21", None, None, None, None)
+    assert seen["adv_style"] == "gaussian"
+
+
+def _run_selection_trainer(monkeypatch, cers, **config_kwargs):
+    from types import SimpleNamespace
+
+    from acorn.train.sequence import ctc_trainer
+
+    class _Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.weight = torch.nn.Parameter(torch.tensor(0.0))
+
+    batch = (
+        torch.zeros(1, 2, 1),
+        torch.ones(1, 1, dtype=torch.long),
+        torch.tensor([2]),
+        torch.tensor([1]),
+    )
+    monkeypatch.setattr(ctc_trainer, "TrialDataset", lambda split: split)
+    monkeypatch.setattr(ctc_trainer, "DataLoader", lambda *args, **kwargs: [batch])
+    monkeypatch.setattr(ctc_trainer, "_contrastive_criterion", lambda *args: object())
+
+    def _clean_step(self, *args):
+        with torch.no_grad():
+            self.model.weight.add_(1.0)
+        args[5].step()
+        zero = torch.tensor(0.0)
+        return zero, zero, zero, None
+
+    monkeypatch.setattr(ctc_trainer.CtcTrainer, "_clean_step", _clean_step)
+    monkeypatch.setattr(ctc_trainer.CtcTrainer, "_adversarial_step", lambda *args: None)
+    values = iter(cers)
+    monkeypatch.setattr(ctc_trainer, "evaluate_split", lambda *a, **k: {"cer": next(values)})
+    session = SimpleNamespace(train=object(), validation=object(), blank_index=0)
+    model = _Model()
+    config = SequenceTrainConfig(dataset_keys=["nlp21"], batch_size=1, **config_kwargs)
+    metrics = CtcTrainer(model, {"nlp21": session}, torch.device("cpu"), config).run()
+    return model, metrics
+
+
+def test_checkpoint_selection_restores_the_requested_validation_state(monkeypatch):
+    model, metrics = _run_selection_trainer(
+        monkeypatch, [0.5, 0.1, 0.3], n_batch=5, validation_every=2
+    )
+    assert metrics["checkpoint_selection"] == "best"
+    assert metrics["selected_checkpoint_step"] == 2
+    assert model.weight.item() == 3.0
+
+    model, metrics = _run_selection_trainer(
+        monkeypatch,
+        [0.5, 0.1, 0.3],
+        n_batch=5,
+        validation_every=2,
+        checkpoint_selection="last_periodic",
+    )
+    assert metrics["checkpoint_selection"] == "last_periodic"
+    assert metrics["selected_checkpoint_step"] == 4
+    assert model.weight.item() == 5.0
+
+
+def test_last_periodic_selection_keeps_the_state_when_cer_is_nonfinite(monkeypatch):
+    model, metrics = _run_selection_trainer(
+        monkeypatch,
+        [float("nan")] * 2,
+        n_batch=2,
+        validation_every=1,
+        checkpoint_selection="last_periodic",
+    )
+    assert metrics["selected_checkpoint_step"] == 1
+    assert torch.isnan(torch.tensor(metrics["best_cer"]))
+    assert model.weight.item() == 2.0

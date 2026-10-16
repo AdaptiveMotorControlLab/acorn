@@ -7,9 +7,13 @@ pipeline, but some train for fewer steps than the paper's Methods (see below).
 | Where | What it is | Settings | Cost |
 | --- | --- | --- | --- |
 | [`notebooks/`](notebooks/README.md) | Nine demo notebooks: walkthroughs with plots, saved with their outputs. Seven run on a free Colab GPU or on a GPU of your own (two of them are slow on a free one). `demo_language_multi` needs a data-centre GPU for many hours, and `demo_nlp21_lm` needs Docker and about 64 GiB of RAM, so it runs only on your own machine. | Lighter than the paper: fewer steps or sessions, smaller models, one seed instead of five. The exceptions are `demo_language_multi` (the paper's model and schedule), `demo_nlp21_lm` (it trains nothing; it loads released models) and the two hippocampus demos (no paper counterpart). | From about 10 minutes to about 2 hours on one GPU, except `demo_language_multi` (many hours). Each notebook's Requirements table has the details. |
-| `examples/*.py` (this folder) | One training script per paper experiment | The paper's pipeline. The language scripts use the paper's training settings; the macaque and most Perich scripts train for fewer steps than the paper's Methods (macaque: 2,500 or 10,000 against 20,000; Perich: 2,500 to 10,000 against 40,000), and some Perich scripts also differ in width, learning rate or batch size, so edit them to match: see [Reproduce the paper](../docs/reproduce.md) | Tens of minutes to many GPU hours per script |
+| `examples/*.py` (this folder) | One training script per paper experiment | The paper's pipeline. The language scripts use the full language training schedule; the macaque and most Perich scripts train for fewer steps than the paper's Methods (macaque: 2,500 or 10,000 against 20,000; Perich: 2,500 to 10,000 against 40,000), and some Perich scripts also differ in width, learning rate or batch size, so edit them to match: see [Reproduce the paper](../docs/reproduce.md) | Tens of minutes to many GPU hours per script |
 
-Start with a demo notebook if you want to see ACORN work; use the scripts to run the paper's pipeline or a variant (for the paper's numbers, first set the paper's settings, such as the step counts, and run five seeds, as the Reproduce section below says). Because most demos use lighter settings, their scores differ from the paper's; the "Lighter settings" note at the top of each notebook says exactly what differs. The [Reproduce the paper](../docs/reproduce.md) page of the docs maps every paper figure and table to a script, lists each script's settings next to the paper's, and says what to change to match them.
+Start with a demo notebook if you want to see ACORN work; use the scripts to run the paper's pipeline or a variant (for the paper experiments at their full training schedules, use `reproduction/`, as the section below says). Most demos use lighter settings so that they finish quickly; the "Lighter settings" note at the top of each notebook lists them. The [Reproduce the paper](../docs/reproduce.md) page of the docs maps every paper figure and table to its experiment ids.
+
+## Paper experiments
+
+To run a paper experiment at its full training schedule, use [`reproduction/`](reproduction/README.md) instead of editing a script: `python examples/reproduction/run.py list` prints one entry per experiment (named as in the paper, for example `nlp21-acorn` or `macaque-iwj-acorn`), `run <id>` trains it and `eval <run-dir>` re-scores a saved run. The scripts in this folder stay as they are, as quick entry points and variants. The [Reproduce the paper](../docs/reproduce.md) page maps each figure and table to its experiment ids.
 
 ## Naming
 
@@ -25,7 +29,7 @@ Training scripts are named `<dataset>_<model>[_<variant>].py`.
 - **Variant**: `selfsup` (self-supervised, time-contrastive encoder; the default is supervised,
   behavior-guided), `zscore` / `no_zscore` (spike z-score on or off; off is the library default),
   `matched` (single-dataset ACORN trained with the ACORN-Multi settings), `full_session`,
-  `defaults` (library defaults, not the paper settings).
+  `defaults` (library defaults, not a paper experiment).
 - **Evaluation scripts** are named `eval_<what>[_<dataset>].py`.
 
 ## How to run
@@ -69,13 +73,12 @@ encoder.
 | Table 1 (ACORN-RN control, Supplementary Note 2) | [`perich_acorn_rn_multi.py`](perich_acorn_rn_multi.py) for Perich; for the other datasets set `AdvConfig(style="oneshot")` in the ACORN script | Perich |
 | Embedding consistency | [`eval_consistency.py`](eval_consistency.py) | Perich |
 
-Several scripts train for fewer steps, or use another width, learning rate or batch size, than the paper's Methods; the
-[Reproduce the paper](../docs/reproduce.md) page lists each script's settings next to the paper's
-and what to change. The single-dataset Perich scripts train one session (CO-C 1); edit
+For the full training schedules, use the experiments in [`reproduction/`](reproduction/README.md); the
+[Reproduce the paper](../docs/reproduce.md) page maps each item to its experiment ids. The single-dataset Perich scripts train one session (CO-C 1); edit
 `dataset_keys` to run the others of the 111 sessions. A script for the macaque CEBRA baseline does not exist: set
 `AdvConfig(enabled=False)` in the ACORN script. The recalibration and published baselines (ADAN,
-CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA, GRU, GRU-ADV) are not reimplemented
-here; their numbers come from the paper's tables.
+CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA, GRU, GRU-ADV) enter the
+comparison through the numbers reported in the paper's tables.
 
 ## Ablations and variants
 

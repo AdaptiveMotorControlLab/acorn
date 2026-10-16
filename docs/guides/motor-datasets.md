@@ -57,7 +57,7 @@ cfg = acorn.TrainConfig(
 result = acorn.train_model(cfg)
 ```
 
-These are the settings of the [IW-J demo](../demos/index.md) and of `examples/macaque_iwj_acorn.py`. They make a short run: the paper's Methods train the encoder for 20,000 steps instead of 2,500 (see [Reproduce the paper](../reproduce.md)). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
+These are the settings of the [IW-J demo](../demos/index.md) and of `examples/macaque_iwj_acorn.py`. They make a short run, tuned to finish quickly. For the full schedule, run the matching experiment from [Reproduce the paper](../reproduce.md) (`macaque-iwj-acorn`). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
 
 What the settings mean:
 
@@ -114,7 +114,7 @@ By default the encoder is *supervised*: positives for the contrastive loss come 
 ## Scripts and demos
 
 - Demo notebooks (lighter settings; the IW-J and single-session Perich demos run on a free Colab GPU, the ACORN-Multi ones on one GPU): [IW-J](../demos/index.md), [ACORN-Multi on four macaque datasets](../demos/index.md), [Perich](../demos/index.md).
-- Scripts for every figure, with each one's settings next to the paper's: [Reproduce the paper](../reproduce.md).
+- One command per paper experiment, at its full schedule: [Reproduce the paper](../reproduce.md).
 
 ## Beyond the paper: rat hippocampus
 

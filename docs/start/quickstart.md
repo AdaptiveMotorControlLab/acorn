@@ -40,7 +40,7 @@ print("seen-day test R2 :", scores["r2_seen_test"])
 print("unseen-day R2    :", scores["r2_mean_unseen"])
 ```
 
-This 500-step run is a quick end-to-end check, so its scores are lower than the paper's. Increase `n_batch` and `n_decoder_batches` for a full run; [Reproduce the paper](../reproduce.md) lists each script's settings next to the paper's.
+This 500-step run is a quick end-to-end check. Increase `n_batch` and `n_decoder_batches` for a full run; [Reproduce the paper](../reproduce.md) runs each paper experiment with its full training schedule.
 
 :::{admonition} What each line means
 :class: tip

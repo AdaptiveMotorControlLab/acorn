@@ -11,6 +11,7 @@ from acorn.train.adversarial import (
     pgd_step,
     proj_l2_ball,
 )
+from acorn.utils.l2_attack import fixed_radius_l2_noise, uses_pgd_loop
 from tests.reference_acorn_time_bin_pgd import (
     reference_oneshot_init,
     reference_time_bin_init,
@@ -120,3 +121,80 @@ def test_random_noise_and_time_bin_perturbations_match_the_frozen_reference():
     stepped = pgd_step(time_bin.clone(), grad, reference, 0.5, 0.1, "time_bin")
     expected = reference_time_bin_step(time_bin.clone(), grad, reference, 0.5, 0.1)
     torch.testing.assert_close(stepped, expected)
+
+
+def test_single_sample_styles_have_no_pgd_loop():
+    assert not uses_pgd_loop("oneshot")
+    assert not uses_pgd_loop("gaussian")
+    assert all(uses_pgd_loop(s) for s in ("channel", "bin", "time_bin", "cluster_pgd", "global"))
+
+
+def test_gaussian_init_is_a_step_of_radius_eps_per_neuron():
+    x = torch.randn(3, 4, 5)
+    out = init_adv_noise(x, 0.8, "gaussian", x.device)
+    norms = (out - x).norm(p=2, dim=-1)
+    assert torch.allclose(norms, torch.full_like(norms, 0.8), atol=1e-5)
+
+
+def test_fixed_radius_l2_noise_has_fixed_radius_per_channel_or_per_window():
+    x = torch.zeros(2, 3, 5)
+    channel = fixed_radius_l2_noise(x, 0.5, "channel")
+    assert torch.allclose(channel.norm(p=2, dim=-1), torch.full((2, 3), 0.5), atol=1e-6)
+    assert fixed_radius_l2_noise(x, 0.5, "bin").shape == x.shape  # legacy name for channel
+    window = fixed_radius_l2_noise(x, 0.1, "global")
+    assert torch.allclose(window.flatten(1).norm(p=2, dim=1), torch.full((2,), 0.1), atol=1e-6)
+    with pytest.raises(ValueError):
+        fixed_radius_l2_noise(x, 0.1, "time_bin")
+
+
+def _count_encodes(model):
+    calls = {"n": 0}
+    raw = model.encode_windows
+
+    def counted(x, session_name):
+        calls["n"] += 1
+        return raw(x, session_name)
+
+    model.encode_windows = counted
+    return calls
+
+
+def _criterion(r, p, n):
+    return (r + p + n).pow(2).mean(), None, None
+
+
+def test_l2_adversarial_step_can_recompute_positive_negative_each_inner_step():
+    model = _FakeModel()
+    calls = _count_encodes(model)
+    opt = torch.optim.SGD([model.w], lr=0.1)
+    steps = 4
+    l2_adversarial_step(
+        model,
+        opt,
+        _FakeBatch(torch.randn(2, 3, 4)),
+        "s",
+        _criterion,
+        0.1,
+        steps,
+        adv_style="global",
+        cache_pos_neg=False,
+    )
+    # Every inner step and the final loss encode reference, positive and negative.
+    assert calls["n"] == 3 * (steps + 1)
+
+
+def test_l2_adversarial_step_gaussian_skips_the_inner_loop():
+    model = _FakeModel()
+    calls = _count_encodes(model)
+    opt = torch.optim.SGD([model.w], lr=0.1)
+    l2_adversarial_step(
+        model,
+        opt,
+        _FakeBatch(torch.randn(2, 3, 4)),
+        "s",
+        _criterion,
+        0.1,
+        10,
+        adv_style="gaussian",
+    )
+    assert calls["n"] == 3

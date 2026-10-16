@@ -22,11 +22,20 @@ from acorn import TrainResult
 PERICH_CLEAN_TIME = {"hidden_dim": 16, "embedding_dim": 8, "offset": 1}
 
 
-def robustness_perich(result: TrainResult, x_by_key, y_by_key, *, mlp: bool = False) -> dict:
+def robustness_perich(
+    result: TrainResult, x_by_key, y_by_key, *, mlp: bool = False, noise_repeats: int = 20
+) -> dict:
     """Run noise + adv eval. Pass ``mlp=True`` for the MLP decoder."""
     return {
         "mlp": mlp,
-        "noise": score_result_noise(result, x_by_key, y_by_key, PERICH_NOISE_GRID),
+        "noise": score_result_noise(
+            result,
+            x_by_key,
+            y_by_key,
+            PERICH_NOISE_GRID,
+            n_repeats=noise_repeats,
+            seed_schedule="perich_single",
+        ),
         "adv": score_result_adv(result, x_by_key, y_by_key, epsilon=0.5),
         "clean_time_hypers": PERICH_CLEAN_TIME,
     }

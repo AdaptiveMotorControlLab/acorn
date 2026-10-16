@@ -147,14 +147,14 @@ The run times in the table are the ones in the notebooks' Requirements tables.
 
 ## Reproduce the paper
 
-The scripts in [`examples/`](examples/) run the pipeline of each paper experiment (data, model, training objective and evaluation), one script per experiment, from tens of minutes (single-dataset macaque) to many GPU hours (language). Some train for fewer steps than the paper's Methods: the macaque scripts use 2,500 or 10,000 steps against 20,000, and most Perich scripts use 2,500 to 10,000 against 40,000 (some also use another width, learning rate or batch size). The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its scripts, lists each script's settings next to the paper's, and says what to change to match them. The paper averages over five seeds; pass `--seed` to repeat a run.
+Every paper experiment is a named experiment in [`examples/reproduction/`](examples/reproduction/): `python examples/reproduction/run.py list` prints the catalog, `run <id>` trains one at its full training schedule and `eval <run-dir>` re-scores a saved run. The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its experiment ids. The scripts in [`examples/`](examples/) remain as quick entry points, one per experiment. Pass `--seed` to repeat a run with other seeds.
 
 ```bash
 export ACORN_DATA_DIR=/path/to/data      # where datasets are downloaded (default ./data)
 python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42     # paper Fig. 4, Table 13
 ```
 
-The published baselines (CORP, CycleGAN, ADAN and others) are not reimplemented here; their numbers come from the paper's tables.
+The published baselines (CORP, CycleGAN, ADAN and others) enter the comparison through the numbers reported in the paper's tables.
 
 ## Repository layout
 

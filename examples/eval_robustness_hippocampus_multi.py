@@ -18,9 +18,18 @@ from eval_noise import score_result_noise
 from acorn import TrainResult
 
 
-def robustness_hippocampus_multi(result: TrainResult, x_by_key, y_by_key) -> dict:
+def robustness_hippocampus_multi(
+    result: TrainResult, x_by_key, y_by_key, *, noise_repeats: int = 20
+) -> dict:
     return {
-        "noise": score_result_noise(result, x_by_key, y_by_key, HIPPO_NOISE_GRID),
+        "noise": score_result_noise(
+            result,
+            x_by_key,
+            y_by_key,
+            HIPPO_NOISE_GRID,
+            n_repeats=noise_repeats,
+            seed_schedule="hippo_multi",
+        ),
         "adv": score_result_adv(result, x_by_key, y_by_key, epsilon=0.5),
     }
 

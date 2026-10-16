@@ -17,10 +17,15 @@ from acorn.data.registry import (
     dataset_paper_name,
 )
 from acorn.data.splits import load_day_split
-from acorn.eval.decoder_probe import evaluate_embedding_decoders
+from acorn.eval.decoder_probe import (
+    decoder_overrides,
+    evaluate_embedding_decoders,
+    set_decoder_knobs,
+)
 from acorn.eval.plot_config import showcase_unseen_day_index
 from acorn.eval.plot_export import export_plot_data
 from acorn.log import ensure_console_logging, get_logger
+from acorn.models.decoder_base import DEC_RANDOM_L2_NOISE_EPS
 from acorn.models.registry import DEFAULT_RECIPE, get_recipe
 from acorn.train.config import AdvConfig, TrainConfig, set_seed
 from acorn.train.result import TrainResult
@@ -201,6 +206,16 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         )
     else:
         logger.info("Adv          : off  |  AMP: %s", amp_s)
+    random_l2_noise = bool(args.get("random_l2_noise", False))
+    if random_l2_noise:
+        logger.info(
+            "Random l2 noise: encoder=%s eps=%s; decoder=global eps=%s",
+            args.get("adv_style", "channel"),
+            args.get("adv_eps", AdvConfig().eps),
+            DEC_RANDOM_L2_NOISE_EPS,
+        )
+    if not args.get("adv_cache_pos_neg", True):
+        logger.info("Encoder PGD positive/negative caching: off")
     logger.info("Total params : %s", f"{sum(p.numel() for p in model.parameters()):,}")
 
     trainer = recipe_spec.trainer_cls(model, bundles, device, args)
@@ -226,7 +241,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
         decoder_val_checkpoint=args.get("decoder_val_checkpoint", True),
         decoder_keep_best=args.get("decoder_keep_best", False),
         decoder_cls=recipe_spec.decoder_cls,
-        decoder_kwargs=recipe_spec.decoder_kwargs,
+        decoder_kwargs={**(recipe_spec.decoder_kwargs or {}), **decoder_overrides(args)},
         embedding_dim=args.get("embedding_dim", 64),
         window_size=window_size,
         decoder_adv=args.get("decoder_adv", "off"),
@@ -294,6 +309,17 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
             np.mean([m.get("r2_all_days", float("nan")) for m in per_dataset.values()])
         ),
     }
+    # Provenance of the opt-in knobs: recorded only when a knob is set.
+    if not args.get("adv_cache_pos_neg", True):
+        metrics["adv_cache_pos_neg"] = False
+    if random_l2_noise:
+        metrics["random_l2_noise_style"] = args.get("adv_style", "channel")
+        metrics["random_l2_noise_eps"] = enc_val_metrics.get("random_l2_noise_eps")
+        metrics["decoder_random_l2_noise_eps"] = DEC_RANDOM_L2_NOISE_EPS
+    metrics.update(set_decoder_knobs(args))
+    for knob in ("encoder_val_every", "encoder_min_epochs", "encoder_patience"):
+        if knob in enc_val_metrics:
+            metrics[knob] = enc_val_metrics[knob]
     logger.warning("Mean seen-day test R² across datasets: %.3f", metrics["r2_mean_seen_test"])
     logger.warning("Mean R² over all days                : %.3f", metrics["r2_mean_all_days"])
     history = list(enc_val_metrics.get("history") or [])

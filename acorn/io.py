@@ -171,6 +171,7 @@ def load_run(
     out_dir: str | Path,
     *,
     model: Any | None = None,
+    config: Any | None = None,
     map_location: str = "cpu",
 ) -> TrainResult:
     """Read a run directory written by :func:`save_run` (or by an earlier release).
@@ -185,8 +186,15 @@ def load_run(
         ``result.model`` is ``None`` (the checkpoint does not store the
         hyperparameters needed to rebuild the graph); use :func:`load_checkpoint`
         for the raw state dict.
+    config : TrainConfig or SequenceTrainConfig, optional
+        The configuration the run was trained with. The model is rebuilt from it
+        (as :func:`acorn.load_pretrained` does), the weights are loaded, and a
+        time-bin run's fitted decoders are rebuilt from ``decoder_<key>_best.pt``,
+        so the result is ready to evaluate, in eval mode, on ``map_location``.
+        Mutually exclusive with ``model``.
     map_location : str, optional
-        Device for tensors read from disk.
+        Device for tensors read from disk; with ``config`` also the device of
+        the rebuilt model and decoders.
 
     Returns
     -------
@@ -194,7 +202,8 @@ def load_run(
         ``metrics`` (legacy names upgraded), ``history``, and ``plots``: motor runs get
         ``plots[<dataset key>] = {"manifest", "seen", "unseen"}``; language runs get
         ``plots["export"]``. ``decoders`` stays empty because decoder weights are
-        stored as ``decoder_<key>_best.pt`` state dicts, not modules.
+        stored as ``decoder_<key>_best.pt`` state dicts, not modules (unless ``config`` is
+        given).
 
     Raises
     ------
@@ -207,7 +216,12 @@ def load_run(
         raise FileNotFoundError(f"No metrics.json in {out_dir}; not a run directory.")
     metrics = normalize_metrics(json.loads(metrics_path.read_text(encoding="utf-8")))
 
-    if model is not None:
+    decoders: dict[str, Any] = {}
+    if config is not None:
+        if model is not None:
+            raise ValueError("Pass either model or config, not both.")
+        model, decoders = _rebuild(out_dir, config, map_location)
+    elif model is not None:
         ckpt = load_checkpoint(out_dir, map_location=map_location)
         model.load_state_dict(ckpt["model"])
 
@@ -222,11 +236,76 @@ def load_run(
 
     return TrainResult(
         model=model,
-        decoders={},
+        decoders=decoders,
         metrics=metrics,
         history=_load_history(out_dir),
         plots=plots,
     )
+
+
+def _rebuild(out_dir: Path, config: Any, device: str) -> tuple[Any, dict[str, Any]]:
+    """Model (weights loaded, eval mode) and fitted decoders for ``config`` from ``out_dir``."""
+    from acorn.models.registry import get_recipe, get_sequence_recipe
+    from acorn.pretrained import _attach_sequence, _attach_timebin, _build_multi
+    from acorn.train.sequence.config import SequenceTrainConfig
+    from acorn.utils.device import activate_torch_device, resolve_device
+
+    target = resolve_device(device)
+    activate_torch_device(target)
+    decoders: dict[str, Any] = {}
+    state = load_checkpoint(out_dir)["model"]
+    if isinstance(config, SequenceTrainConfig):
+        model = _attach_sequence(_build_multi(get_sequence_recipe(config.recipe), config), config)
+    else:
+        spec = get_recipe(config.recipe)
+        model = _attach_timebin(
+            _build_multi(spec, config), config, _saved_widths(state, config.dataset_keys)
+        )
+    model.load_state_dict(state)
+    model.to(target).eval()
+    if not isinstance(config, SequenceTrainConfig):
+        for key in config.dataset_keys:
+            decoders[key] = _load_decoder(out_dir, key, spec, config, target)
+            model.set_session_decoder(key, decoders[key])
+    return model, decoders
+
+
+def _saved_widths(state: dict[str, Any], keys: list[str]) -> dict[str, int]:
+    """Input width (neurons) of each session, read from the saved weights.
+
+    Datasets without ``expected_n_neurons`` (e.g. Perich) still carry it in the per-session
+    input layer's weight, or in the CEBRA ``_extra_state`` for a single-session estimator run.
+    """
+    widths: dict[str, int] = {}
+    for key in keys:
+        for name in (f"ds_{key}", key):
+            weight = state.get(f"encoder.cebra.session_layer.session_dict.{name}.weight")
+            if weight is not None:
+                widths[key] = int(weight.shape[1])
+                break
+    extra = state.get("_extra_state")
+    if isinstance(extra, dict) and len(keys) == 1 and "num_neurons" in extra:
+        widths.setdefault(keys[0], int(extra["num_neurons"]))
+    return widths
+
+
+def _load_decoder(out_dir: Path, key: str, spec: Any, config: Any, device: Any) -> Any:
+    from acorn.data.registry import get_dataset
+    from acorn.eval.decoder_probe import build_probe_decoder, decoder_overrides
+
+    decoder = build_probe_decoder(
+        spec.decoder_cls,
+        {**(spec.decoder_kwargs or {}), **decoder_overrides(config.to_legacy_dict())},
+        embedding_dim=config.embedding_dim,
+        n_labels=len(get_dataset(key).label_names),
+        device=device,
+        window_size=config.window,
+        decoder_adv=config.decoder_adv,
+        mlp_decoder=config.mlp_decoder,
+    )
+    state = torch.load(out_dir / f"decoder_{key}_best.pt", map_location="cpu", weights_only=True)
+    decoder.load_state_dict(state)
+    return decoder.to(device).eval()
 
 
 def _load_history(out_dir: Path) -> list[dict[str, Any]]:

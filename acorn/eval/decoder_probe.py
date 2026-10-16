@@ -9,6 +9,36 @@ from acorn.data.splits import load_day_split
 from acorn.log import get_logger, tqdm
 from acorn.models.decoder_base import BaseGRUDecoder
 
+#: ``TrainConfig`` decoder knob -> GRU decoder constructor kwarg.
+DECODER_KNOBS: dict[str, str] = {
+    "random_l2_noise": "random_l2_noise",
+    "decoder_val_every": "kb_score_every",
+    "decoder_min_epochs": "min_epochs",
+    "decoder_patience": "patience",
+    "decoder_amp_enabled": "amp_enabled",
+    "decoder_score_window_batch_size": "score_window_batch_size",
+    "decoder_force_packing": "force_packing",
+    "decoder_adv_style": "adv_style",
+    "decoder_adv_final_grad_clip": "final_adv_grad_clip",
+    "decoder_adv_val_schedule": "val_schedule",
+}
+
+
+def set_decoder_knobs(args: dict) -> dict:
+    """The knobs of ``DECODER_KNOBS`` that ``args`` sets (None, and False for plain flags, are unset)."""
+    flags = {"random_l2_noise", "decoder_adv_val_schedule"}
+    return {
+        k: args[k]
+        for k in DECODER_KNOBS
+        if args.get(k) is not None and not (k in flags and not args[k])
+    }
+
+
+def decoder_overrides(args: dict) -> dict:
+    """Decoder constructor kwargs for the knobs ``args`` sets."""
+    return {DECODER_KNOBS[k]: v for k, v in set_decoder_knobs(args).items()}
+
+
 TRAIN_DAY = 0  # the seen day: the one session the encoder and decoder are trained on
 logger = get_logger(__name__)
 
@@ -46,6 +76,45 @@ def resolve_probe_decoder(
     return decoder_cls, False
 
 
+PROBE_GRU_HIDDEN = 512
+PROBE_MLP_HIDDEN = 64
+
+
+def build_probe_decoder(
+    decoder_cls: type,
+    decoder_kwargs: dict | None,
+    *,
+    embedding_dim: int,
+    n_labels: int,
+    device: torch.device,
+    window_size: int = 256,
+    decoder_adv: str = "off",
+    mlp_decoder: bool = False,
+    n_train_steps: int | None = None,
+):
+    """An unfitted probe decoder, as :func:`train_session_decoder` fits it and a saved run reloads it."""
+    extra = dict(decoder_kwargs or {})
+    probe_cls, is_mlp = resolve_probe_decoder(decoder_cls, decoder_adv, mlp_decoder)
+    if is_mlp:
+        return probe_cls(
+            embedding_dim,
+            PROBE_MLP_HIDDEN,
+            n_labels,
+            device=device,
+            **{k: v for k, v in extra.items() if k not in {"window_size", "hidden", "adv_eps"}},
+        )
+    if n_train_steps is not None:
+        extra["n_train_steps"] = n_train_steps
+    return probe_cls(
+        embedding_dim=embedding_dim,
+        hidden=PROBE_GRU_HIDDEN,
+        n_labels=n_labels,
+        device=device,
+        window_size=window_size,
+        **extra,
+    ).to(device)
+
+
 def train_session_decoder(
     model,
     session_key: str,
@@ -65,26 +134,17 @@ def train_session_decoder(
     mlp_decoder: bool = False,
 ):
     train_emb = encode_full_trajectory(model, session_key, train_x, device)
-    extra = dict(decoder_kwargs or {})
-    probe_cls, is_mlp = resolve_probe_decoder(decoder_cls, decoder_adv, mlp_decoder)
-    if is_mlp:
-        decoder = probe_cls(
-            embedding_dim,
-            64,
-            n_labels,
-            device=device,
-            **{k: v for k, v in extra.items() if k not in {"window_size", "hidden", "adv_eps"}},
-        )
-    else:
-        decoder = probe_cls(
-            embedding_dim=embedding_dim,
-            hidden=512,
-            n_labels=n_labels,
-            n_train_steps=n_steps,
-            device=device,
-            window_size=window_size,
-            **extra,
-        ).to(device)
+    decoder = build_probe_decoder(
+        decoder_cls,
+        decoder_kwargs,
+        embedding_dim=embedding_dim,
+        n_labels=n_labels,
+        device=device,
+        window_size=window_size,
+        decoder_adv=decoder_adv,
+        mlp_decoder=mlp_decoder,
+        n_train_steps=n_steps,
+    )
     decoder.fit(
         train_emb,
         train_y.to(device),
@@ -169,8 +229,8 @@ def evaluate_embedding_decoders(
             decoder_kwargs=decoder_kwargs,
             embedding_dim=embedding_dim,
             window_size=window_size,
-            decoder_adv=decoder_adv,
             mlp_decoder=mlp_decoder,
+            decoder_adv=decoder_adv,
         )
         model.set_session_decoder(key, decoder)
 

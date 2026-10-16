@@ -14,7 +14,8 @@ from acorn.log import get_logger, trange
 from acorn.train.adversarial import l2_adversarial_step, resolve_session_adv_eps
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
 from acorn.utils.amp import amp_ctx
-from acorn.utils.validation import early_stop_schedule
+from acorn.utils.l2_attack import fixed_radius_l2_noise
+from acorn.utils.validation import ENCODER_VAL_EVERY, early_stop_schedule
 
 LOG_EVERY = 200
 _ADAM_WEIGHT_DECAY = 1e-5
@@ -112,6 +113,7 @@ class EncoderTrainer:
         temperature = args.get("temperature", 0.4)
         enc_lr = args.get("enc_lr", 3e-5)
         adv = args.get("adv", True)
+        random_l2_noise = bool(args.get("random_l2_noise", False))
         # Deferred: config imports the recipe registry, which imports this module.
         from acorn.train.config import AdvConfig
 
@@ -120,9 +122,10 @@ class EncoderTrainer:
         adv_norm = args.get("adv_norm", "l2")
         adv_steps = args.get("adv_steps", 10)
         adv_style = args.get("adv_style", "channel")
+        adv_cache_pos_neg = bool(args.get("adv_cache_pos_neg", True))
         adv_alpha = args.get("adv_alpha")
         use_val_checkpoint = args.get("encoder_val_checkpoint", True)
-        val_every = max(1, int(args.get("encoder_val_every", 500)))
+        val_every = max(1, int(args.get("encoder_val_every", ENCODER_VAL_EVERY)))
         min_epochs = args.get("encoder_min_epochs")
         patience = args.get("encoder_patience")
         rel_min, rel_pat = early_stop_schedule(n_batches)
@@ -149,7 +152,17 @@ class EncoderTrainer:
 
         offset_obj = model.get_offset()
         session_names = list(bundles.keys())
-        session_adv_eps = resolve_session_adv_eps(bundles, adv_eps, adv_eps_mode) if adv else {}
+        session_adv_eps = (
+            resolve_session_adv_eps(bundles, adv_eps, adv_eps_mode)
+            if adv or random_l2_noise
+            else {}
+        )
+        if random_l2_noise and not adv:
+            logger.info(
+                "Encoder random l2 noise: style=%s eps=%s; reference window only, one optimizer step",
+                adv_style,
+                adv_eps if adv_eps_mode == "fixed" else "min_dist_half",
+            )
         loaders = []
         val_datasets = []
         for key in session_names:
@@ -188,7 +201,12 @@ class EncoderTrainer:
             batch.to(device)
 
             with amp_ctx(device):
-                r = model.encode_windows(batch.reference, session_name)
+                reference = batch.reference
+                if random_l2_noise and not adv:
+                    reference = reference + fixed_radius_l2_noise(
+                        reference, session_adv_eps[session_name], adv_style
+                    )
+                r = model.encode_windows(reference, session_name)
                 p = model.encode_windows(batch.positive, session_name)
                 n = model.encode_windows(batch.negative, session_name)
                 loss, _, _ = criterion(r, p, n)
@@ -211,6 +229,7 @@ class EncoderTrainer:
                     adv_style=adv_style,
                     adv_alpha=adv_alpha,
                     clip_grad_fn=lambda: self.clip_grad(enc_params),
+                    cache_pos_neg=adv_cache_pos_neg,
                 )
 
             if scheduler is not None:
@@ -290,7 +309,7 @@ class EncoderTrainer:
                 best_val_loss,
             )
 
-        return {
+        metrics = {
             "encoder_best_step": best_step if use_val_checkpoint else n_batches,
             "encoder_best_val_loss": best_val_loss if use_val_checkpoint else float("nan"),
             "encoder_val_checkpoint": use_val_checkpoint,
@@ -298,6 +317,18 @@ class EncoderTrainer:
             "enc_lr": enc_lr,
             "history": history,
         }
+        if (
+            val_every != ENCODER_VAL_EVERY
+            or args.get("encoder_min_epochs") is not None
+            or args.get("encoder_patience") is not None
+        ):
+            metrics["encoder_val_every"] = val_every
+            metrics["encoder_min_epochs"] = min_epochs
+            metrics["encoder_patience"] = patience
+        if random_l2_noise:
+            metrics["random_l2_noise_eps"] = session_adv_eps
+            metrics["random_l2_noise_style"] = adv_style
+        return metrics
 
 
 def train_encoder_phase(model, bundles, device, args: dict) -> dict:

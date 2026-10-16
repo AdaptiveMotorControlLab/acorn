@@ -28,7 +28,7 @@ For training, yes in practice. Most demo notebooks run on a single GPU, and five
 
 ### How do I match the paper's scores?
 
-The paper averages over five seeds, and most demo notebooks use lighter settings (fewer steps, fewer sessions, smaller models) and one seed. The scripts in `examples/` run each paper experiment, but some are lighter than the paper too; [Reproduce the paper](../reproduce.md) lists the settings to change to match it.
+The paper averages over five seeds, and most demo notebooks use lighter settings (fewer steps, fewer sessions, smaller models) and one seed. To run a paper experiment at its full schedule, use `examples/reproduction/run.py`; [Reproduce the paper](../reproduce.md) maps every figure and table to its experiment id.
 
 ### Are the rat hippocampus demos in the paper?
 

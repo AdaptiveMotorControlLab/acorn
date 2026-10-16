@@ -147,10 +147,11 @@ def _attach_sequence(model, cfg: SequenceTrainConfig):
     return model
 
 
-def _attach_timebin(model, cfg: TrainConfig):
+def _attach_timebin(model, cfg: TrainConfig, n_neurons_by_key: dict[str, int] | None = None):
+    """Add one session per dataset; widths come from ``n_neurons_by_key`` before the spec."""
     for key in cfg.dataset_keys:
         dataset = get_dataset(key)
-        n_neurons = dataset.expected_n_neurons
+        n_neurons = (n_neurons_by_key or {}).get(key) or dataset.expected_n_neurons
         if n_neurons is None:
             raise ValueError(f"{key} has no expected_n_neurons")
         model.add_session(

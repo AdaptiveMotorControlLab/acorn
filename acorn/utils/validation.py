@@ -9,6 +9,7 @@ MIN_EPOCHS = 10000
 PATIENCE = 2000
 MIN_EPOCHS_FRAC = 0.7
 PATIENCE_FRAC = 0.2
+ENCODER_VAL_EVERY = 500  # default encoder validation / checkpoint interval (steps)
 
 
 def early_stop_schedule(n_steps: int) -> tuple[int, int]:
