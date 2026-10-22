@@ -18,7 +18,8 @@
 [📚 Documentation](https://adaptivemotorcontrollab.github.io/acorn/) |
 [🚀 Quickstart](#quickstart) |
 [🛠️ Installation](https://adaptivemotorcontrollab.github.io/acorn/start/installation.html) |
-[💡 Demos](#demo-notebooks) |
+[💡 Demos](#demo-notebooks)
+
 [🔁 Reproduce the paper](#reproduce-the-paper) |
 [🪲 Reporting issues](https://github.com/AdaptiveMotorControlLab/acorn/issues) |
 📄 Paper (preprint coming soon)
@@ -27,21 +28,25 @@
 
 ---
 
-Brain-computer interfaces decode movement or text from neural activity, but the recordings drift from day to day, so a decoder trained yesterday gets worse today and the user has to recalibrate it with fresh, labelled data from the new session. **ACORN** trains a neural encoder with a contrastive objective against worst-case perturbations of its input (a PGD attack inside an ℓ<sub>2</sub> ball), so that the embedding keeps what is stable across days and ignores what is not. A decoder trained on earlier recording days (the *seen days*) then decodes later days it has never seen (the *unseen days*) **zero-shot**: no new data, no labels and no parameter updates from the new session.
+You've found ACORN 🌰, our novel training method that can be used in 🦓 [CEBRA](cebra.ai) (and beyond) to make robust neural decoders for Brain-Computer Interface (BCI) applications. We show that ACORN works for language (attempted handwriting and speech) and for motor decoding. It can be use in a supervised or self-supervised manner, on a single dataset or with **ACORN-Multi**, trained jointly on many to built larger-scale models. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language 🖤.
 
-<p align="center">
-  <img src="docs/_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding: neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days, and a language model refines the output." width="100%">
-  <br>
-  <em>Figure 1 of the paper. Train on earlier days, decode later days with frozen parameters, then refine with a language model.</em>
-</p>
-
-ACORN works for language (attempted handwriting and speech) and for motor decoding (macaque and Perich reaching), supervised or self-supervised, on one dataset or, as **ACORN-Multi**, trained jointly on several. CEBRA corresponds to ACORN with the adversarial term removed. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language.
+**TL;DR:** BCIs decode movement or text from neural activity, but the recordings drift from day to day, so a decoder trained yesterday gets worse today and the user has to recalibrate it with fresh, labelled data from the new session. **ACORN** trains a neural encoder with a contrastive objective against worst-case perturbations of its input (a PGD attack inside an ℓ<sub>2</sub> ball), so that the embedding keeps what is stable across days and ignores what is not. A decoder trained on earlier recording days (the *seen days*) then decodes later days it has never seen (the *unseen days*) **zero-shot**: no new data, no labels and no parameter updates from the new session.
 
 <p align="center">
   <img src="docs/_static/media/acorn-multi-motor-readme.gif" alt="Animation of ACORN-Multi on two motor datasets: each spike raster enters through its own input layer, one shared encoder maps both into a three-dimensional embedding, and a decoder per dataset predicts the cursor path, drawn dashed against the true solid path." width="720">
   <br>
   <em>ACORN-Multi on two motor datasets: one shared encoder, a decoder per dataset. <a href="https://adaptivemotorcontrollab.github.io/acorn/">See the language animation on the documentation site.</a></em>
 </p>
+
+<p align="center">
+  <img src="docs/_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding: neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days, and a language model refines the output." width="100%">
+  <br>
+  <em>Train on earlier days, decode later days with frozen parameters, then refine with a language model.</em>
+</p>
+
+
+
+
 
 ## Key results
 
@@ -120,7 +125,12 @@ Next: how to read [seen and unseen days](https://adaptivemotorcontrollab.github.
 
 ## Demo notebooks
 
+<details>
+<summary><b>**Details** (click to expand)</b></summary>
+
 Nine notebooks run ACORN on real recordings. Eight train it end to end. Four of them also train CEBRA (ACORN with the adversarial term off) and compare the two, on unseen days, under noise or attack, or both: `demo_nlp21`, `demo_language_multi`, `demo_perich_single` and `demo_hippocampus_single` (the rat demo trains CEBRA with CEBRA's own recipe, a longer encoder training and an MLP decoder). The two macaque demos compare ACORN with a Baseline instead (trained without the adversarial term, without z-scoring and with an MLP decoder), on seen and unseen days and under attack. `demo_perich_multi` and `demo_hippocampus_multi` train ACORN-Multi alone and test it on clean input and under perturbation. `demo_nlp21_lm` trains nothing: it loads the released NLP21 models from the Hugging Face Hub and adds a language model, which runs in Docker, so that notebook is for your own machine and not for Colab. Every notebook is saved with its outputs, so you can read it without running it.
+
+</details>
 
 Each notebook downloads its own data and opens with a Requirements table (GPU, run time, download size). Check it before you run one:
 
@@ -203,11 +213,11 @@ If you use ACORN, please cite the paper. It is a preprint; the full reference (a
 
 To cite the software itself, use this repository and the version you ran (`acorn.__version__`). ACORN builds on CEBRA, so please also cite [CEBRA](https://cebra.ai) (Schneider, Lee and Mathis, *Nature*, 2023).
 
-## License and third-party code
+## License, Patent, and third-party code
 
-The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [MIT License](LICENSE).
+The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [Apache-2.0](LICENSE). However, the use of CEBRA for BCI application is covered under US patent [US12499131B2](https://patents.google.com/patent/US12499131B2). If you want to license this technology, please contact Prof. Mackenzie Weygandt Mathis.
 
-The vendored code under `acorn/_vendor/` keeps its own terms and is **not** covered by the MIT license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+The vendored code under `acorn/_vendor/` keeps its own terms and is **not** covered by our license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Issues and changes
 
