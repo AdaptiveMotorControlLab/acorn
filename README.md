@@ -213,9 +213,9 @@ If you use ACORN, please cite the paper. It is a preprint; the full reference (a
 
 To cite the software itself, use this repository and the version you ran (`acorn.__version__`). ACORN builds on CEBRA, so please also cite [CEBRA](https://cebra.ai) (Schneider, Lee and Mathis, *Nature*, 2023).
 
-## License and third-party code
+## License, Patent, and third-party code
 
-The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [Apache-2.0](LICENSE).
+The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [Apache-2.0](LICENSE). However, the use of CEBRA for BCI application is covered under US patent [US12499131B2](https://patents.google.com/patent/US12499131B2). If you want to license this technology, please contact Prof. Mackenzie Weygandt Mathis.
 
 The vendored code under `acorn/_vendor/` keeps its own terms and is **not** covered by our license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
