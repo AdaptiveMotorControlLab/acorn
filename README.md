@@ -18,7 +18,7 @@
 [📚 Documentation](https://adaptivemotorcontrollab.github.io/acorn/) |
 [🚀 Quickstart](#quickstart) |
 [🛠️ Installation](https://adaptivemotorcontrollab.github.io/acorn/start/installation.html) |
-[💡 Demos](#demo-notebooks) 
+[💡 Demos](#demo-notebooks)
 
 [🔁 Reproduce the paper](#reproduce-the-paper) |
 [🪲 Reporting issues](https://github.com/AdaptiveMotorControlLab/acorn/issues) |
