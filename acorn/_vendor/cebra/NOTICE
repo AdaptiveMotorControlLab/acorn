@@ -7,7 +7,7 @@ This `acorn/_vendor/cebra/` directory is a modified snapshot of CEBRA, vendored 
 It is not the PyPI `cebra` package.
 
 License: Apache License 2.0 (see LICENSE.md in this directory).
-This code is not covered by Acorn's MIT license.
+This code is not covered by Acorn's Apache-2.0 license.
 
 Acorn-specific modifications: project-local encoder / multi-session / data-loader
 edits accumulated in this research codebase; ``pkg_resources`` replaced with

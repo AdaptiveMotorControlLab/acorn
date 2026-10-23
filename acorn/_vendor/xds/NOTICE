@@ -5,14 +5,14 @@ The Python tree snapshot was taken from a maintained fork of limblab/xds.
 This `acorn/_vendor/xds/` directory is a Python-only snapshot vendored in Acorn. MATLAB
 sources (`xds_matlab`) and nested git metadata are omitted.
 
-`acorn/_vendor/xds/__init__.py` is an Acorn package wrapper (same MIT terms as first-party
+`acorn/_vendor/xds/__init__.py` is an Acorn package wrapper (same Apache-2.0 terms as first-party
 Acorn code); the `xds_python/` imports were made relative. It is not part of the upstream snapshot.
 
-This code is not covered by Acorn's MIT license.
+This code is not covered by Acorn's Apache-2.0 license.
 
 Upstream license: the Limb Lab repository does not publish a LICENSE file.
 All rights remain with the original authors. This copy is included for
-convenience with attribution; it is not a grant of Acorn's MIT terms onto
+convenience with attribution; it is not a grant of Acorn's Apache-2.0 terms onto
 this tree.
 
 Acorn-specific modifications (relative to upstream Limb Lab xds):

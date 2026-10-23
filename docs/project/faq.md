@@ -10,7 +10,7 @@ A decoder trained on earlier recording days is applied to a later day with froze
 
 ### Which new data can ACORN decode without recalibration?
 
-Unseen *sessions* of a participant, task and electrode array that were represented in training: that is the setting of the paper's claim. See the scope notes in [Why ACORN](../concepts/why-acorn.md).
+Unseen sessions of a participant, task and electrode array that were represented in training: that is the setting of the paper's claim. See the scope notes in [Why ACORN](../concepts/why-acorn.md).
 
 ### How does ACORN relate to CEBRA?
 

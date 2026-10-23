@@ -15,16 +15,16 @@ checkpoints and Hugging Face packs keep loading.
 
 ### Reproduction
 
-- **Paper experiments** in `examples/reproduction/`: a registry (`experiments.py`, ids named as
+- Paper experiments in `examples/reproduction/`: a registry (`experiments.py`, ids named as
   in the paper, for example `nlp21-acorn` or `macaque-iwj-acorn`) and a CLI with `run.py list`,
   `run <id>` (full training schedule; `--seed`, `--output-dir`, `--steps-scale`, `--dry-run`,
   `--evaluate`) and `eval <run-dir>` (clean, Gaussian noise and PGD scores of a saved
   time-bin run, written to `robustness.json`). It lives outside the pip package.
-- **`acorn.io.load_run(config=...)`** rebuilds the model from a given config before loading the
+- `acorn.io.load_run(config=...)` rebuilds the model from a given config before loading the
   weights, so a saved run can be re-scored without retraining.
-- **Gaussian-noise seed schedules** in `examples/eval_noise.py` (`gaussian_noise_seeds`,
+- Gaussian-noise seed schedules in `examples/eval_noise.py` (`gaussian_noise_seeds`,
   `seed_schedule`), used by the `eval_robustness_*` scripts.
-- **Opt-in core knobs**: the `gaussian` adversarial style (`uses_pgd_loop` tells the
+- Opt-in core knobs: the `gaussian` adversarial style (`uses_pgd_loop` tells the
   single-sample styles from PGD), `random_l2_noise`, `AdvConfig.cache_pos_neg`,
   `encoder_val_every`, `encoder_min_epochs`, `encoder_patience` and the matching
   `decoder_val_every`, `decoder_min_epochs`, `decoder_patience`, plus `decoder_amp_enabled`,
@@ -37,18 +37,18 @@ checkpoints and Hugging Face packs keep loading.
 
 ### Highlights
 
-- **Paper names everywhere.** Datasets (`iw_j`, `co_m`, `rt_m`, `pg_p`, `perich_co_c_1`, ...),
+- Paper names everywhere. Datasets (`iw_j`, `co_m`, `rt_m`, `pg_p`, `perich_co_c_1`, ...),
   metrics (`r2_seen_test`, `r2_unseen`, ...) and config fields (`embedding_dim`, `hidden_dim`)
   now follow the paper. The old names are still accepted, and old saved runs still load.
-- **`pip install` works.** The vendored CEBRA and XDS code moved into the package
+- `pip install` works. The vendored CEBRA and XDS code moved into the package
   (`acorn._vendor`), so a plain `pip install` from GitHub is self-contained. `import acorn` no
   longer touches `sys.path`.
-- **New helpers.** `acorn.viz` draws the paper's plots (seen and unseen days, robustness,
+- New helpers. `acorn.viz` draws the paper's plots (seen and unseen days, robustness,
   traces, embeddings), `acorn.io` saves and loads runs, and `acorn.eval` gains the
   robustness and summary helpers that the scripts and notebooks use.
-- **New documentation site**, published at <https://adaptivemotorcontrollab.github.io/acorn/>: concepts,
+- New documentation site, published at <https://adaptivemotorcontrollab.github.io/acorn/>: concepts,
   user guides, a demo gallery, a "Reproduce the paper" page and the API reference.
-- **Rewritten demo notebooks.** Nine notebooks with one template: a Requirements table
+- Rewritten demo notebooks. Nine notebooks with one template: a Requirements table
   (GPU, run time, download size), a visible training config, quiet training cells (no
   progress bar), seen versus unseen evaluation where the dataset has unseen days, and clean
   outputs. Most run on a free Colab GPU. The language-model notebook trains nothing, needs
@@ -58,7 +58,7 @@ checkpoints and Hugging Face packs keep loading.
   ACORN (NLP21, four language datasets, Perich single-session, rat hippocampus single-rat); the
   two macaque notebooks compare ACORN with a Baseline, and the Perich and hippocampus
   ACORN-Multi notebooks train ACORN-Multi alone.
-- **Renamed example scripts.** Scripts are now named `<dataset>_<model>[_<variant>].py` (for
+- Renamed example scripts. Scripts are now named `<dataset>_<model>[_<variant>].py` (for
   example `macaque_iwj_acorn.py`, `nlp21_acorn.py`); `examples/README.md` maps each paper figure
   and table to its scripts.
 
@@ -141,6 +141,7 @@ checkpoints and Hugging Face packs keep loading.
 
 ### Changed
 
+- Relicensed from MIT to Apache-2.0.
 - The vendored CEBRA fork and the XDS loader now live inside the package as
   `acorn._vendor.cebra` and `acorn._vendor.xds` and ship in the wheel. `import acorn` no
   longer touches `sys.path`. Imports inside the vendored trees were rewritten, and unused
@@ -172,7 +173,7 @@ checkpoints and Hugging Face packs keep loading.
   ruff and mypy skip `acorn/_vendor`.
 - Data root defaults to `./data` under the current working directory
   (`ACORN_DATA_DIR` still overrides).
-- Family boundary is **label format** (`time_bin_aligned` vs `sequence`), not
+- Family boundary is label format (`time_bin_aligned` vs `sequence`), not
   task type. `list_recipes()` reports both.
 - `DatasetSpec.n_neurons` renamed to advisory `expected_n_neurons`; runners
   infer channel count from loaded data (same 96 for the four time-binned datasets).
@@ -259,7 +260,7 @@ All old names below still work as aliases unless noted.
 
 ### Added
 
-- Initial public snapshot of **ACORN**: multi-session CEBRA encoder + per-session GRU decoder.
+- Initial public snapshot of ACORN: multi-session CEBRA encoder + per-session GRU decoder.
 - Recipe registry with two sibling variants:
   - `offset36_gru` (default)
   - `offset36_gru_advdec` (adversarial decoder + Adam/LinearLR trainer)

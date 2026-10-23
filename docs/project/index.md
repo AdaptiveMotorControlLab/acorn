@@ -37,7 +37,7 @@ Development setup, tests and building these docs.
 :link: license
 :link-type: doc
 
-MIT for ACORN's own code.
+Apache-2.0 for ACORN's own code.
 :::
 
 :::{grid-item-card} Third-party code

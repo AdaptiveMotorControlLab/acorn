@@ -8,7 +8,7 @@
 [![Open in Colab](https://img.shields.io/badge/Colab-open%20a%20demo-b0703c?logo=googlecolab&labelColor=6b3d1f&logoColor=white)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb)
 [![Python 3.11+](https://img.shields.io/badge/python-%E2%89%A53.11-b0703c?logo=python&labelColor=6b3d1f&logoColor=white)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/built%20with-PyTorch-b0703c?logo=pytorch&labelColor=6b3d1f&logoColor=white)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-b0703c?labelColor=6b3d1f)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-b0703c?labelColor=6b3d1f)](LICENSE)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/AdaptiveMotorControlLab/acorn/ci.yml?branch=main&label=CI&logo=githubactions&color=b0703c&labelColor=6b3d1f&logoColor=white)](https://github.com/AdaptiveMotorControlLab/acorn/actions/workflows/ci.yml)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-b0703c?logo=ruff&labelColor=6b3d1f&logoColor=white)](https://docs.astral.sh/ruff/)
@@ -28,20 +28,20 @@
 
 ---
 
-You've found ACORN 🌰, our novel training method that can be used in 🦓 [CEBRA](cebra.ai) (and beyond) to make robust neural decoders for Brain-Computer Interface (BCI) applications. We show that ACORN works for language (attempted handwriting and speech) and for motor decoding. It can be use in a supervised or self-supervised manner, on a single dataset or with **ACORN-Multi**, trained jointly on many to built larger-scale models. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language 🖤.
+You've found ACORN 🌰, our novel training method that can be used in 🦓 [CEBRA](cebra.ai) (and beyond) to make robust neural decoders for Brain-Computer Interface (BCI) applications. We show that ACORN works for language (attempted handwriting and speech) and for motor decoding. It can be use in a supervised or self-supervised manner, on a single dataset or with ACORN-Multi, trained jointly on many to built larger-scale models. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language 🖤.
 
-**TL;DR:** BCIs decode movement or text from neural activity, but the recordings drift from day to day, so a decoder trained yesterday gets worse today and the user has to recalibrate it with fresh, labelled data from the new session. **ACORN** trains a neural encoder with a contrastive objective against worst-case perturbations of its input (a PGD attack inside an ℓ<sub>2</sub> ball), so that the embedding keeps what is stable across days and ignores what is not. A decoder trained on earlier recording days (the *seen days*) then decodes later days it has never seen (the *unseen days*) **zero-shot**: no new data, no labels and no parameter updates from the new session.
+TL;DR: BCIs decode movement or text from neural activity, but the recordings drift from day to day, so a decoder trained yesterday gets worse today and the user has to recalibrate it with fresh, labelled data from the new session. ACORN trains a neural encoder with a contrastive objective against worst-case perturbations of its input (a PGD attack inside an ℓ<sub>2</sub> ball), so that the embedding keeps what is stable across days and ignores what is not. A decoder trained on earlier recording days (the *seen days*) then decodes later days it has never seen (the *unseen days*) zero-shot: no new data, no labels and no parameter updates from the new session.
 
 <p align="center">
   <img src="docs/_static/media/acorn-multi-motor-readme.gif" alt="Animation of ACORN-Multi on two motor datasets: each spike raster enters through its own input layer, one shared encoder maps both into a three-dimensional embedding, and a decoder per dataset predicts the cursor path, drawn dashed against the true solid path." width="720">
   <br>
-  <em>ACORN-Multi on two motor datasets: one shared encoder, a decoder per dataset. <a href="https://adaptivemotorcontrollab.github.io/acorn/">See the language animation on the documentation site.</a></em>
+  ACORN-Multi on two motor datasets: one shared encoder, a decoder per dataset. <a href="https://adaptivemotorcontrollab.github.io/acorn/">See the language animation on the documentation site.</a>
 </p>
 
 <p align="center">
   <img src="docs/_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding: neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days, and a language model refines the output." width="100%">
   <br>
-  <em>Train on earlier days, decode later days with frozen parameters, then refine with a language model.</em>
+  Train on earlier days, decode later days with frozen parameters, then refine with a language model.
 </p>
 
 
@@ -54,14 +54,14 @@ Offline results from the paper on eight datasets: four language (NLP10, NLP21, S
 
 | Result | Pool | ACORN-Multi | ACORN | Compared with |
 |---|---|---|---|---|
-| Language error (lower is better) | all test days | **0.239** | 0.254 | CORP 0.428, GRU-ADV 0.392 |
-| Language error (lower is better) | unseen days only | **0.330** | 0.350 | CORP 0.550, GRU-ADV 0.516 |
-| Motor R² (higher is better) | all evaluated sessions | **0.572** | 0.527 | CycleGAN 0.256 |
+| Language error (lower is better) | all test days | 0.239 | 0.254 | CORP 0.428, GRU-ADV 0.392 |
+| Language error (lower is better) | unseen days only | 0.330 | 0.350 | CORP 0.550, GRU-ADV 0.516 |
+| Motor R² (higher is better) | all evaluated sessions | 0.572 | 0.527 | CycleGAN 0.256 |
 
-- **Pools.** "All test days" pools the seen-day test set and the unseen-day test set. "Unseen days only" is the number to watch, because the model never saw those days. On all test days, ACORN-Multi's 0.239 against CORP's 0.428 is a 44.2% reduction.
-- **Language error** is a macro-average over twelve dataset-and-metric combinations (CER or PER before the language model, CER and WER after it), averaged over five training seeds. CORP is the lowest-error previously published method and GRU-ADV (a GRU trained adversarially) the lowest-error baseline.
-- **Motor R²** is the mean over all evaluated sessions of the four macaque datasets, most of them unseen days. CycleGAN is the best-scoring method that recalibrates: it realigns on the unlabelled neural data of each later day, whereas ACORN receives none.
-- **Scope.** Offline decoding of recorded trials from the same participant, task and array as in training. See [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html#scope-of-the-results).
+- Pools. "All test days" pools the seen-day test set and the unseen-day test set. "Unseen days only" is the number to watch, because the model never saw those days. On all test days, ACORN-Multi's 0.239 against CORP's 0.428 is a 44.2% reduction.
+- Language error is a macro-average over twelve dataset-and-metric combinations (CER or PER before the language model, CER and WER after it), averaged over five training seeds. CORP is the lowest-error previously published method and GRU-ADV (a GRU trained adversarially) the lowest-error baseline.
+- Motor R² is the mean over all evaluated sessions of the four macaque datasets, most of them unseen days. CycleGAN is the best-scoring method that recalibrates: it realigns on the unlabelled neural data of each later day, whereas ACORN receives none.
+- Scope. Offline decoding of recorded trials from the same participant, task and array as in training. See [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html#scope-of-the-results).
 
 ## Installation
 
@@ -80,7 +80,7 @@ python -c "import acorn; print(acorn.__version__)"
 
 Combine extras with a comma, for example `acorn[plot,docs]`. CEBRA and the XDS loader ship inside the package (`acorn._vendor`), so there is nothing else to install. If the default PyTorch wheel does not suit your CUDA driver, install a matching build first (see the [PyTorch selector](https://pytorch.org/get-started/locally/)).
 
-**Development install** (to edit the code, run the scripts in `examples/`, or run the tests), with [uv](https://docs.astral.sh/uv/):
+Development install (to edit the code, run the scripts in `examples/`, or run the tests), with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/AdaptiveMotorControlLab/acorn.git
@@ -113,7 +113,7 @@ print(f"seen-day test R2: {scores['r2_seen_test']:.3f}")    # test trials of the
 print(f"unseen-day R2   : {scores['r2_mean_unseen']:.3f}")  # mean over days never trained on
 ```
 
-**Language datasets** (NLP10, NLP21, Speech24, Speech45) use `SequenceTrainConfig`, or skip training and load a pretrained pack. They are hosted on Dryad and need free API credentials ([Data sources](https://adaptivemotorcontrollab.github.io/acorn/guides/data-sources.html)).
+Language datasets (NLP10, NLP21, Speech24, Speech45) use `SequenceTrainConfig`, or skip training and load a pretrained pack. They are hosted on Dryad and need free API credentials ([Data sources](https://adaptivemotorcontrollab.github.io/acorn/guides/data-sources.html)).
 
 ```python
 cfg = acorn.SequenceTrainConfig(dataset_keys=["nlp21"], adv=acorn.AdvConfig(eps=0.8), assume_yes=True)
@@ -126,7 +126,7 @@ Next: how to read [seen and unseen days](https://adaptivemotorcontrollab.github.
 ## Demo notebooks
 
 <details>
-<summary><b>**Details** (click to expand)</b></summary>
+<summary>Details (click to expand)</summary>
 
 Nine notebooks run ACORN on real recordings. Eight train it end to end. Four of them also train CEBRA (ACORN with the adversarial term off) and compare the two, on unseen days, under noise or attack, or both: `demo_nlp21`, `demo_language_multi`, `demo_perich_single` and `demo_hippocampus_single` (the rat demo trains CEBRA with CEBRA's own recipe, a longer encoder training and an MLP decoder). The two macaque demos compare ACORN with a Baseline instead (trained without the adversarial term, without z-scoring and with an MLP decoder), on seen and unseen days and under attack. `demo_perich_multi` and `demo_hippocampus_multi` train ACORN-Multi alone and test it on clean input and under perturbation. `demo_nlp21_lm` trains nothing: it loads the released NLP21 models from the Hugging Face Hub and adds a language model, which runs in Docker, so that notebook is for your own machine and not for Colab. Every notebook is saved with its outputs, so you can read it without running it.
 
@@ -197,7 +197,7 @@ ACORN downloads the recordings it needs on first use. Where each one lives, its 
 | IW-J | Macaque motor: isometric wrist task, EMG of 7 forearm muscles | Google Drive archive (XDS format) |
 | PG-P | Macaque motor: power grasp, EMG of forearm and hand muscles | Google Drive archive (XDS format) |
 | Perich (111 sessions) | Macaque reaching sessions from four monkeys, used for the robustness tests | [DANDI 000688](https://dandiarchive.org/dandiset/000688) |
-| Rat hippocampus | **Beyond the paper**: CEBRA's classic benchmark, used only in the supplementary demos | Figshare |
+| Rat hippocampus | Beyond the paper: CEBRA's classic benchmark, used only in the supplementary demos | Figshare |
 
 ## Citation
 
@@ -217,7 +217,7 @@ To cite the software itself, use this repository and the version you ran (`acorn
 
 The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [Apache-2.0](LICENSE). However, the use of CEBRA for BCI application is covered under US patent [US12499131B2](https://patents.google.com/patent/US12499131B2). If you want to license this technology, please contact Prof. Mackenzie Weygandt Mathis.
 
-The vendored code under `acorn/_vendor/` keeps its own terms and is **not** covered by our license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+The vendored code under `acorn/_vendor/` keeps its own terms and is not covered by our license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Issues and changes
 
