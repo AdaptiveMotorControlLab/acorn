@@ -25,7 +25,7 @@ python -c "import acorn; print(acorn.__version__)"
 Combine extras with a comma, for example `acorn[plot,docs]`.
 
 :::{note}
-The two upstream projects that ACORN builds on, CEBRA and XDS, ship **inside** the package (`acorn._vendor`). You do not install them separately. See [Third-party code](../project/third-party.md).
+The two upstream projects that ACORN builds on, CEBRA and XDS, ship inside the package (`acorn._vendor`). You do not install them separately. See [Third-party code](../project/third-party.md).
 :::
 
 ## Install from a clone (development)
@@ -44,7 +44,7 @@ With plain `pip`: `python -m venv .venv && source .venv/bin/activate && pip inst
 
 ## GPU notes
 
-- Training uses PyTorch. Install a PyTorch build that matches your CUDA driver **first** if the default wheel from PyPI does not suit your machine. The [PyTorch install selector](https://pytorch.org/get-started/locally/) gives the right command.
+- Training uses PyTorch. Install a PyTorch build that matches your CUDA driver first if the default wheel from PyPI does not suit your machine. The [PyTorch install selector](https://pytorch.org/get-started/locally/) gives the right command.
 - `device="auto"` (the default in every config) uses CUDA when it is available and falls back to the CPU. Pass `device="cpu"` or `device="cuda"` to force a choice.
 - To hide the GPUs from a run, set `CUDA_VISIBLE_DEVICES=""`.
 - The scripts in `examples/` are written for one GPU; the largest one (language ACORN-Multi) needs a data-centre GPU with plenty of memory. Each demo notebook states its GPU and run time in a Requirements table.

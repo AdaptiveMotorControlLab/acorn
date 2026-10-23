@@ -1,6 +1,6 @@
 # Language datasets
 
-The *language datasets* are recordings of people with paralysis attempting to write or speak sentences, which ACORN decodes into text. The paper uses four.
+The language datasets are recordings of people with paralysis attempting to write or speak sentences, which ACORN decodes into text. The paper uses four.
 
 | Paper name | Dataset key | Task | Participant |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Their chronological split into seen and unseen days is in [Seen and unseen days]
 
 ## How language training differs
 
-For these datasets the label is a **transcript**, a sentence that is shorter than the neural recording and not aligned to time bins. So the encoder and a GRU decoder are trained together with a **CTC** loss (the standard loss for unaligned sequences), using `SequenceTrainConfig` instead of `TrainConfig`. `acorn.train_model` picks the right runner from the config class. [Language decoding](../concepts/language-decoding.md) explains CTC, CER, PER and WER.
+For these datasets the label is a transcript, a sentence that is shorter than the neural recording and not aligned to time bins. So the encoder and a GRU decoder are trained together with a CTC loss (the standard loss for unaligned sequences), using `SequenceTrainConfig` instead of `TrainConfig`. `acorn.train_model` picks the right runner from the config class. [Language decoding](../concepts/language-decoding.md) explains CTC, CER, PER and WER.
 
 ## Train ACORN
 
@@ -36,24 +36,24 @@ print(result.metrics["cer_mean"])
 
 These are the paper's language settings, and the same as `examples/nlp21_acorn.py`; the experiment `nlp21-acorn` in [Reproduce the paper](../reproduce.md) runs them at the full schedule. The rest of the paper's values are the defaults of `SequenceTrainConfig`: a 5-layer bidirectional GRU of 1,024 units (`layers=5`, `hidden=1024`, `bidir=True`) and encoder learning rate `enc_lr=0.02`. Mind the two widths: `hidden_dim` is the width of the ACORN encoder (256), `hidden` the width of the GRU decoder.
 
-- One key gives single-dataset **ACORN**. Pass all four (`["speech24", "nlp10", "nlp21", "speech45"]`) for **ACORN-Multi**; the recipe is the same.
-- `eps=0.8` is the paper's perturbation radius for the language datasets. Set `enabled=False` for the **CEBRA** baseline.
+- One key gives single-dataset ACORN. Pass all four (`["speech24", "nlp10", "nlp21", "speech45"]`) for ACORN-Multi; the recipe is the same.
+- `eps=0.8` is the paper's perturbation radius for the language datasets. Set `enabled=False` for the CEBRA baseline.
 - Dryad file downloads need `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in the environment. See [Data sources](data-sources.md#dryad-language-datasets).
 
 ## Read the result
 
 `result.metrics` holds the pre-LM scores, that is the error of the plain greedy CTC decoding of the characters (handwriting) or phonemes (speech):
 
-- **CER** for handwriting and **PER** for speech, the error rate per character or per phoneme,
+- CER for handwriting and PER for speech, the error rate per character or per phoneme,
 - reported per dataset, in `result.metrics["per_dataset"][key]["cer"]`, and as a mean across the datasets you trained, in `result.metrics["cer_mean"]`. The key is `cer` for the speech datasets too, where the value is the phoneme error rate.
 
 Each score pools the whole test set of a dataset: the seen-day test set and the unseen days together. For the two separately, call `acorn.eval.seen_unseen_errors(result)`: it returns the pre-LM `seen`, `unseen` and `all` error of each dataset, where `all` is the score above.
 
-The paper's headline numbers are **post-LM** word and character error rates, after the language-model stage below, so they are not directly comparable to the pre-LM scores.
+The paper's headline numbers are post-LM word and character error rates, after the language-model stage below, so they are not directly comparable to the pre-LM scores.
 
 ## Language-model rescoring (optional)
 
-A language model corrects the raw decoding using what it knows about English. The paper applies one after decoding. Here it is an **optional next step** on a saved run; `train_model` never turns it on.
+A language model corrects the raw decoding using what it knows about English. The paper applies one after decoding. Here it is an optional next step on a saved run; `train_model` never turns it on.
 
 ```python
 import acorn
@@ -71,7 +71,7 @@ Start with handwriting (`nlp21`, `nlp10`). Speech uses the same API on a much he
 
 ### What you need
 
-- **Docker**, on your `PATH` with the daemon running. The first call builds two images (Kaldi on CPU, a neural language model on CUDA). You do not install Kaldi or `transformers` on the host.
+- Docker, on your `PATH` with the daemon running. The first call builds two images (Kaldi on CPU, a neural language model on CUDA). You do not install Kaldi or `transformers` on the host.
 - Handwriting can run the neural step on CPU (slowly). Speech needs Docker's NVIDIA runtime (`nvidia-container-toolkit`, so that `docker info` lists `nvidia`), not only `nvidia-smi` on the host.
 
 ### What the call does
@@ -98,6 +98,6 @@ ACORN reuses the decoding settings of the NLP21 data release (the CORP baseline)
 
 ### Errors
 
-`LmPrerequisiteError` means the call stopped **before** rescoring: Docker is missing or its daemon is down, speech has no NVIDIA runtime, or the RAM is below the preset after the 90% host cap.
+`LmPrerequisiteError` means the call stopped before rescoring: Docker is missing or its daemon is down, speech has no NVIDIA runtime, or the RAM is below the preset after the 90% host cap.
 
 The [NLP21 language-model demo](../demos/index.md) loads the released ACORN and CEBRA packs, decodes, rescores with this stage and compares the error before and after it.

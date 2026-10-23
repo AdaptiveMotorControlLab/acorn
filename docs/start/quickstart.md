@@ -1,6 +1,6 @@
 # Quickstart
 
-This page gets you to a first result. Loading a pretrained model takes minutes; a demo or a short training run takes longer, and the first run downloads data. Pick one of three routes. All of them end with the same question: *how well does the model do on days it never saw?* That is the number that shows whether recalibration is needed (see [seen and unseen days](../concepts/seen-and-unseen-days.md)).
+This page gets you to a first result. Loading a pretrained model takes minutes; a demo or a short training run takes longer, and the first run downloads data. Pick one of three routes. All of them end with the same question: how well does the model do on days it never saw? That is the number that shows whether recalibration is needed (see [seen and unseen days](../concepts/seen-and-unseen-days.md)).
 
 ## Route 1: open a demo notebook
 
@@ -45,8 +45,8 @@ This 500-step run is a quick end-to-end check. Increase `n_batch` and `n_decoder
 :::{admonition} What each line means
 :class: tip
 
-- `dataset_keys`: which dataset or datasets to train on. One key gives single-dataset ACORN; several keys give **ACORN-Multi**.
-- `adv`: the adversarial part. `eps` is the radius of the ℓ2 ball the attack may use, and `style` is the shape of that ball. Setting `enabled=False` gives plain contrastive training, which the paper calls **CEBRA**.
+- `dataset_keys`: which dataset or datasets to train on. One key gives single-dataset ACORN; several keys give ACORN-Multi.
+- `adv`: the adversarial part. `eps` is the radius of the ℓ2 ball the attack may use, and `style` is the shape of that ball. Setting `enabled=False` gives plain contrastive training, which the paper calls CEBRA.
 - `result.metrics`: scores on the seen-day test set (`r2_seen_test`) and on the unseen days (`r2_mean_unseen`).
 
 See [How ACORN trains](../concepts/how-acorn-trains.md) for the full list of settings.

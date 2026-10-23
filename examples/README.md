@@ -19,18 +19,18 @@ To run a paper experiment at its full training schedule, use [`reproduction/`](r
 
 Training scripts are named `<dataset>_<model>[_<variant>].py`.
 
-- **Dataset**: `macaque` (the four macaque motor datasets together), `macaque_iwj`,
+- Dataset: `macaque` (the four macaque motor datasets together), `macaque_iwj`,
   `macaque_com`, `macaque_rtm`, `macaque_pgp` (IW-J, CO-M, RT-M, PG-P), `perich` (the 111-session
   Perich dataset), `nlp10`, `nlp21`, `speech24`, `speech45`, `language` (all four language
   datasets together) and `hippocampus` (beyond the paper).
-- **Model**: `acorn`, `acorn_multi` (one model trained jointly on several datasets), `cebra`
+- Model: `acorn`, `acorn_multi` (one model trained jointly on several datasets), `cebra`
   (ACORN with the adversarial term removed, the paper's CEBRA), `acorn_rn` (ACORN-RN, random noise
   in place of the worst-case perturbation).
-- **Variant**: `selfsup` (self-supervised, time-contrastive encoder; the default is supervised,
+- Variant: `selfsup` (self-supervised, time-contrastive encoder; the default is supervised,
   behavior-guided), `zscore` / `no_zscore` (spike z-score on or off; off is the library default),
   `matched` (single-dataset ACORN trained with the ACORN-Multi settings), `full_session`,
   `defaults` (library defaults, not a paper experiment).
-- **Evaluation scripts** are named `eval_<what>[_<dataset>].py`.
+- Evaluation scripts are named `eval_<what>[_<dataset>].py`.
 
 ## How to run
 
@@ -115,7 +115,7 @@ prints its usage.
 
 ## Beyond the paper: rat hippocampus
 
-The rat hippocampus data (CEBRA's classic benchmark) is **not** in the paper. These scripts are
+The rat hippocampus data (CEBRA's classic benchmark) is not in the paper. These scripts are
 supplementary and match no figure or table.
 
 | Script | What it is |

@@ -147,10 +147,10 @@ done
 
 Each experiment's settings are the constants in [`experiments.py`](https://github.com/AdaptiveMotorControlLab/acorn/blob/main/examples/reproduction/experiments.py); `--dry-run` prints them for one experiment. `--steps-scale 0.01` multiplies the step counts for a quick check, and the default 1.0 is the full schedule.
 
-- **Language** (CTC): 20,000 encoder steps, batch size 16, 5-layer bidirectional GRU of 1,024 units, encoder learning rate 0.02; ACORN uses ε = 0.8 with style `channel`, CEBRA turns the adversarial term off, ACORN-RN uses Gaussian noise on the same ball.
-- **Motor** (macaque): 30,000 encoder steps and 30,000 decoder steps, batch size 1024, Adam learning rate 0.02 decaying to 10%, encoder width 256, ε = 0.5 with style `channel`, PGD in the encoder and the decoder fit.
-- **Perich, one session** (CO-C 1): batch size 2048, learning rate 3e-4, decoder 2,500 steps; 2,500 encoder steps for ACORN and 5,000 for CEBRA; ε = 0.5 with style `time_bin`.
-- **Perich, all 111 sessions**: 40,000 encoder steps, batch size 2048, learning rate 1e-4, decoder 2,500 steps; ε = 0.5 with style `time_bin` (`oneshot` for the random-noise ablation).
+- Language (CTC): 20,000 encoder steps, batch size 16, 5-layer bidirectional GRU of 1,024 units, encoder learning rate 0.02; ACORN uses ε = 0.8 with style `channel`, CEBRA turns the adversarial term off, ACORN-RN uses Gaussian noise on the same ball.
+- Motor (macaque): 30,000 encoder steps and 30,000 decoder steps, batch size 1024, Adam learning rate 0.02 decaying to 10%, encoder width 256, ε = 0.5 with style `channel`, PGD in the encoder and the decoder fit.
+- Perich, one session (CO-C 1): batch size 2048, learning rate 3e-4, decoder 2,500 steps; 2,500 encoder steps for ACORN and 5,000 for CEBRA; ε = 0.5 with style `time_bin`.
+- Perich, all 111 sessions: 40,000 encoder steps, batch size 2048, learning rate 1e-4, decoder 2,500 steps; ε = 0.5 with style `time_bin` (`oneshot` for the random-noise ablation).
 
 ## Evaluate a run
 
@@ -160,8 +160,8 @@ Language runs report CER (PER for the speech datasets) at the end of training, s
 
 ## Other ways to run
 
-- **Quick scripts**: one training script per experiment in [`examples/*.py`](https://github.com/AdaptiveMotorControlLab/acorn/blob/main/examples/README.md), for example `python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42`; they take `--output-dir` and `--seed`, and use short schedules for a fast first run.
-- **Demo notebooks**: lighter walkthroughs with plots, for a first look at ACORN; see the [demo gallery](demos/index.md).
+- Quick scripts: one training script per experiment in [`examples/*.py`](https://github.com/AdaptiveMotorControlLab/acorn/blob/main/examples/README.md), for example `python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42`; they take `--output-dir` and `--seed`, and use short schedules for a fast first run.
+- Demo notebooks: lighter walkthroughs with plots, for a first look at ACORN; see the [demo gallery](demos/index.md).
 
 ## Run time
 

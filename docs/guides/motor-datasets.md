@@ -1,6 +1,6 @@
 # Motor datasets
 
-The *motor datasets* are recordings from the motor cortex of rhesus macaques, decoded into hand movement or muscle activity. The paper uses them in two ways: four macaque datasets for zero-shot decoding across recording days, and the 111-session Perich corpus for robustness tests. This guide shows how to train and read each.
+The motor datasets are recordings from the motor cortex of rhesus macaques, decoded into hand movement or muscle activity. The paper uses them in two ways: four macaque datasets for zero-shot decoding across recording days, and the 111-session Perich corpus for robustness tests. This guide shows how to train and read each.
 
 If you have not read it yet, [Seen and unseen days](../concepts/seen-and-unseen-days.md) explains the evaluation protocol that the scores below follow.
 
@@ -13,7 +13,7 @@ If you have not read it yet, [Seen and unseen days](../concepts/seen-and-unseen-
 | IW-J | `iw_j` | EMG of 7 forearm muscles, isometric wrist task (monkey J) | 20 |
 | PG-P | `pg_p` | EMG of forearm and hand muscles, power grasp (monkey P) | 9 |
 
-Keys are case-insensitive, and `-` and `_` are interchangeable, so `"IW-J"`, `"iw_j"` and `"Iw_J"` all select the same dataset. Each macaque dataset has exactly one *seen day*, the first recording day: ACORN trains on its training trials only. The test trials of that day form the seen-day test set, and the test trials of every later day form the unseen-day test sets. All four datasets are downloaded from Google Drive; see [Data sources](data-sources.md).
+Keys are case-insensitive, and `-` and `_` are interchangeable, so `"IW-J"`, `"iw_j"` and `"Iw_J"` all select the same dataset. Each macaque dataset has exactly one seen day, the first recording day: ACORN trains on its training trials only. The test trials of that day form the seen-day test set, and the test trials of every later day form the unseen-day test sets. All four datasets are downloaded from Google Drive; see [Data sources](data-sources.md).
 
 ### Perich sessions (111 sessions)
 
@@ -31,7 +31,7 @@ The Perich corpus has 111 reaching sessions from four monkeys. Keys follow `peri
 
 `CO` is centre-out reaching and `RT` is random-target reaching. In plots and logs a session is labelled `CO-C 1`. The downloaded files live under folders named in the older `SUBJECT-TASK` order (`perich/C-CO/`); you never need to touch them.
 
-Unlike the macaque datasets, Perich is a **within-session** benchmark: every session is split into training and test trials, and models are scored on the test trials of the same sessions. There are no unseen days. The paper uses it to stress-test encoders with Gaussian noise and PGD attacks (see [Robustness evaluation](../concepts/robustness.md)).
+Unlike the macaque datasets, Perich is a within-session benchmark: every session is split into training and test trials, and models are scored on the test trials of the same sessions. There are no unseen days. The paper uses it to stress-test encoders with Gaussian noise and PGD attacks (see [Robustness evaluation](../concepts/robustness.md)).
 
 ## Train ACORN on one dataset
 
@@ -61,10 +61,10 @@ These are the settings of the [IW-J demo](../demos/index.md) and of `examples/ma
 
 What the settings mean:
 
-- `adv` turns on the adversarial term. `eps=0.5` is the radius of the ℓ2 ball and `style="channel"` draws one ball per neuron over the 36-bin input window. Set `enabled=False` to train plain contrastive **CEBRA** for comparison.
+- `adv` turns on the adversarial term. `eps=0.5` is the radius of the ℓ2 ball and `style="channel"` draws one ball per neuron over the 36-bin input window. Set `enabled=False` to train plain contrastive CEBRA for comparison.
 - `embedding_dim` is the embedding size *d* (64 in the paper), and `hidden_dim` is the width of the encoder channels (256 in the paper for the macaque datasets).
 - `enc_optimizer`, `enc_lr`, `enc_lr_decay` and `enc_grad_clip` set how the encoder is optimised; `decoder_keep_best` and `decoder_val_checkpoint` set how the decoder is fitted.
-- The default `recipe="offset36_gru"` is the multi-session model with a GRU decoder (*offset36* means a 36-bin receptive field). [Customize the model](customize-the-model.md) explains recipes.
+- The default `recipe="offset36_gru"` is the multi-session model with a GRU decoder (offset36 means a 36-bin receptive field). [Customize the model](customize-the-model.md) explains recipes.
 
 [How ACORN trains](../concepts/how-acorn-trains.md) documents every field.
 
@@ -81,7 +81,7 @@ cfg = acorn.TrainConfig(
 result = acorn.train_model(cfg)
 ```
 
-Each dataset keeps its own input layer (*projection*) and decoder, and all of them share the encoder. The Perich corpus works the same way. With Perich sessions the paper uses `style="time_bin"` (one ball per time bin across neurons):
+Each dataset keeps its own input layer (projection) and decoder, and all of them share the encoder. The Perich corpus works the same way. With Perich sessions the paper uses `style="time_bin"` (one ball per time bin across neurons):
 
 ```python
 keys = [f"perich_co_c_{i}" for i in range(1, 54)]   # the 53 CO-C sessions
@@ -109,7 +109,7 @@ For example, `result.metrics["per_dataset"]["iw_j"]["r2_mean_unseen"]`. The top 
 
 ## Self-supervised training
 
-By default the encoder is *supervised*: positives for the contrastive loss come from similar behaviour. To train the encoder with no behaviour labels at all, set `conditional="time"`; positives then come from nearby moments in time, and labels are used only afterwards to fit the decoder. See [How ACORN trains](../concepts/how-acorn-trains.md#step-1-contrastive-learning-in-the-cebra-style).
+By default the encoder is supervised: positives for the contrastive loss come from similar behaviour. To train the encoder with no behaviour labels at all, set `conditional="time"`; positives then come from nearby moments in time, and labels are used only afterwards to fit the decoder. See [How ACORN trains](../concepts/how-acorn-trains.md#step-1-contrastive-learning-in-the-cebra-style).
 
 ## Scripts and demos
 
@@ -121,7 +121,7 @@ By default the encoder is *supervised*: positives for the contrastive loss come 
 :::{admonition} Not in the paper
 :class: warning
 
-The rat hippocampus data are the classic benchmark of CEBRA, the method ACORN builds on. They are **not** part of the paper. ACORN supports them as a supplementary example, and no paper result refers to them.
+The rat hippocampus data are the classic benchmark of CEBRA, the method ACORN builds on. They are not part of the paper. ACORN supports them as a supplementary example, and no paper result refers to them.
 :::
 
 Four rats are available under the keys `hippo_achilles`, `hippo_buddy`, `hippo_cicero` and `hippo_gatsby`. The task is to decode the animal's position on a linear track from hippocampal activity. The data are Figshare downloads (same URLs and checksums as CEBRA's benchmark).

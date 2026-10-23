@@ -4,17 +4,17 @@ ACORN is evaluated on two kinds of recording days: seen days, whose training tri
 
 ## The two kinds of day
 
-A **session** is one recording day (in the code, one dataset key). Sessions are ordered in time, and the evaluation splits them chronologically.
+A session is one recording day (in the code, one dataset key). Sessions are ordered in time, and the evaluation splits them chronologically.
 
-**Seen days** are the sessions whose training trials were used to train the model. Each seen day is split into:
+Seen days are the sessions whose training trials were used to train the model. Each seen day is split into:
 
-- a **training partition**, used to fit the model,
-- a **validation partition**, carved out of the training trials and used to choose hyperparameters,
-- a **test partition**, held out and never used for training.
+- a training partition, used to fit the model,
+- a validation partition, carved out of the training trials and used to choose hyperparameters,
+- a test partition, held out and never used for training.
 
-The test partitions of all seen days together form the **seen-day test set**.
+The test partitions of all seen days together form the seen-day test set.
 
-**Unseen days** are later sessions that were never used for training, model selection or normalisation. ACORN decodes them with frozen parameters: no recalibration, no labels, no neural data, and no new-session trials. Their trials form the **unseen-day test set**.
+Unseen days are later sessions that were never used for training, model selection or normalisation. ACORN decodes them with frozen parameters: no recalibration, no labels, no neural data, and no new-session trials. Their trials form the unseen-day test set.
 
 ```text
  time ─────────────────────────────────────────────────────────────►
@@ -32,14 +32,14 @@ The test partitions of all seen days together form the **seen-day test set**.
 
 Two details are worth keeping in mind:
 
-- The split is **chronological**. Unseen days come after the seen days, so the unseen-day test set measures what happens as time passes and the recordings drift. That is exactly the situation a BCI user faces.
+- The split is chronological. Unseen days come after the seen days, so the unseen-day test set measures what happens as time passes and the recordings drift. That is exactly the situation a BCI user faces.
 - Everything the model learns, including normalisation statistics, comes from seen-day training trials. Nothing from an unseen day leaks in.
 
 ## How each dataset is split
 
 ### Language datasets
 
-For each language dataset, the recording days are divided chronologically into an earlier half (seen days) and a later half (unseen days). Each seen day is partitioned into training and test trials, and the test trials of all seen days form the seen-day test set. **All** trials of the unseen days form the unseen-day test set. Counts are sentences.
+For each language dataset, the recording days are divided chronologically into an earlier half (seen days) and a later half (unseen days). Each seen day is partitioned into training and test trials, and the test trials of all seen days form the seen-day test set. All trials of the unseen days form the unseen-day test set. Counts are sentences.
 
 | Dataset | Task | Sessions | Seen days | Unseen days | Train / seen-test / unseen-test sentences |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ The unseen days cover a long stretch of time: NLP21 spans about 9.5 months and S
 
 ### Macaque motor datasets (CO-M, RT-M, IW-J, PG-P)
 
-Each macaque dataset has a **single** seen day: the first recording day, called the source session. Every day is split 80/20 into training and test trials. ACORN is trained **only on the training partition of day 1**. Day 1's test partition is the seen-day test set, and the **test partitions** of all later days are the unseen-day test sets.
+Each macaque dataset has a single seen day: the first recording day, called the source session. Every day is split 80/20 into training and test trials. ACORN is trained only on the training partition of day 1. Day 1's test partition is the seen-day test set, and the test partitions of all later days are the unseen-day test sets.
 
 | Dataset | Target | Recording days | Day 1 train / test trials | Unseen-day test trials |
 |---|---|---|---|---|
@@ -64,14 +64,14 @@ Each macaque dataset has a **single** seen day: the first recording day, called 
 Note the difference from the language datasets: on macaque data the unseen-day test sets use only the 20% test partition of each later day (the training partitions of later days are not part of ACORN's evaluation). ACORN-Multi is trained jointly on the day-1 training data of all four datasets.
 
 :::{note}
-The recalibration baselines (ADAN, CycleGAN, FDA) are additionally given the *unlabelled* training partition of each later day to realign on before they are tested on it. ACORN receives nothing from later days. Keep this asymmetry in mind when you compare: those baselines use information from the unseen days that ACORN does not.
+The recalibration baselines (ADAN, CycleGAN, FDA) are additionally given the unlabelled training partition of each later day to realign on before they are tested on it. ACORN receives nothing from later days. Keep this asymmetry in mind when you compare: those baselines use information from the unseen days that ACORN does not.
 :::
 
 ### Perich dataset (111 sessions): no unseen days
 
-The Perich corpus is a **within-session** benchmark. It has 111 reaching sessions from four monkeys. Each session is split into training and test trials (21,865 training and 5,519 test trials in total, about 80/20), models are trained on the training trials, and they are evaluated on the test trials of the *same* sessions. ACORN-Multi is one model trained jointly on all 111 sessions.
+The Perich corpus is a within-session benchmark. It has 111 reaching sessions from four monkeys. Each session is split into training and test trials (21,865 training and 5,519 test trials in total, about 80/20), models are trained on the training trials, and they are evaluated on the test trials of the same sessions. ACORN-Multi is one model trained jointly on all 111 sessions.
 
-So the Perich results do **not** involve unseen days. They are used to test robustness to synthetic noise and attacks, covered in [robustness evaluation](robustness.md).
+So the Perich results do not involve unseen days. They are used to test robustness to synthetic noise and attacks, covered in [robustness evaluation](robustness.md).
 
 ## Why the unseen-day number is the one that matters
 
@@ -87,12 +87,12 @@ In the paper, ACORN-Multi's macro-averaged language error is 0.097 on seen days 
 
 ## Reading the figures
 
-In every ACORN figure, bars for **unseen days are hatched** and bars for seen days are solid, in the same colour. A divider line or bracket separates the seen-day segment from the unseen-day segments. Hatching is used for nothing else.
+In every ACORN figure, bars for unseen days are hatched and bars for seen days are solid, in the same colour. A divider line or bracket separates the seen-day segment from the unseen-day segments. Hatching is used for nothing else.
 
 In code, results are reported separately for the seen-day test set and for each unseen day (for example the seen-day test R² and a per-day dictionary of unseen-day R²), so you can reproduce the same split in your own plots.
 
 ## Scope
 
-Unseen means unseen **sessions** of a participant, task and electrode array that were represented in training (see [why ACORN](why-acorn.md)).
+Unseen means unseen sessions of a participant, task and electrode array that were represented in training (see [why ACORN](why-acorn.md)).
 
 Next: [How ACORN trains](how-acorn-trains.md)

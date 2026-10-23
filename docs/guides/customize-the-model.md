@@ -7,7 +7,7 @@ ACORN is built from replaceable parts. This guide names them, shows which settin
 | Part | Class | Role |
 |---|---|---|
 | Encoder | `AcornEncoder` | Maps a 36-bin window of neural activity to an embedding (d = 64) |
-| Projection | `SessionInputLayer` | One input layer per dataset (*source*), so datasets with different neuron counts share one encoder |
+| Projection | `SessionInputLayer` | One input layer per dataset (source), so datasets with different neuron counts share one encoder |
 | Decoder | `GRUDecoder` | A GRU that reads embeddings and outputs movement or muscle activity |
 | Adversarial decoder | `AdversarialGRUDecoder` | The same decoder, trained against PGD attacks on its input embeddings. Selected with `decoder_adv="pgd"` |
 | Random-noise decoder | `RandomNoiseGRUDecoder` | The decoder of the ACORN-RN control: random noise instead of a worst-case attack. Selected with `decoder_adv="oneshot"` |
@@ -16,15 +16,15 @@ ACORN is built from replaceable parts. This guide names them, shows which settin
 
 ## Recipes
 
-A **recipe** is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. Three ship with ACORN:
+A recipe is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. Three ship with ACORN:
 
 | Recipe | For | What it does |
 |---|---|---|
 | `offset36_gru` | motor (time-binned) | The multi-session model with a GRU decoder. The default |
-| `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` from the bundled CEBRA code. It is **not** the multi-session recipe |
+| `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` from the bundled CEBRA code. It is not the multi-session recipe |
 | `offset36_ctc` | language (sequence) | Joint contrastive and CTC training. The default for `SequenceTrainConfig` |
 
-*offset36* names the encoder's 36-bin receptive field. List what is registered:
+offset36 names the encoder's 36-bin receptive field. List what is registered:
 
 ```python
 import acorn

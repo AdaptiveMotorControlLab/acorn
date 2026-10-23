@@ -27,7 +27,7 @@ The four macaque archives are fetched with `gdown`. Google Drive publishes no ch
 
 ## Dryad (language datasets)
 
-Listings are anonymous, but the **file bytes** require a bearer token. That is a rule of the Dryad API, not something ACORN can avoid.
+Listings are anonymous, but the file bytes require a bearer token. That is a rule of the Dryad API, not something ACORN can avoid.
 
 ### Credentials (non-interactive)
 

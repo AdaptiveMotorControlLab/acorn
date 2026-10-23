@@ -38,7 +38,7 @@ Skip training. Load a published model with one line of Python.
 | Reproduce a figure or table from the paper | [Reproduce the paper](../reproduce.md) |
 
 :::{tip}
-Unfamiliar word? Terms such as *seen day*, *unseen day*, *source* and *recipe* are defined in the [glossary](../concepts/glossary.md).
+Unfamiliar word? Terms such as seen day, unseen day, source and recipe are defined in the [glossary](../concepts/glossary.md).
 :::
 
 ```{toctree}

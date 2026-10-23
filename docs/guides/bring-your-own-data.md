@@ -1,23 +1,23 @@
 # Bring your own data
 
-This guide is for recordings that are not one of the paper datasets. You **register** a dataset, which tells ACORN where the files are and how to read them. After that, your key works everywhere a built-in key does.
+This guide is for recordings that are not one of the paper datasets. You register a dataset, which tells ACORN where the files are and how to read them. After that, your key works everywhere a built-in key does.
 
 There are two kinds of dataset, matching the two kinds of label (see [Language decoding](../concepts/language-decoding.md) and [How ACORN trains](../concepts/how-acorn-trains.md)):
 
 | Your labels are... | Example | Register with | Train with |
 |---|---|---|---|
-| **time-binned**: one label vector per neural time bin | cursor position, EMG, rat position | `DatasetSpec` | `TrainConfig` |
-| **sequences**: a transcript shorter than the recording | handwriting, speech | `SequenceDatasetSpec` | `SequenceTrainConfig` |
+| time-binned: one label vector per neural time bin | cursor position, EMG, rat position | `DatasetSpec` | `TrainConfig` |
+| sequences: a transcript shorter than the recording | handwriting, speech | `SequenceDatasetSpec` | `SequenceTrainConfig` |
 
 ## What ACORN needs from your data
 
-1. **Binned neural activity**: an array of shape `(T, n_neurons)`, one row per time bin (spike counts or a smoothed rate).
-2. **Labels**: for time-binned data an array `(T, n_labels)`; for sequence data a short integer array per trial (the transcript) plus a vocabulary.
-3. **Chronologically ordered sessions** (recording days), so that earlier days can be *seen* and later days *unseen*. Train on the first days only; the later days must never be used for training, model selection or normalisation. See [Seen and unseen days](../concepts/seen-and-unseen-days.md).
+1. Binned neural activity: an array of shape `(T, n_neurons)`, one row per time bin (spike counts or a smoothed rate).
+2. Labels: for time-binned data an array `(T, n_labels)`; for sequence data a short integer array per trial (the transcript) plus a vocabulary.
+3. Chronologically ordered sessions (recording days), so that earlier days can be seen and later days unseen. Train on the first days only; the later days must never be used for training, model selection or normalisation. See [Seen and unseen days](../concepts/seen-and-unseen-days.md).
 
 ## Time-binned datasets
 
-A dataset belongs to a *group* (`perich`, `hippo` or `macaque`) that has a loader for one file format. The easiest case is a new session in a format that a group already reads:
+A dataset belongs to a group (`perich`, `hippo` or `macaque`) that has a loader for one file format. The easiest case is a new session in a format that a group already reads:
 
 1. Open the group module under `acorn/data/groups/` (`perich/`, `hippo/` or `macaque/`).
 2. Add a `DatasetSpec` (macaque) or extend the group's session table (Perich sessions, hippocampus rats), so that the registry picks it up.
@@ -66,7 +66,7 @@ If your files are in a format no group reads (a different NWB layout, HDF5, NPZ.
 3. Use the existing disk-cache helpers so that repeated runs are fast.
 4. Add a small unit test that loads a tiny fixture.
 
-The loaders for **Perich** and **hippocampus** assume the layouts of their public downloads; a different NWB schema or joblib payload is loader work, not just a registry entry.
+The loaders for Perich and hippocampus assume the layouts of their public downloads; a different NWB schema or joblib payload is loader work, not just a registry entry.
 
 ## Sequence datasets
 

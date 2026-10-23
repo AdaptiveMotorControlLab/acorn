@@ -6,14 +6,14 @@ This guide shows how to score a trained model the way the paper does: on seen an
 
 Every training run scores the model on two kinds of day (see [Seen and unseen days](../concepts/seen-and-unseen-days.md) for the protocol):
 
-- the **seen-day test set**: the test trials of each day the model trained on, kept apart from training (for the macaque datasets, the last 20% in time of the day's recording),
-- the **unseen-day test sets**: later days the model never touched. This is the number that shows whether recalibration is needed.
+- the seen-day test set: the test trials of each day the model trained on, kept apart from training (for the macaque datasets, the last 20% in time of the day's recording),
+- the unseen-day test sets: later days the model never touched. This is the number that shows whether recalibration is needed.
 
 For the motor datasets the scores are in `result.metrics["per_dataset"][key]`: `r2_seen_test`, `r2_unseen` (a dict with one value per unseen day), `r2_mean_unseen` and `r2_all_days`. Perich and hippocampus sessions have a single day, so only `r2_seen_test` is meaningful for them.
 
 For the language datasets the pre-LM error rate of each dataset (CER for handwriting, PER for speech) is `result.metrics["per_dataset"][key]["cer"]`, with the mean over datasets in `result.metrics["cer_mean"]`. The key is `cer` for the speech datasets too, and the score pools the seen-day test set and the unseen days; `acorn.eval.seen_unseen_errors(result)` returns the two separately. The post-LM word error rates come from the [language-model stage](language-datasets.md#language-model-rescoring-optional).
 
-Compare ACORN with **CEBRA** by training twice with the same settings, once with `adv=acorn.AdvConfig(enabled=True, ...)` and once with `enabled=False`. The difference between the two runs isolates the effect of the adversarial term.
+Compare ACORN with CEBRA by training twice with the same settings, once with `adv=acorn.AdvConfig(enabled=True, ...)` and once with `enabled=False`. The difference between the two runs isolates the effect of the adversarial term.
 
 ## Re-score a model
 

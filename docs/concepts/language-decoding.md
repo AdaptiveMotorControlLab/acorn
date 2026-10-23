@@ -15,15 +15,15 @@ Speech decoding works on phonemes, which are produced faster than handwritten ch
 
 ### Why CTC
 
-A sentence is much shorter than the neural recording that produced it, and nothing says which time bin belongs to which character or phoneme. **Connectionist temporal classification (CTC)** solves this without alignment labels. At every time bin the decoder emits a probability distribution over the tokens plus a special **blank** symbol (the "emit nothing" class). A path of per-bin choices is turned into a sentence by two rules: merge consecutive repeats, then delete blanks. For example, `a, blank, a, a, blank, b, b` becomes `a, a, b`. Training maximises the total probability of all paths that collapse to the true sentence.
+A sentence is much shorter than the neural recording that produced it, and nothing says which time bin belongs to which character or phoneme. Connectionist temporal classification (CTC) solves this without alignment labels. At every time bin the decoder emits a probability distribution over the tokens plus a special blank symbol (the "emit nothing" class). A path of per-bin choices is turned into a sentence by two rules: merge consecutive repeats, then delete blanks. For example, `a, blank, a, a, blank, b, b` becomes `a, a, b`. Training maximises the total probability of all paths that collapse to the true sentence.
 
-The blank also lets two identical letters in a row survive the merge, and it is not the same as the speech *silence* token, which is a real class.
+The blank also lets two identical letters in a row survive the merge, and it is not the same as the speech silence token, which is a real class.
 
 ## Pre-LM: reading the decoder directly
 
-**Pre-LM** error is computed from the decoder output alone by **greedy CTC decoding**: take the most probable token in each bin, merge repeats, drop blanks. No dictionary and no language knowledge are involved, so it shows the raw quality of the neural decoder. It is also the quantity the language-model stage has to correct.
+Pre-LM error is computed from the decoder output alone by greedy CTC decoding: take the most probable token in each bin, merge repeats, drop blanks. No dictionary and no language knowledge are involved, so it shows the raw quality of the neural decoder. It is also the quantity the language-model stage has to correct.
 
-Pre-LM is scored at the token level: **CER** for handwriting (characters) and **PER** for speech (phonemes). The paper uses PER for the speech datasets, because their pre-LM tokens are phonemes, not characters.
+Pre-LM is scored at the token level: CER for handwriting (characters) and PER for speech (phonemes). The paper uses PER for the speech datasets, because their pre-LM tokens are phonemes, not characters.
 
 ## The error rates
 
@@ -35,18 +35,18 @@ $$
 
 | Metric | Token | Where it is used |
 |---|---|---|
-| **CER** (character error rate) | character | pre-LM for handwriting; post-LM for all four datasets (on the characters of the final sentence) |
-| **PER** (phoneme error rate) | phoneme | pre-LM for speech |
-| **WER** (word error rate) | word | post-LM for all four datasets |
+| CER (character error rate) | character | pre-LM for handwriting; post-LM for all four datasets (on the characters of the final sentence) |
+| PER (phoneme error rate) | phoneme | pre-LM for speech |
+| WER (word error rate) | word | post-LM for all four datasets |
 
 Lower is better, and values can exceed 1 when a decoder inserts many tokens. The paper compares the final sentence with the ground truth after lower-casing both and stripping their punctuation. The library does neither: it scores the sentences as they are, so punctuation is part of the score. CER counts every character, punctuation marks included. WER splits the sentence into words and, by default, counts `.` `,` `?` `!` `;` `:` as words of their own (`detach_punct=False`, which the scripts under `examples/` use, keeps them attached to the neighbouring word instead). WER computed here can therefore differ slightly from the paper's.
 
 ## Post-LM: refining the output into sentences
 
-The **post-LM** result comes from an optional language-model stage that turns per-bin token probabilities into sentences. It has two parts, as in the earlier handwriting and speech neuroprostheses that the paper builds on:
+The post-LM result comes from an optional language-model stage that turns per-bin token probabilities into sentences. It has two parts, as in the earlier handwriting and speech neuroprostheses that the paper builds on:
 
-1. An **n-gram language model** applied during a beam search over a weighted finite-state transducer built in Kaldi. It combines the decoder's token probabilities with a word-level prior and returns a short list of candidate sentences (the n-best list).
-2. A **large language model (LLM) rescoring** step, which scores each candidate sentence as a whole and keeps the best one. The LLM only scores candidates; it does not generate text, so it cannot add words that the neural decoder and n-gram search did not propose.
+1. An n-gram language model applied during a beam search over a weighted finite-state transducer built in Kaldi. It combines the decoder's token probabilities with a word-level prior and returns a short list of candidate sentences (the n-best list).
+2. A large language model (LLM) rescoring step, which scores each candidate sentence as a whole and keeps the best one. The LLM only scores candidates; it does not generate text, so it cannot add words that the neural decoder and n-gram search did not propose.
 
 ```{raw} html
 <figure class="acorn-video-figure">
@@ -57,7 +57,7 @@ The **post-LM** result comes from an optional language-model stage that turns pe
 </figure>
 ```
 
-The stage is **never part of any training objective** and receives no information about the recording day. In the paper it is applied identically to every method, with hyperparameters fixed once from earlier work and never tuned on unseen days. Differences in post-LM error therefore reflect differences in the neural decoder alone.
+The stage is never part of any training objective and receives no information about the recording day. In the paper it is applied identically to every method, with hyperparameters fixed once from earlier work and never tuned on unseen days. Differences in post-LM error therefore reflect differences in the neural decoder alone.
 
 A decoder whose pre-LM output has few errors benefits more from the language model than one whose errors are everywhere: a few wrong tokens can be repaired using the word-level prior, but dense errors carry through into the sentence.
 
@@ -77,12 +77,12 @@ Handwriting is decoded well on unseen days, and the language model lowers the er
 The language-model stage is optional and heavy. Training and the pre-LM score do not need it.
 
 :::{warning}
-The stage needs Docker and a lot of memory. Plan for roughly **64 GiB of RAM** for handwriting (NLP) and about **350 GiB** for speech, plus tens of gigabytes of disk for the language-model graphs and weights. Handwriting is the practical first path. Speech uses the same API on a much heavier machine.
+The stage needs Docker and a lot of memory. Plan for roughly 64 GiB of RAM for handwriting (NLP) and about 350 GiB for speech, plus tens of gigabytes of disk for the language-model graphs and weights. Handwriting is the practical first path. Speech uses the same API on a much heavier machine.
 :::
 
 How it works here:
 
-- The n-gram decoder (Kaldi, on CPU) and the neural language model (on CUDA) each run in a **Docker sidecar**. You do not install Kaldi or `transformers` on the host. The first call builds the two images.
+- The n-gram decoder (Kaldi, on CPU) and the neural language model (on CUDA) each run in a Docker sidecar. You do not install Kaldi or `transformers` on the host. The first call builds the two images.
 - Graphs are downloaded from Dryad on first use and cached under `~/.cache/acorn/lm`. Hugging Face model weights use `HF_HOME` or `~/.cache/huggingface`.
 - For handwriting the neural step can fall back to CPU (slowly). Speech needs Docker's NVIDIA runtime, not only `nvidia-smi` on the host.
 - If Docker or RAM requirements are not met, the call raises `LmPrerequisiteError` before doing any work.

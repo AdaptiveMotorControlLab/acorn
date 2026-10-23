@@ -55,7 +55,7 @@ Every term a new user meets, in alphabetical order.
 ::::
 
 :::{tip}
-Looking for a definition? Keep the [glossary](glossary.md) open in a second tab. Terms such as *source*, *recipe*, *seen day* and *pre-LM* are used throughout the docs and the demos.
+Looking for a definition? Keep the [glossary](glossary.md) open in a second tab. Terms such as source, recipe, seen day and pre-LM are used throughout the docs and the demos.
 :::
 
 ## Which page do I need?
