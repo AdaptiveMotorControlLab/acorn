@@ -48,7 +48,7 @@ python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42
 
 `--help` prints what the script trains, with the paper figure or table, and its settings.
 Every training script accepts `--output-dir` (write the run, see [Saving runs](#saving-runs)) and
-`--seed` (default 42; the paper averages over five seeds). Language datasets need Dryad
+`--seed` (default 42; the paper averages over five seeds). Language and macaque datasets need Dryad
 credentials, see [Data sources](../docs/guides/data-sources.md). The settings that the scripts
 use are in the scripts themselves; the library defaults of `TrainConfig` are different.
 

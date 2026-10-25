@@ -162,39 +162,64 @@ def test_loader_is_a_singleton_per_data_root(tmp_path):
         DatasetLoader.reset()
 
 
-def test_download_from_drive_decline_skips_gdown(isolated_loader, monkeypatch):
+def test_prepare_dataset_decline_skips_download(isolated_loader, monkeypatch):
     from acorn.data.consent import DownloadDeclined
 
-    called: list[int] = []
-    monkeypatch.setattr("acorn.data.loader.gdown.download", lambda *a, **k: called.append(1))
     monkeypatch.setattr("builtins.input", lambda *_a, **_k: "n")
+    monkeypatch.setattr(
+        "acorn.data.download._oauth_token",
+        lambda: (_ for _ in ()).throw(AssertionError("oauth")),
+    )
     with pytest.raises(DownloadDeclined):
-        isolated_loader.download_from_drive("Jango_ISO_2015_raw")
-    assert called == []
+        isolated_loader.prepare_dataset("Jango_ISO_2015_raw")
 
 
-def test_download_from_drive_env_skips_input(isolated_loader, monkeypatch):
+def test_prepare_dataset_env_skips_input(isolated_loader, monkeypatch):
     monkeypatch.setenv("ACORN_DOWNLOAD_YES", "1")
     monkeypatch.setattr(
         "builtins.input",
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("input")),
     )
-    monkeypatch.setattr("acorn.data.loader.gdown.download", lambda *a, **k: None)
-    isolated_loader.download_from_drive("Jango_ISO_2015_raw")
+
+    def fake_oauth():
+        raise AssertionError("oauth")
+
+    monkeypatch.setattr("acorn.data.download._oauth_token", fake_oauth)
+    with pytest.raises(AssertionError, match="oauth"):
+        isolated_loader.prepare_dataset("Jango_ISO_2015_raw")
 
 
-def test_prepare_dataset_nonempty_skips_download(isolated_loader, monkeypatch):
+def test_prepare_dataset_incomplete_attempts_download(isolated_loader, monkeypatch):
     from pathlib import Path
 
     name = "Jango_ISO_2015_raw"
     dest = isolated_loader.get_dataset_folder(name)
     Path(dest).mkdir(parents=True, exist_ok=True)
     (Path(dest) / "day0.mat").write_text("x")
+    monkeypatch.setattr("builtins.input", lambda *_a, **_k: "n")
+    monkeypatch.setattr(
+        "acorn.data.download._oauth_token",
+        lambda: (_ for _ in ()).throw(AssertionError("oauth")),
+    )
+    from acorn.data.consent import DownloadDeclined
+
+    with pytest.raises(DownloadDeclined):
+        isolated_loader.prepare_dataset(name)
+
+
+def test_prepare_dataset_complete_skips_download(isolated_loader, monkeypatch):
+    from pathlib import Path
+
+    name = "Jango_ISO_2015_raw"
+    dest = isolated_loader.get_dataset_folder(name)
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    for i in range(20):
+        (Path(dest) / f"day{i}.mat").write_text("x")
 
     def _boom(*args, **kwargs):
         raise AssertionError("download")
 
-    monkeypatch.setattr(isolated_loader, "download_from_drive", _boom)
+    monkeypatch.setattr("acorn.data.loader.confirm_and_download", _boom)
     assert isolated_loader.prepare_dataset(name) == dest
 
 

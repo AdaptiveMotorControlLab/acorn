@@ -36,7 +36,7 @@ Train ACORN on the isometric-wrist EMG dataset and compare it with a Baseline (t
 {bdg-primary-line}`Motor` {bdg-secondary-line}`IW-J`
 
 +++
-~40 min on a free Colab GPU (L4, estimate) · 4 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb)
+~40 min on a free Colab GPU (L4, estimate) · 4 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb)
 :::
 
 :::{grid-item-card} ACORN-Multi on four macaque datasets
@@ -51,7 +51,7 @@ One shared encoder trained jointly on CO-M, RT-M, IW-J and PG-P, compared with a
 {bdg-primary-line}`Motor` {bdg-secondary-line}`CO-M` {bdg-secondary-line}`RT-M` {bdg-secondary-line}`IW-J` {bdg-secondary-line}`PG-P`
 
 +++
-~30 min on a data-centre GPU, about 1 to 1.5 h on a Colab L4 (estimate) · 6 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb)
+~30 min on a data-centre GPU, about 1 to 1.5 h on a Colab L4 (estimate) · 6 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb)
 :::
 
 :::{grid-item-card} Perich reaching, single-session ACORN

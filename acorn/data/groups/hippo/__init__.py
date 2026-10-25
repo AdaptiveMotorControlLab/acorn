@@ -28,7 +28,6 @@ def _build_hippo_specs() -> dict[str, DatasetSpec]:
             num_days=1,
             use_smooth=False,
             xds_smooth=False,
-            gdrive_url=None,
             http_url=HIPPO_HTTP_URLS[rat],
             plot_type="position",
             panel="H",

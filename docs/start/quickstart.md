@@ -21,7 +21,7 @@ More on what is published and how to use it: [Pretrained models](pretrained.md).
 
 ## Route 3: train a small run yourself
 
-This trains ACORN on the macaque IW-J dataset with a handful of steps, so it finishes quickly. The first call downloads the dataset (a few GB from Google Drive); `assume_yes=True` skips the confirmation prompt.
+This trains ACORN on the macaque IW-J dataset with a handful of steps, so it finishes quickly. The first call downloads the dataset from Dryad (about 4 GB); `assume_yes=True` skips the confirmation prompt. Dryad needs API credentials; see [Data sources](../guides/data-sources.md).
 
 ```python
 import acorn
@@ -67,7 +67,7 @@ cfg = acorn.SequenceTrainConfig(
 result = acorn.train_model(cfg)
 ```
 
-The language datasets are hosted on Dryad and need API credentials; see [Data sources](../guides/data-sources.md).
+The language datasets are also hosted on Dryad and need the same API credentials; see [Data sources](../guides/data-sources.md).
 
 ## Where next
 

@@ -45,7 +45,6 @@ dependencies = [
     "scikit-learn",
     "torch",
     "tqdm",
-    "gdown",
     "py7zr",
     "literate-dataclasses",
     "pydantic>=2",
@@ -146,8 +145,6 @@ exclude = ["(?x)(acorn/_vendor/|runs/|logs/|plot/|tests/)"]
 module = [
     "acorn._vendor",
     "acorn._vendor.*",
-    "gdown",
-    "gdown.*",
     "py7zr",
     "py7zr.*",
     "numpy",

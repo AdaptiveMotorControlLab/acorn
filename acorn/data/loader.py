@@ -2,20 +2,16 @@
 
 import os
 import re
-import tempfile
 from datetime import datetime
 from pathlib import Path
 
-import gdown
 import numpy as np
 
-from acorn.data.consent import confirm_download
+from acorn.data.download import confirm_and_download
 from acorn.data.registry import (
+    get_dataset_by_xds_name,
     loader_dataset_names,
-    loader_dataset_urls,
-    loader_file_types,
     loader_num_days,
-    loader_original_names,
 )
 from acorn.log import get_logger
 from acorn.utils.constants import DATA_DIR as _DATA_DIR_PATH
@@ -72,15 +68,12 @@ def emg_preprocessing(
 class DatasetLoader:
     """Singleton loader for XDS-raw and PG-P pickle sessions.
 
-    Registry fields (URLs, day counts, file types) come from ``DATASET_REGISTRY``.
+    Registry fields (Dryad archives, day counts) come from ``DATASET_REGISTRY``.
     The first ``DatasetLoader(...)`` call wins; later calls return the same instance.
     Results are cached in memory (``weights_cache``) and under ``cache_dir``.
     """
 
     dataset_names = loader_dataset_names()
-    dataset_original_names = loader_original_names()
-    dataset_urls = loader_dataset_urls()
-    file_types = loader_file_types()
     num_days = loader_num_days()
 
     weights_cache: dict[tuple, tuple] = {}
@@ -225,89 +218,41 @@ class DatasetLoader:
             return assume_yes
         return bool(getattr(self, "assume_yes", False))
 
-    def download_from_drive(self, dataset_name: str, assume_yes: bool | None = None) -> str:
-        """Download the dataset archive from Google Drive and return the local path."""
-        file_type = self.file_types[dataset_name]
-        dest = self.get_dataset_folder(dataset_name)
-        confirm_download(
-            message=(
-                f"About to download several GB from Google Drive into {dest}. "
-                "This can take a while and uses local disk."
-            ),
-            assume_yes=self._resolved_assume_yes(assume_yes),
-            declined=f"Download of {dataset_name} declined.",
-        )
-
-        url = self.dataset_urls[dataset_name]
-        file_id = url.split("/d/")[1].split("/")[0]
-        download_url = f"https://drive.google.com/uc?id={file_id}"
-        compressed_file_path = os.path.join(tempfile.gettempdir(), f"{dataset_name}.{file_type}")
-
-        logger.info("Downloading %s from %s ...", dataset_name, download_url)
-        gdown.download(download_url, compressed_file_path, quiet=False)
-
-        return compressed_file_path
-
-    def extract_compressed_dataset(self, compressed_file_path, dataset_name):
-        file_type = self.file_types[dataset_name]
-        dataset_dir = self.get_dataset_folder(dataset_name)
-
-        # Step 3: Unzip into dataset_dir
-        logger.info("Extracting %s into %s ...", compressed_file_path, dataset_dir)
-        if file_type == "zip":
-            import zipfile
-
-            with zipfile.ZipFile(compressed_file_path, "r") as zip_ref:
-                zip_ref.extractall(dataset_dir)
-        elif file_type == "7z":
-            import shutil
-
-            import py7zr
-
-            with py7zr.SevenZipFile(compressed_file_path, mode="r") as archive:
-                archive.extractall(path=dataset_dir)
-            # files will be saved in dataset_dir/original_name/* -> need to move them to dataset_dir/*
-            original_name = self.dataset_original_names[dataset_name]
-            original_dir = os.path.join(dataset_dir, original_name)
-            for f in os.listdir(original_dir):
-                shutil.move(os.path.join(original_dir, f), os.path.join(dataset_dir, f))
-            shutil.rmtree(original_dir)
-
-        return dataset_dir
-
     def prepare_dataset(self, dataset_name: str, assume_yes: bool | None = None) -> str:
-        """Ensure ``dataset_name`` exists on disk, downloading it if the folder is empty."""
-        if dataset_name not in self.dataset_urls:
+        """Ensure ``dataset_name`` exists on disk, downloading it from Dryad if needed."""
+        if dataset_name not in self.dataset_names:
             raise ValueError(f"Unknown dataset: {dataset_name}")
 
-        dataset_dir = self.get_dataset_folder(dataset_name)
-        if not os.path.exists(dataset_dir):
-            os.makedirs(dataset_dir)
+        from acorn.data.groups.macaque import is_ready as macaque_is_ready
 
-        if os.listdir(dataset_dir):
-            return dataset_dir
+        spec = get_dataset_by_xds_name(dataset_name)
+        if not spec.dryad_doi or spec.approx_download_size_gb is None:
+            raise ValueError(f"Dataset {dataset_name} has no Dryad download spec.")
 
-        compressed_file_path = self.download_from_drive(dataset_name, assume_yes=assume_yes)
-
-        # Unzip into dataset_dir
-        dataset_dir = self.extract_compressed_dataset(compressed_file_path, dataset_name)
-
-        # Remove the zip file to save space (optional)
-        os.remove(compressed_file_path)
+        dataset_dir = Path(self.get_dataset_folder(dataset_name))
+        if macaque_is_ready(dataset_dir, spec.num_days):
+            return str(dataset_dir)
+        confirm_and_download(
+            dataset_dir,
+            source="dryad",
+            doi=spec.dryad_doi,
+            dryad_filename=spec.dryad_filename,
+            size_hint_gb=spec.approx_download_size_gb,
+            assume_yes=self._resolved_assume_yes(assume_yes),
+            ready=lambda dest: macaque_is_ready(dest, spec.num_days),
+        )
         logger.info("Finished! Files are in: %s", dataset_dir)
-        return dataset_dir
+        return str(dataset_dir)
 
     def get_dataset_folder(self, dataset_name: str) -> str:
         """On-disk directory for ``dataset_name`` under ``data_root_dir``."""
         return os.path.join(self.data_root_dir, dataset_name)
 
     def get_dataset_day_filename(self, day_num: int, dataset_name: str):
+        from acorn.data.groups.macaque import session_filenames
+
         dataset_folder = self.get_dataset_folder(dataset_name)
-        file_list = sorted(
-            f
-            for f in os.listdir(dataset_folder)
-            if not f.endswith(".py") and os.path.isfile(os.path.join(dataset_folder, f))
-        )
+        file_list = session_filenames(Path(dataset_folder))
 
         if not (0 <= day_num < len(file_list)):
             raise FileNotFoundError(

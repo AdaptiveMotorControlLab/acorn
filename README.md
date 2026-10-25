@@ -193,9 +193,9 @@ ACORN downloads the recordings it needs on first use. Where each one lives, its 
 |---|---|---|
 | NLP10, NLP21 | Language: attempted handwriting, participant T5 (NLP21 about three years after NLP10) | Dryad: [NLP10](https://datadryad.org/dataset/doi:10.5061/dryad.wh70rxwmv), [NLP21](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) |
 | Speech24, Speech45 | Language: attempted speech, participants T12 and T15 | Dryad: [Speech24](https://datadryad.org/dataset/doi:10.5061/dryad.x69p8czpq), [Speech45](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) |
-| CO-M, RT-M | Macaque motor: centre-out and random-target reaching, hand kinematics | Google Drive archives (XDS format) |
-| IW-J | Macaque motor: isometric wrist task, EMG of 7 forearm muscles | Google Drive archive (XDS format) |
-| PG-P | Macaque motor: power grasp, EMG of forearm and hand muscles | Google Drive archive (XDS format) |
+| CO-M, RT-M | Macaque motor: centre-out and random-target reaching, hand kinematics | Dryad: [Ma et al. 2023](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) (XDS format) |
+| IW-J | Macaque motor: isometric wrist task, EMG of 7 forearm muscles | Dryad: [Ma et al. 2023](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) (XDS format) |
+| PG-P | Macaque motor: power grasp, EMG of forearm and hand muscles | Dryad: [Ma et al. 2023](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) |
 | Perich (111 sessions) | Macaque reaching sessions from four monkeys, used for the robustness tests | [DANDI 000688](https://dandiarchive.org/dandiset/000688) |
 | Rat hippocampus | Beyond the paper: CEBRA's classic benchmark, used only in the supplementary demos | Figshare |
 

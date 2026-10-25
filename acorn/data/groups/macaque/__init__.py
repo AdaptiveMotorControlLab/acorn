@@ -2,12 +2,38 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from acorn.data.registry import (
     CURSOR_LABEL_NAMES,
     IWJ_LABEL_NAMES,
     PGP_LABEL_NAMES,
     DatasetSpec,
 )
+
+MACAQUE_DRYAD_DOI = "10.5061/dryad.cvdncjt7n"
+
+
+def session_filenames(dest_dir: Path) -> list[str]:
+    """Session files at the dataset folder root (archives, helpers and README omitted)."""
+    dest_dir = Path(dest_dir)
+    if not dest_dir.is_dir():
+        return []
+    skip_suffixes = {".py", ".7z", ".zip", ".tgz", ".tar"}
+    names: list[str] = []
+    for path in dest_dir.iterdir():
+        if not path.is_file() or path.name == "README.md":
+            continue
+        suffixes = [suffix.lower() for suffix in path.suffixes]
+        if path.suffix.lower() in skip_suffixes or suffixes[-2:] == [".tar", ".gz"]:
+            continue
+        names.append(path.name)
+    return sorted(names)
+
+
+def is_ready(dest_dir: Path, num_days: int) -> bool:
+    return len(session_filenames(dest_dir)) >= num_days
+
 
 MACAQUE_SPECS: dict[str, DatasetSpec] = {
     "iw_j": DatasetSpec(
@@ -18,7 +44,9 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         num_days=20,
         use_smooth=True,
         xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1TCd3bFniniZdSg5w1bOgsgZ7-0PDA2-a/view?usp=sharing",
+        dryad_doi=MACAQUE_DRYAD_DOI,
+        dryad_filename="Jango_ISO_2015.7z",
+        approx_download_size_gb=4.01,
         plot_type="emg",
         panel="A",
         title="Isometric wrist",
@@ -35,7 +63,9 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         num_days=11,
         use_smooth=True,
         xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/10ITSrl_-iuwaPi0KxZBxPnDeCHX0agPz/view?usp=sharing",
+        dryad_doi=MACAQUE_DRYAD_DOI,
+        dryad_filename="Mihili_CO_2014.7z",
+        approx_download_size_gb=0.68,
         plot_type="co_reach",
         panel="C",
         title="CO reach",
@@ -51,7 +81,9 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         num_days=11,
         use_smooth=True,
         xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1U-IhuqPnL0Bm9rzRwhCgpe4MdRNM1og3/view?usp=sharing",
+        dryad_doi=MACAQUE_DRYAD_DOI,
+        dryad_filename="Mihili_RT_2013_2014.7z",
+        approx_download_size_gb=1.23,
         plot_type="rt_reach",
         panel="D",
         title="RT reach",
@@ -67,7 +99,9 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         num_days=9,
         use_smooth=False,
         xds_smooth=True,
-        gdrive_url="https://drive.google.com/file/d/11MWhHSNnDyclHofq6w8sN_fpYSmzKhFV/view?usp=sharing",
+        dryad_doi=MACAQUE_DRYAD_DOI,
+        dryad_filename="Pop_PG_2021.7z",
+        approx_download_size_gb=0.04,
         original_name="Pop_PG_2021",
         plot_type="emg",
         panel="B",
@@ -85,7 +119,9 @@ MACAQUE_SPECS: dict[str, DatasetSpec] = {
         num_days=12,
         use_smooth=True,
         xds_smooth=False,
-        gdrive_url="https://drive.google.com/file/d/1J2ukcUyev4n1JkljD61BKZoPXuOa05pP/view?usp=sharing",
+        dryad_doi=MACAQUE_DRYAD_DOI,
+        dryad_filename="Chewie_CO_2016.7z",
+        approx_download_size_gb=0.59,
         plot_type="co_reach",
         panel="C",
         title="CO reach (Chewie)",

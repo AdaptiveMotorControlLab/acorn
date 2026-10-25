@@ -21,7 +21,7 @@ A dataset belongs to a group (`perich`, `hippo` or `macaque`) that has a loader 
 
 1. Open the group module under `acorn/data/groups/` (`perich/`, `hippo/` or `macaque/`).
 2. Add a `DatasetSpec` (macaque) or extend the group's session table (Perich sessions, hippocampus rats), so that the registry picks it up.
-3. Put the files where that loader looks, or give the spec a download URL.
+3. Put the files where that loader looks, or give the spec a Dryad DOI and archive filename.
 
 The registry is built from the group modules when `acorn` is imported, so edit the module in a clone of the repository (installed with `pip install -e .`, see [Installation](../start/installation.md)); a spec added later from your own script is not seen by `TrainConfig`. A macaque-style spec goes into the `MACAQUE_SPECS` dictionary of `acorn/data/groups/macaque/__init__.py`, next to the specs of CO-M and RT-M:
 
@@ -36,7 +36,9 @@ The registry is built from the group modules when `acorn` is imported, so edit t
     expected_n_neurons=96,              # sanity check on the channel count
     use_smooth=True,
     xds_smooth=False,
-    gdrive_url="https://drive.google.com/file/d/.../view?usp=sharing",
+    dryad_doi="10.5061/dryad.example",
+    dryad_filename="MyMonkey_CO_2020.7z",
+    approx_download_size_gb=1.0,
     file_type="7z",
     plot_type="co_reach",
     panel="E",

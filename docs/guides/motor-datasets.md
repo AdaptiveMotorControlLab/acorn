@@ -13,7 +13,7 @@ If you have not read it yet, [Seen and unseen days](../concepts/seen-and-unseen-
 | IW-J | `iw_j` | EMG of 7 forearm muscles, isometric wrist task (monkey J) | 20 |
 | PG-P | `pg_p` | EMG of forearm and hand muscles, power grasp (monkey P) | 9 |
 
-Keys are case-insensitive, and `-` and `_` are interchangeable, so `"IW-J"`, `"iw_j"` and `"Iw_J"` all select the same dataset. Each macaque dataset has exactly one seen day, the first recording day: ACORN trains on its training trials only. The test trials of that day form the seen-day test set, and the test trials of every later day form the unseen-day test sets. All four datasets are downloaded from Google Drive; see [Data sources](data-sources.md).
+Keys are case-insensitive, and `-` and `_` are interchangeable, so `"IW-J"`, `"iw_j"` and `"Iw_J"` all select the same dataset. Each macaque dataset has exactly one seen day, the first recording day: ACORN trains on its training trials only. The test trials of that day form the seen-day test set, and the test trials of every later day form the unseen-day test sets. All four datasets are hosted on Dryad and need an API account; see [Data sources](data-sources.md).
 
 ### Perich sessions (111 sessions)
 

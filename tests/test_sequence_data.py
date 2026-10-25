@@ -291,6 +291,29 @@ def test_speech24_g2p_is_constructed_once_and_reused(monkeypatch):
     assert first
 
 
+def test_extract_7z_flattens_nested_folder(tmp_path):
+    import py7zr
+
+    from acorn.data.download import _extract
+
+    nested = tmp_path / "src" / "Jango_ISO_2015"
+    nested.mkdir(parents=True)
+    (nested / "day0.mat").write_bytes(b"ok")
+    (nested / "load_helper.py").write_text("print(1)\n")
+    src_archive = tmp_path / "Jango_ISO_2015.7z"
+    with py7zr.SevenZipFile(src_archive, "w") as zf:
+        zf.write(nested / "day0.mat", "Jango_ISO_2015/day0.mat")
+        zf.write(nested / "load_helper.py", "Jango_ISO_2015/load_helper.py")
+    dest = tmp_path / "Jango_ISO_2015_raw"
+    dest.mkdir()
+    archive = dest / src_archive.name
+    archive.write_bytes(src_archive.read_bytes())
+    _extract(archive, dest, None)
+    assert (dest / "day0.mat").read_bytes() == b"ok"
+    assert (dest / "load_helper.py").is_file()
+    assert not (dest / "Jango_ISO_2015").exists()
+
+
 def test_extract_only_skips_bundled_extras(tmp_path):
     from acorn.data.download import _extract_zip
 

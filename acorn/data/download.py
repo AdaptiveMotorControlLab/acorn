@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import tarfile
 import urllib.error
 import urllib.parse
@@ -232,6 +233,41 @@ def _extract_tar(archive: Path, dest_dir: Path, extract_only: tuple[str, ...] | 
             tf.extractall(dest_dir, members=members)
 
 
+def _extract_7z(archive: Path, dest_dir: Path, extract_only: tuple[str, ...] | None) -> None:
+    import py7zr
+
+    with py7zr.SevenZipFile(archive, mode="r") as zf:
+        names = zf.getnames()
+        if extract_only:
+            names = [n for n in names if _matches_prefix(n, extract_only)]
+            zf.extract(path=dest_dir, targets=names)
+        else:
+            zf.extractall(path=dest_dir)
+    _hoist_single_child_dir(dest_dir, archive)
+
+
+def _hoist_single_child_dir(dest_dir: Path, archive: Path) -> None:
+    """If a 7z unpacked to one folder (plus the archive), lift its contents up.
+
+    Macaque Dryad archives are ``Name_Task_YYYY.7z`` and unpack to ``Name_Task_YYYY/``.
+    Loaders read session files from the dataset folder root.
+    """
+    skip = {archive.resolve()}
+    entries = [p for p in dest_dir.iterdir() if p.resolve() not in skip]
+    if len(entries) != 1 or not entries[0].is_dir():
+        return
+    nested = entries[0]
+    for child in nested.iterdir():
+        target = dest_dir / child.name
+        if target.exists():
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+        shutil.move(str(child), str(target))
+    shutil.rmtree(nested)
+
+
 def _extract(archive: Path, dest_dir: Path, extract_only: tuple[str, ...] | None) -> None:
     name = archive.name.lower()
     if name.endswith(".zip"):
@@ -239,6 +275,9 @@ def _extract(archive: Path, dest_dir: Path, extract_only: tuple[str, ...] | None
         return
     if name.endswith((".tar.gz", ".tgz", ".tar")):
         _extract_tar(archive, dest_dir, extract_only)
+        return
+    if name.endswith(".7z"):
+        _extract_7z(archive, dest_dir, extract_only)
         return
     dest = dest_dir / archive.name
     if dest.resolve() != archive.resolve():
@@ -294,7 +333,7 @@ def confirm_and_download(
         _verify_dryad_bytes(download_to, file_info)
         _extract(download_to, dest_dir, extract_only)
         name_l = download_to.name.lower()
-        if name_l.endswith((".zip", ".tar.gz", ".tgz", ".tar")) and download_to.is_file():
+        if name_l.endswith((".zip", ".tar.gz", ".tgz", ".tar", ".7z")) and download_to.is_file():
             download_to.unlink()
         downloaded += 1
         if dryad_filename is not None:

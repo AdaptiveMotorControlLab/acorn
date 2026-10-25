@@ -70,6 +70,6 @@ ACORN downloads recordings on demand into `./data`, or into the folder named by 
 | `ACORN_DOWNLOAD_YES` | Set to `1` to skip download confirmation prompts |
 | `ACORN_LM_CACHE` | Cache folder for language-model graphs (default `~/.cache/acorn/lm`) |
 | `HF_HOME` | Hugging Face cache, used for pretrained packs and language-model weights |
-| `DRYAD_CLIENT_ID`, `DRYAD_CLIENT_SECRET` | Dryad API credentials, needed to download the language datasets |
+| `DRYAD_CLIENT_ID`, `DRYAD_CLIENT_SECRET` | Dryad API credentials, needed to download the language and macaque datasets |
 
 Next: [Quickstart](quickstart.md).

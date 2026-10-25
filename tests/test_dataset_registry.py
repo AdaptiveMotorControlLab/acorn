@@ -58,6 +58,8 @@ def test_chewie_download_only():
     assert DATASET_REGISTRY["chewie_co"].train_enabled is False
     assert "chewie_co" not in DATASETS
     assert DATASET_REGISTRY["chewie_co"].xds_name in loader_dataset_urls()  # it can be downloaded
+    assert DATASET_REGISTRY["chewie_co"].dryad_doi == "10.5061/dryad.cvdncjt7n"
+    assert DATASET_REGISTRY["chewie_co"].dryad_filename == "Chewie_CO_2016.7z"
 
 
 def test_dataset_spec_forbids_extra():
@@ -106,12 +108,13 @@ def test_loader_views_cover_all_registry_xds_names():
     days = loader_num_days()
     originals = loader_original_names()
     for spec in DATASET_REGISTRY.values():
-        if spec.gdrive_url is None:
+        if spec.dryad_doi is None:
             assert spec.xds_name not in urls
             continue
         assert spec.xds_name in urls
-        assert urls[spec.xds_name] == spec.gdrive_url
-        assert isinstance(spec.gdrive_url, str)
+        assert urls[spec.xds_name] == spec.dryad_filename
+        assert spec.dryad_doi == "10.5061/dryad.cvdncjt7n"
+        assert spec.approx_download_size_gb is not None
         assert types[spec.xds_name] == spec.file_type
         assert days[spec.xds_name] == spec.num_days
         assert originals[spec.xds_name] == spec.resolved_original_name()

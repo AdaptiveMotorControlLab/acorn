@@ -141,6 +141,7 @@ checkpoints and Hugging Face packs keep loading.
 
 ### Changed
 
+- Macaque motor datasets (CO-M, RT-M, IW-J, PG-P, and Chewie CO) download from the Ma et al. Dryad deposit (`10.5061/dryad.cvdncjt7n`) instead of Google Drive. They use the same Dryad credentials and checksums as the language datasets; `gdown` is no longer a dependency.
 - Relicensed from MIT to Apache-2.0.
 - The vendored CEBRA fork and the XDS loader now live inside the package as
   `acorn._vendor.cebra` and `acorn._vendor.xds` and ship in the wheel. `import acorn` no

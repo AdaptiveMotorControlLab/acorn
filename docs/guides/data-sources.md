@@ -7,7 +7,7 @@ Where every dataset comes from, how it is downloaded, and what it needs. ACORN d
 | Group | Dataset keys | Source | Folder under `ACORN_DATA_DIR` |
 |---|---|---|---|
 | Perich reaching (111 sessions) | `perich_co_c_1`, `perich_rt_m_3`, ... | [DANDI 000688](https://dandiarchive.org/dandiset/000688) | `perich/{C-CO,C-RT,...}/*.nwb` |
-| Macaque motor | `co_m`, `rt_m`, `iw_j`, `pg_p` | Google Drive archives | `Mihili_CO_2014_raw/`, `Mihili_RT_2013_2014_raw/`, `Jango_ISO_2015_raw/`, `Pop_PG_2021/` |
+| Macaque motor | `co_m`, `rt_m`, `iw_j`, `pg_p` | Dryad (Ma et al. 2023) | `Mihili_CO_2014_raw/`, `Mihili_RT_2013_2014_raw/`, `Jango_ISO_2015_raw/`, `Pop_PG_2021/` |
 | Language | `nlp10`, `nlp21`, `speech24`, `speech45` | Dryad | `nlp10/`, `nlp21/`, `speech24/`, `speech45/` |
 | Rat hippocampus (beyond the paper) | `hippo_achilles`, `hippo_buddy`, `hippo_cicero`, `hippo_gatsby` | Figshare | `hippo/{rat}.jl` |
 
@@ -21,13 +21,9 @@ Where every dataset comes from, how it is downloaded, and what it needs. ACORN d
 
 The Perich sessions are NWB files from [DANDI 000688](https://dandiarchive.org/dandiset/000688). No token is needed, and each file is verified against the dandiset digest.
 
-## Google Drive (macaque)
+## Dryad (language and macaque datasets)
 
-The four macaque archives are fetched with `gdown`. Google Drive publishes no checksums, so there is no integrity check; you confirm a prompt unless `assume_yes` is set.
-
-## Dryad (language datasets)
-
-Listings are anonymous, but the file bytes require a bearer token. That is a rule of the Dryad API, not something ACORN can avoid.
+Listings are anonymous, but the file bytes require a bearer token. That is a rule of the Dryad API, not something ACORN can avoid. The four language datasets and the macaque motor archives (CO-M, RT-M, IW-J, PG-P) both use this path.
 
 ### Credentials (non-interactive)
 
@@ -57,8 +53,10 @@ Download the archive from the dataset page and extract it until the loader's lay
 | `nlp10` | [doi:10.5061/dryad.wh70rxwmv](https://datadryad.org/dataset/doi:10.5061/dryad.wh70rxwmv) | Dryad archive | `nlp10/` holds the ten per-day `sentences.mat` files (at any depth, for example under `Datasets/`) |
 | `speech24` | [doi:10.5061/dryad.x69p8czpq](https://datadryad.org/dataset/doi:10.5061/dryad.x69p8czpq) | `competitionData.tar.gz` | extracted under `speech24/`, so that it holds 12 `train/*.mat` files and at least one `test/*.mat` file |
 | `speech45` | [doi:10.5061/dryad.dncjsxm85](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) | `t15_copyTask_neuralData.zip` | extracted under `speech45/`, so that `hdf5_data_final/` holds at least 23 session folders, each with a `data_train.hdf5` file |
-
-Approximate sizes: NLP21 about 3.6 GB, Speech45 about 11 GB. The Dryad API overview is at [datadryad.org/api](https://datadryad.org/api).
+| `iw_j` | [doi:10.5061/dryad.cvdncjt7n](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) | `Jango_ISO_2015.7z` | `Jango_ISO_2015_raw/` holds 20 session `.mat` files at the folder root |
+| `co_m` | same deposit | `Mihili_CO_2014.7z` | `Mihili_CO_2014_raw/` holds 11 session `.mat` files at the folder root |
+| `rt_m` | same deposit | `Mihili_RT_2013_2014.7z` | `Mihili_RT_2013_2014_raw/` holds 11 session `.mat` files at the folder root |
+| `pg_p` | same deposit | `Pop_PG_2021.7z` | `Pop_PG_2021/` holds 9 session pickle files at the folder root |
 
 ## Figshare (rat hippocampus, beyond the paper)
 

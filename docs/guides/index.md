@@ -72,7 +72,7 @@ Recipes, adversarial styles, encoder and decoder classes, and how to add your ow
 :link: data-sources
 :link-type: doc
 
-Where each dataset is downloaded from (DANDI, Google Drive, Dryad, Figshare), the credentials it needs and the full key list.
+Where each dataset is downloaded from (DANDI, Dryad, Figshare), the credentials it needs and the full key list.
 :::
 ::::
 

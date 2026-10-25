@@ -76,8 +76,10 @@ class DatasetSpec(BaseModel):
     label_names: tuple[str, ...]
     paper_name: str = ""
     dataset_group: str = "macaque"
-    gdrive_url: str | None = None
     http_url: str | None = None
+    dryad_doi: str | None = None
+    dryad_filename: str | None = None
+    approx_download_size_gb: float | None = None
     expected_n_neurons: int | None = 96
     file_type: str = "7z"
     label_format: LabelFormat = "time_bin_aligned"
@@ -130,9 +132,9 @@ N_NEURONS = 96
 # Lookup by on-disk / xds_name (includes Perich and hippocampus keys).
 _XDS_BY_NAME: dict[str, DatasetSpec] = {spec.xds_name: spec for spec in DATASET_REGISTRY.values()}
 
-# XDS/gdown map used by DatasetLoader (only specs that have a Drive URL).
-_GDRIVE_BY_XDS: dict[str, DatasetSpec] = {
-    spec.xds_name: spec for spec in DATASET_REGISTRY.values() if spec.gdrive_url
+# XDS/Dryad map used by DatasetLoader (only specs that have a Dryad archive).
+_DOWNLOADABLE_BY_XDS: dict[str, DatasetSpec] = {
+    spec.xds_name: spec for spec in DATASET_REGISTRY.values() if spec.dryad_doi
 }
 
 
@@ -237,20 +239,25 @@ def dataset_loading_flags(dataset_name: str) -> tuple[bool, bool]:
 
 
 def loader_dataset_names() -> list[str]:
-    return list(_GDRIVE_BY_XDS.keys())
+    return list(_DOWNLOADABLE_BY_XDS.keys())
 
 
 def loader_dataset_urls() -> dict[str, str]:
-    return {name: spec.gdrive_url for name, spec in _GDRIVE_BY_XDS.items() if spec.gdrive_url}
+    """Dryad archive filename for each downloadable macaque dataset."""
+    return {
+        name: spec.dryad_filename
+        for name, spec in _DOWNLOADABLE_BY_XDS.items()
+        if spec.dryad_filename
+    }
 
 
 def loader_file_types() -> dict[str, str]:
-    return {name: spec.file_type for name, spec in _GDRIVE_BY_XDS.items()}
+    return {name: spec.file_type for name, spec in _DOWNLOADABLE_BY_XDS.items()}
 
 
 def loader_num_days() -> dict[str, int]:
-    return {name: spec.num_days for name, spec in _GDRIVE_BY_XDS.items()}
+    return {name: spec.num_days for name, spec in _DOWNLOADABLE_BY_XDS.items()}
 
 
 def loader_original_names() -> dict[str, str]:
-    return {name: spec.resolved_original_name() for name, spec in _GDRIVE_BY_XDS.items()}
+    return {name: spec.resolved_original_name() for name, spec in _DOWNLOADABLE_BY_XDS.items()}

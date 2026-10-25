@@ -14,7 +14,7 @@ python examples/reproduction/run.py run macaque-iwj-acorn --output-dir runs/iwj
 python examples/reproduction/run.py eval runs/iwj
 ```
 
-Install ACORN from a clone first (see [Installation](start/installation.md)), and set `ACORN_DATA_DIR` (where datasets are downloaded) and `ACORN_DOWNLOAD_YES=1` (skip the confirmation prompt). `list`, `--help` and `--dry-run` need neither a GPU nor data. Language datasets need Dryad credentials: see [Data sources](guides/data-sources.md).
+Install ACORN from a clone first (see [Installation](start/installation.md)), and set `ACORN_DATA_DIR` (where datasets are downloaded) and `ACORN_DOWNLOAD_YES=1` (skip the confirmation prompt). `list`, `--help` and `--dry-run` need neither a GPU nor data. Language and macaque datasets need Dryad credentials: see [Data sources](guides/data-sources.md).
 
 ## Pick a figure
 
