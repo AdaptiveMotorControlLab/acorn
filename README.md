@@ -5,7 +5,7 @@
 ### Robust neural embeddings enable recalibration-free neural decoders
 
 [![Docs](https://img.shields.io/badge/docs-online-b0703c?logo=githubpages&labelColor=6b3d1f&logoColor=white)](https://adaptivemotorcontrollab.github.io/acorn/)
-[![Open in Colab](https://img.shields.io/badge/Colab-open%20a%20demo-b0703c?logo=googlecolab&labelColor=6b3d1f&logoColor=white)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb)
+[![Open in Colab](https://img.shields.io/badge/Colab-open%20a%20demo-b0703c?logo=googlecolab&labelColor=6b3d1f&logoColor=white)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb)
 [![Python 3.11+](https://img.shields.io/badge/python-%E2%89%A53.11-b0703c?logo=python&labelColor=6b3d1f&logoColor=white)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/built%20with-PyTorch-b0703c?logo=pytorch&labelColor=6b3d1f&logoColor=white)](https://pytorch.org/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-b0703c?labelColor=6b3d1f)](LICENSE)
@@ -92,13 +92,13 @@ pytest -q        # needs no datasets and no GPU
 
 ## Quickstart
 
-Train ACORN on the macaque IW-J dataset and compare the seen-day test set with the unseen days. The data downloads on first use into `./data` (or the folder named by `ACORN_DATA_DIR`). These are the settings of the [IW-J demo](examples/notebooks/demo_macaque_iwj.ipynb); use a GPU.
+Train ACORN on the macaque CO-M dataset and compare the seen-day test set with the unseen days. The data downloads on first use into `./data` (or the folder named by `ACORN_DATA_DIR`). These are the settings of the [CO-M demo](examples/notebooks/demo_macaque_com.ipynb); use a GPU.
 
 ```python
 import acorn
 
 cfg = acorn.TrainConfig(
-    dataset_keys=["iw_j"],        # macaque dataset IW-J; several keys give ACORN-Multi
+    dataset_keys=["co_m"],        # macaque dataset CO-M; several keys give ACORN-Multi
     n_batch=2500,                 # encoder steps
     n_decoder_batches=2500,       # decoder steps
     enc_optimizer="Adam", enc_lr=0.02, enc_lr_decay=0.1, enc_grad_clip=5.0, batch_size=1024,
@@ -108,7 +108,7 @@ cfg = acorn.TrainConfig(
 )
 result = acorn.train_model(cfg)
 
-scores = result.metrics["per_dataset"]["iw_j"]
+scores = result.metrics["per_dataset"]["co_m"]
 print(f"seen-day test R2: {scores['r2_seen_test']:.3f}")    # test trials of the training day
 print(f"unseen-day R2   : {scores['r2_mean_unseen']:.3f}")  # mean over days never trained on
 ```
@@ -134,7 +134,7 @@ Nine notebooks run ACORN on real recordings. Eight train it end to end. Four of 
 
 Each notebook downloads its own data and opens with a Requirements table (GPU, run time, download size). Check it before you run one:
 
-- `demo_macaque_iwj`, `demo_nlp21`, `demo_perich_single` and the two hippocampus demos say that a free Colab GPU (L4) is enough.
+- `demo_macaque_com`, `demo_nlp21`, `demo_perich_single` and the two hippocampus demos say that a free Colab GPU (L4) is enough.
 - The two ACORN-Multi motor demos (`demo_macaque_multi`, `demo_perich_multi`) need one GPU and are slower on a free one.
 - `demo_language_multi` trains at the paper's 20,000 steps and needs a data-centre GPU for many hours, so it does not fit a free Colab session (read its saved outputs instead).
 - `demo_nlp21_lm` needs Docker and about 64 GiB of RAM, so it runs only on your own machine (it has no Colab link).
@@ -143,7 +143,7 @@ The run times in the table are the ones in the notebooks' Requirements tables.
 
 | Notebook | What it shows | Dataset | Colab |
 |---|---|---|---|
-| [`demo_macaque_iwj`](examples/notebooks/demo_macaque_iwj.ipynb) | ACORN against a Baseline (no adversarial term, no z-scoring, MLP decoder) on the seen day and 19 unseen days of one macaque dataset (mean unseen R² 0.718 against 0.372), then under a PGD attack, ε = 0.5 (≈ 40 min on a Colab L4). A good first demo. | IW-J | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb) |
+| [`demo_macaque_com`](examples/notebooks/demo_macaque_com.ipynb) | ACORN against a Baseline (no adversarial term, no z-scoring, MLP decoder) on the seen day and the 10 unseen days of CO-M, centre-out reaching by monkey M (mean unseen R² 0.661 against −0.507), with the decoded reach trajectories (≈ 40 min on a Colab L4). A good first demo. | CO-M | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb) |
 | [`demo_macaque_multi`](examples/notebooks/demo_macaque_multi.ipynb) | ACORN-Multi against a Baseline trained on the same four macaque datasets: one shared encoder, scored on the seen and unseen days of each dataset and under a PGD attack, ε = 0.5 (≈ 30 min on a data-centre GPU; roughly 1 to 1.5 h on a free Colab L4, an estimate). | CO-M, RT-M, IW-J, PG-P | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb) |
 | [`demo_perich_single`](examples/notebooks/demo_perich_single.ipynb) | ACORN against CEBRA on each of four Perich sessions (one per monkey) under a strong PGD attack, ε = 1.0 (≈ 1.5 to 2 h on a Colab L4 for all four, an estimate). | Perich | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_single.ipynb) |
 | [`demo_perich_multi`](examples/notebooks/demo_perich_multi.ipynb) | ACORN-Multi alone: one shared encoder over four Perich sessions, scored on each session on clean input, with Gaussian noise (σ = 0.75) and under a PGD attack (ε = 0.5) (≈ 15 min on a data-centre GPU; about 30 to 45 min on a free Colab L4, an estimate). | Perich | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_multi.ipynb) |

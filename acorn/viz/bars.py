@@ -84,11 +84,13 @@ def plot_r2_by_day(
     value_labels: bool = True,
     clip_below: float | None = None,
     legend: bool = True,
+    include_seen: bool = True,
 ):
     """R² for each recording day of one dataset, for one or more methods.
 
     The seen-day test set comes first (solid bars), then one hatched bar per unseen
-    day, separated by a divider labelled "seen day | unseen days".
+    day, separated by a divider labelled "seen day | unseen days". The plot draws no mean
+    bar or line (neither an all-days mean nor a last-day value), only per-day bars.
 
     Parameters
     ----------
@@ -109,6 +111,9 @@ def plot_r2_by_day(
     legend : bool, optional
         Draw the legend below the axes (default). Turn off to share one legend over a grid
         of panels, as :func:`plot_r2_by_day_grid` does.
+    include_seen : bool, optional
+        Draw the seen day (session 1) first. Set ``False`` to draw only the unseen days, in
+        recording order, without the divider; ticks still carry the session numbers.
 
     Returns
     -------
@@ -120,13 +125,14 @@ def plot_r2_by_day(
     n_m = len(methods)
     gap = 0.45
     seen_x = 0.0
-    unseen_x = {d: 1.0 + gap + i for i, d in enumerate(days)}
+    first_unseen = 1.0 + gap if include_seen else 0.0
+    unseen_x = {d: first_unseen + i for i, d in enumerate(days)}
     width = 0.8 / n_m
     offsets = (np.arange(n_m) - (n_m - 1) / 2) * width
     label = c.paper_name(dataset_key) if dataset_key else ""
     if not label:
         label = c.paper_name(next(iter(c.per_dataset(c.as_metrics(next(iter(methods.values())))))))
-    n_bars = n_m * (1 + len(days))
+    n_bars = n_m * (int(include_seen) + len(days))
 
     with style_context():
         created = ax is None
@@ -139,18 +145,19 @@ def plot_r2_by_day(
         for (name, _), off in zip(methods.items(), offsets, strict=True):
             row = rows[name]
             fill = color_for(name)
-            shown, cut = _draw_r2_bar(
-                ax,
-                seen_x + off,
-                row["r2_seen_test"],
-                width * 0.92,
-                fill,
-                unseen=False,
-                clip_below=clip_below,
-                label=labels_on,
-            )
-            all_values.append(shown)
-            any_clipped |= cut
+            if include_seen:
+                shown, cut = _draw_r2_bar(
+                    ax,
+                    seen_x + off,
+                    row["r2_seen_test"],
+                    width * 0.92,
+                    fill,
+                    unseen=False,
+                    clip_below=clip_below,
+                    label=labels_on,
+                )
+                all_values.append(shown)
+                any_clipped |= cut
             by_day = dict(c.unseen_days(row))
             for d in days:
                 if d not in by_day:
@@ -169,23 +176,25 @@ def plot_r2_by_day(
                 any_clipped |= cut
         ax.axhline(0, color="#8C959F", linewidth=0.8, zorder=2)
         x_right = (max(unseen_x.values()) if days else 1.0) + 0.6
-        ticks = [seen_x, *unseen_x.values()]
+        ticks = [seen_x, *unseen_x.values()] if include_seen else list(unseen_x.values())
         # Number sessions from 1, as in the paper's tables (#1 is the seen day).
-        labels = ["1", *[str(int(d) + 1) for d in days]]
+        labels = (["1"] if include_seen else []) + [str(int(d) + 1) for d in days]
         ax.set_xticks(*c.thin_ticks(ticks, labels))
         ax.set_xlim(-0.6, x_right)
         ax.set_ylim(*_ylim(all_values))
         ax.grid(axis="x", visible=False)
         ax.set_xlabel("Recording day (session #)")
         ax.set_ylabel(R2_LABEL)
-        c.set_title(ax, title or f"{label + ': ' if label else ''}R² on seen and unseen days")
-        if days:
+        which = "seen and unseen days" if include_seen else "unseen days"
+        c.set_title(ax, title or f"{label + ': ' if label else ''}R² on {which}")
+        if days and include_seen:
             c.divider_and_labels(ax, 0.5 + gap / 2 + 0.0, -0.6, x_right)
-        else:
+        elif not days:
             ax.text(0.5, 0.5, "no unseen days", transform=ax.transAxes, ha="center", color=MUTED)
         if legend:
             handles = [c.method_patch(m) for m in methods]
-            handles += c.seen_unseen_proxies()
+            proxies = c.seen_unseen_proxies()
+            handles += proxies if include_seen else proxies[1:]
             if any_clipped:
                 handles.append(_clip_handle(clip_below))
             c.legend_below(ax, handles, [h.get_label() for h in handles])

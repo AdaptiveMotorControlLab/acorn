@@ -39,7 +39,7 @@ Unlike the macaque datasets, Perich is a within-session benchmark: every session
 import acorn
 
 cfg = acorn.TrainConfig(
-    dataset_keys=["iw_j"],
+    dataset_keys=["co_m"],
     n_batch=2500,                  # encoder steps
     n_decoder_batches=2500,        # decoder steps
     batch_size=1024,
@@ -57,7 +57,7 @@ cfg = acorn.TrainConfig(
 result = acorn.train_model(cfg)
 ```
 
-These are the settings of the [IW-J demo](../demos/index.md) and of `examples/macaque_iwj_acorn.py`. They make a short run, tuned to finish quickly. For the full schedule, run the matching experiment from [Reproduce the paper](../reproduce.md) (`macaque-iwj-acorn`). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
+These are the settings of the [CO-M demo](../demos/index.md) and of `examples/macaque_com_acorn.py`. They make a short run, tuned to finish quickly. For the full schedule, run the matching experiment from [Reproduce the paper](../reproduce.md) (`macaque-com-acorn`). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
 
 What the settings mean:
 
@@ -113,7 +113,7 @@ By default the encoder is supervised: positives for the contrastive loss come fr
 
 ## Scripts and demos
 
-- Demo notebooks (lighter settings; the IW-J and single-session Perich demos run on a free Colab GPU, the ACORN-Multi ones on one GPU): [IW-J](../demos/index.md), [ACORN-Multi on four macaque datasets](../demos/index.md), [Perich](../demos/index.md).
+- Demo notebooks (lighter settings; the CO-M and single-session Perich demos run on a free Colab GPU, the ACORN-Multi ones on one GPU): [CO-M](../demos/index.md), [ACORN-Multi on four macaque datasets](../demos/index.md), [Perich](../demos/index.md).
 - One command per paper experiment, at its full schedule: [Reproduce the paper](../reproduce.md).
 
 ## Beyond the paper: rat hippocampus

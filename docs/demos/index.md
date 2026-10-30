@@ -12,31 +12,31 @@ The demos are Jupyter notebooks. Eight train ACORN end to end on real recordings
 Most demos use fewer training steps, fewer sessions or smaller models than the paper, and one random seed instead of five, so that they finish quickly, many on a free Colab GPU. The exceptions: [the four-language-dataset demo](notebooks/demo_language_multi.ipynb) keeps the paper's model and training schedule and lightens only the evaluation (one seed, no language model), and the [language-model demo](notebooks/demo_nlp21_lm.ipynb) trains nothing. [The NLP21 demo](notebooks/demo_nlp21.ipynb) is light: 3,000 steps and a 2-layer GRU decoder, so that it trains on a free Colab GPU. For the paper's experiments at their full training schedule, use [Reproduce the paper](../reproduce.md), which maps each figure and table to its experiment id.
 :::
 
-Not every demo fits a free Colab session. Every notebook opens with a Requirements table (GPU, run time, download size): check it before you run one. IW-J, NLP21, Perich with one session and the two hippocampus demos say that a free Colab GPU is enough; the two ACORN-Multi motor demos need one GPU and are slower on a free one; the language-model demo trains nothing but needs Docker and about 64 GiB of RAM, so it runs only on your own machine and has no Colab link; the four-language-dataset demo needs a data-centre GPU for many hours. Unless you have that hardware, read the saved notebooks of those last two instead.
+Not every demo fits a free Colab session. Every notebook opens with a Requirements table (GPU, run time, download size): check it before you run one. CO-M, NLP21, Perich with one session and the two hippocampus demos say that a free Colab GPU is enough; the two ACORN-Multi motor demos need one GPU and are slower on a free one; the language-model demo trains nothing but needs Docker and about 64 GiB of RAM, so it runs only on your own machine and has no Colab link; the four-language-dataset demo needs a data-centre GPU for many hours. Unless you have that hardware, read the saved notebooks of those last two instead.
 
-New to ACORN? Start with [ACORN on IW-J](notebooks/demo_macaque_iwj.ipynb) (motor) or [Handwriting decoding on NLP21](notebooks/demo_nlp21.ipynb) (language): both run on a free Colab GPU. The line at the bottom of each card repeats the notebook's own run time (an estimate where the notebook says so), its hardware and, for most, its download size; the Requirements table at the top of the notebook has the details.
+New to ACORN? Start with [ACORN on CO-M](notebooks/demo_macaque_com.ipynb) (motor) or [Handwriting decoding on NLP21](notebooks/demo_nlp21.ipynb) (language): both run on a free Colab GPU. The line at the bottom of each card repeats the notebook's own run time (an estimate where the notebook says so), its hardware and, for most, its download size; the Requirements table at the top of the notebook has the details.
 
 ## Motor decoding (paper datasets)
 
-Decode hand movement and muscle activity from macaque motor cortex. The macaque demos test on days the model never saw and then under a PGD attack; the Perich demos, with one session per monkey, test under a PGD attack.
+Decode hand movement and muscle activity from macaque motor cortex. The macaque demos test on days the model never saw, and the four-dataset demo then also under a PGD attack; the Perich demos, with one session per monkey, test under a PGD attack.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
 :class-container: acorn-gallery
 
-:::{grid-item-card} ACORN on IW-J
-:img-top: ../_static/thumbs/demo_macaque_iwj.png
-:img-alt: Preview of the ACORN on IW-J demo
-:link: notebooks/demo_macaque_iwj
+:::{grid-item-card} ACORN on CO-M
+:img-top: ../_static/thumbs/demo_macaque_com.png
+:img-alt: Preview of the ACORN on CO-M demo
+:link: notebooks/demo_macaque_com
 :link-type: doc
 :class-card: acorn-demo-card
 
-Train ACORN on the isometric-wrist EMG dataset and compare it with a Baseline (trained without the adversarial term) on the seen day and 19 unseen days (mean unseen R² 0.718 against 0.372), then under a PGD attack.
+Train ACORN on the centre-out reaching dataset (monkey M) and compare it with a Baseline (trained without the adversarial term) on the seen day and the 10 unseen days (mean unseen R² 0.661 against −0.507), then look at the decoded reach trajectories.
 
-{bdg-primary-line}`Motor` {bdg-secondary-line}`IW-J`
+{bdg-primary-line}`Motor` {bdg-secondary-line}`CO-M`
 
 +++
-~40 min on a free Colab GPU (L4, estimate) · 4 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_iwj.ipynb)
+~40 min on a free Colab GPU (L4, estimate) · about 0.7 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb)
 :::
 
 :::{grid-item-card} ACORN-Multi on four macaque datasets
@@ -189,7 +189,7 @@ One shared encoder for four rats, scored on each rat on clean input and under a 
 :maxdepth: 1
 :caption: Motor
 
-IW-J (macaque) <notebooks/demo_macaque_iwj>
+CO-M (macaque) <notebooks/demo_macaque_com>
 Macaque, four datasets <notebooks/demo_macaque_multi>
 Perich, per session <notebooks/demo_perich_single>
 Perich, shared encoder <notebooks/demo_perich_multi>

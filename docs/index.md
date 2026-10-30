@@ -180,12 +180,12 @@ description: ACORN trains neural encoders against worst-case input perturbations
 import acorn
 
 cfg = acorn.TrainConfig(
-    dataset_keys=["iw_j"],            # macaque dataset IW-J
+    dataset_keys=["co_m"],            # macaque dataset CO-M
     embedding_dim=64,
     adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),
 )
 result = acorn.train_model(cfg)
-print(result.metrics["per_dataset"]["iw_j"]["r2_seen_test"])
+print(result.metrics["per_dataset"]["co_m"]["r2_seen_test"])
 ```
 ::::
 

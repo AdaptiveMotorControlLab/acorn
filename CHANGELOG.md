@@ -134,6 +134,13 @@ checkpoints and Hugging Face packs keep loading.
   `acorn.eval.lm_scores` (pooled WER and CER on seen and unseen days at every stage),
   `acorn.lm.rescore_result` (rescore a run in memory, without an export folder) and
   `acorn.viz.plot_lm_scores` (draw the table of `lm_scores`).
+- `acorn.viz.plot_r2_by_day(..., include_seen=False)` draws only the unseen days, in
+  recording order. The default (`include_seen=True`) is unchanged.
+- `acorn.viz.plot_traces(..., r2_notes=False)` leaves out the per-panel R² labels and the
+  R² footnote. The default (`r2_notes=True`) is unchanged.
+- Docs: a new "Reading R²" section in Concepts › Seen and unseen days. The demo notebooks
+  link to the Concepts pages for R², CTC and the error rates, and to the training phases,
+  instead of repeating them.
 
 ### Fixed
 
@@ -201,6 +208,8 @@ checkpoints and Hugging Face packs keep loading.
   a feature's average and red above it.
 - Figure 1 on the landing page, Why ACORN, and the README is a transparent PNG (no baked-in
   white background), so it sits on the dark page.
+- The first motor demo is now `demo_macaque_com` (CO-M, centre-out reaching, 11 sessions,
+  about 0.7 GB) instead of `demo_macaque_iwj`. It shows the decoded reach trajectories.
 
 ### Renamed
 

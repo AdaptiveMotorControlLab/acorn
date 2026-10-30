@@ -91,6 +91,28 @@ In every ACORN figure, bars for unseen days are hatched and bars for seen days a
 
 In code, results are reported separately for the seen-day test set and for each unseen day (for example the seen-day test R² and a per-day dictionary of unseen-day R²), so you can reproduce the same split in your own plots.
 
+(motor-r2)=
+## Reading R²
+
+Every continuous decoder in ACORN is scored with R², the coefficient of determination: hand kinematics (macaque and Perich), muscle activity (EMG, macaque IW-J and PG-P), and position and direction (rat hippocampus). It compares the decoder's error with the spread of the true signal:
+
+$$
+R^2 = 1 - \frac{\sum_t (y_t - \hat y_t)^2}{\sum_t (y_t - \bar y)^2}
+$$
+
+- 1 is a perfect prediction.
+- 0 is no better than always predicting the mean of the true signal.
+- Values can be negative: the decoder is then worse than that constant guess. A collapse on a hard unseen day often shows up this way.
+- Higher is better. A single day is noisy (few test trials), so read the trend over many unseen days, not one bar.
+
+When the target has several dimensions (on CO-M, hand position, velocity and acceleration in x and y; on IW-J, one channel per EMG muscle), R² is computed for each dimension and the results are averaged with equal weight. For one day, it is computed over all of that day's test trials together.
+
+Which numbers to quote:
+
+- **Seen-day test R²**: the test trials of the training day. This is a sanity check (see above).
+- **Mean unseen R²**: the plain mean of the per-day scores over the unseen days, each day counted once. This is the number that says whether the decoder survives without recalibration, and the one the demo summary tables put next to the seen-day score.
+- **Per-day unseen R²**: one hatched bar per later day, in recording order. It shows *how* performance drifts. Don't read a single late day as the headline, because one day is noisy.
+
 ## Scope
 
 Unseen means unseen sessions of a participant, task and electrode array that were represented in training (see [why ACORN](why-acorn.md)).

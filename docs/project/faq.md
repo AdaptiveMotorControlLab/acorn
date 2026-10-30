@@ -50,7 +50,7 @@ The training demos always train, and the language-model demo downloads released 
 
 ### Why do the language and macaque datasets need a Dryad account?
 
-Dryad serves file bytes only to authenticated API clients. Create a free API account and export two environment variables, or download the archives by hand. See [Data sources](../guides/data-sources.md#dryad-language-datasets).
+Dryad serves file bytes only to authenticated API clients. Create a free API account and export two environment variables, or download the archives by hand. See [Data sources](../guides/data-sources.md#dryad-language-and-macaque-datasets).
 
 ### How do I use my own recordings?
 

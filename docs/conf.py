@@ -191,7 +191,7 @@ suppress_warnings: list[str] = []
 # stub page so that the gallery links resolve.
 
 _PLANNED_DEMOS = {
-    "demo_macaque_iwj": "Macaque motor decoding on IW-J",
+    "demo_macaque_com": "Macaque motor decoding on CO-M",
     "demo_macaque_multi": "ACORN-Multi on the four macaque motor datasets",
     "demo_perich_single": "Perich reaching, one session",
     "demo_perich_multi": "Perich reaching, many sessions with ACORN-Multi",

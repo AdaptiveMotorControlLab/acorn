@@ -186,7 +186,7 @@ def _reach_indices(tag, day, actuals, preds, dataset_key: str, dims, n_trials):
     return list(range(min(cap, len(actuals))))
 
 
-def _plot_reach(methods, payloads, manifest, fig_title, n_trials, units):
+def _plot_reach(methods, payloads, manifest, fig_title, n_trials, units, r2_notes=True):
     plt = pyplot()
     dims = [int(d) for d in (manifest.get("pos_dims") or [0, 1])]
     key = str(manifest.get("dataset_key") or "")
@@ -231,7 +231,7 @@ def _plot_reach(methods, payloads, manifest, fig_title, n_trials, units):
             ax.tick_params(length=0, labelleft=False, labelbottom=False)
             for side in ("left", "bottom"):
                 ax.spines[side].set_visible(False)
-            if name != "Ground truth":
+            if name != "Ground truth" and r2_notes:
                 _r2_note(ax, [(name, _scalar(day, "r2_overall"))], above=True)
             if r == 0:
                 ax.set_title(_day_title(manifest, tag), loc="center", fontsize=12, pad=8)
@@ -252,14 +252,18 @@ def _plot_reach(methods, payloads, manifest, fig_title, n_trials, units):
             ax.set_xlim(centre[0] - half, centre[0] + half)
             ax.set_ylim(centre[1] - half, centre[1] + half)
     fig.suptitle(fig_title, x=0.01, ha="left", fontsize=13, fontweight="bold", y=0.995)
-    foot_in = _footnote(
-        fig, _r2_footnote(_n_variables(payloads[methods[0]]), "several test trials")
+    foot_in = (
+        _footnote(fig, _r2_footnote(_n_variables(payloads[methods[0]]), "several test trials"))
+        if r2_notes
+        else 0.0
     )
     fig.tight_layout(rect=(0, foot_in / fig.get_size_inches()[1], 1, 0.97))
     return finish(fig)
 
 
-def _plot_emg(methods, payloads, manifest, fig_title, units, trial=None, channels=None):
+def _plot_emg(
+    methods, payloads, manifest, fig_title, units, trial=None, channels=None, r2_notes=True
+):
     plt = pyplot()
     channels, names = _resolve_channels(manifest, channels)
     bin_size = float(manifest.get("bin_size") or 0.05)
@@ -320,18 +324,23 @@ def _plot_emg(methods, payloads, manifest, fig_title, units, trial=None, channel
                     fontsize=12,
                     pad=6 + 13 * len(methods),
                 )
-                _r2_note(
-                    ax,
-                    [(m, _scalar(payloads[m].get(tag) or {}, "r2_overall")) for m in methods],
-                    above=True,
-                )
+                if r2_notes:
+                    _r2_note(
+                        ax,
+                        [(m, _scalar(payloads[m].get(tag) or {}, "r2_overall")) for m in methods],
+                        above=True,
+                    )
             if r == n_rows - 1:
                 ax.set_xlabel("Time (s)")
     from matplotlib.lines import Line2D
 
     handles = [Line2D([], [], color=GROUND_TRUTH, lw=2.2, label="Ground truth")]
     handles += [Line2D([], [], color=color_for(m), lw=2.2, label=f"{m} (decoded)") for m in methods]
-    foot_in = _footnote(fig, _r2_footnote(_n_variables(payloads[methods[0]]), "one test trial"))
+    foot_in = (
+        _footnote(fig, _r2_footnote(_n_variables(payloads[methods[0]]), "one test trial"))
+        if r2_notes
+        else 0.0
+    )
     height_in = fig.get_size_inches()[1]
     fig.legend(
         handles=handles,
@@ -354,6 +363,7 @@ def plot_traces(
     units: str = "a.u.",
     trial: int | str | None = None,
     channels: Sequence[int | str] | None = None,
+    r2_notes: bool = True,
 ):
     """Decoded behaviour versus ground truth on a seen day and an unseen day.
 
@@ -384,6 +394,10 @@ def plot_traces(
     channels : sequence of int or str, optional
         EMG datasets only: muscles to draw, as label indices or names (``"FCR"``, ``"EMG_FCR"``).
         Default: the dataset's showcase muscle.
+    r2_notes : bool, optional
+        Write the per-panel ``<method> R² = x`` labels and the R² footnote (default ``True``).
+        Pass ``False`` to leave them out, e.g. when the drawn unseen day is the last recording
+        session and its score should not be called out; traces and title are unchanged.
 
     Returns
     -------
@@ -407,5 +421,7 @@ def plot_traces(
     )
     with style_context():
         if plot_type == "emg":
-            return _plot_emg(list(methods), payloads, manifest, fig_title, units, trial, channels)
-        return _plot_reach(list(methods), payloads, manifest, fig_title, n_trials, units)
+            return _plot_emg(
+                list(methods), payloads, manifest, fig_title, units, trial, channels, r2_notes
+            )
+        return _plot_reach(list(methods), payloads, manifest, fig_title, n_trials, units, r2_notes)

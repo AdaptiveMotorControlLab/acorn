@@ -38,7 +38,7 @@ These are the paper's language settings, and the same as `examples/nlp21_acorn.p
 
 - One key gives single-dataset ACORN. Pass all four (`["speech24", "nlp10", "nlp21", "speech45"]`) for ACORN-Multi; the recipe is the same.
 - `eps=0.8` is the paper's perturbation radius for the language datasets. Set `enabled=False` for the CEBRA baseline.
-- Dryad file downloads need `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in the environment. See [Data sources](data-sources.md#dryad-language-datasets).
+- Dryad file downloads need `DRYAD_CLIENT_ID` and `DRYAD_CLIENT_SECRET` in the environment. See [Data sources](data-sources.md#dryad-language-and-macaque-datasets).
 
 ## Read the result
 

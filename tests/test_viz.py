@@ -83,6 +83,40 @@ def test_plot_r2_by_day_single_result_and_ax():
     assert out is fig
 
 
+def test_plot_r2_by_day_include_seen_false_draws_unseen_days_only():
+    fig = viz.plot_r2_by_day(
+        {"ACORN": ACORN_METRICS, "CEBRA": CEBRA_METRICS}, "iw_j", include_seen=False
+    )
+    ax = fig.axes[0]
+    bars = sorted(_bars(ax), key=lambda b: b.get_x())
+    assert len(bars) == 2 * 3
+    assert all(b.get_hatch() == "////" for b in bars)
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["2", "3", "4"]
+    # Unseen days in recording order, ACORN then CEBRA within each day.
+    heights = [round(b.get_height(), 2) for b in bars]
+    assert heights == [0.6, 0.4, 0.55, 0.2, 0.5, 0.1]
+    # No seen-day divider, no mean line.
+    assert not [ln for ln in ax.lines if len(set(ln.get_xdata())) == 1 and len(ln.get_xdata()) == 2]
+    assert not any("seen day" in t.get_text() and "unseen" not in t.get_text() for t in ax.texts)
+    texts = [t.get_text().lower() for t in ax.texts]
+    assert not any("mean" in t for t in texts)
+    assert "no unseen days" not in texts
+    assert _title(ax).endswith("R² on unseen days")
+    legend = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert "Unseen days" in legend and "Seen-day test" not in legend
+
+
+def test_plot_r2_by_day_default_keeps_seen_day_and_draws_no_mean():
+    ax = viz.plot_r2_by_day(ACORN_METRICS, "iw_j").axes[0]
+    assert len(_bars(ax)) == 1 + 3
+    assert [t.get_text() for t in ax.get_xticklabels()] == ["1", "2", "3", "4"]
+    assert not any("mean" in t.get_text().lower() for t in ax.texts)
+    assert (
+        viz.plot_r2_by_day(ACORN_METRICS, "iw_j", include_seen=True).axes[0].get_xlim()
+        == ax.get_xlim()
+    )
+
+
 def test_plot_seen_unseen_summary():
     fig = viz.plot_seen_unseen_summary({"ACORN": ACORN_METRICS, "CEBRA": CEBRA_METRICS})
     bars = _bars(fig.axes[0])
@@ -208,6 +242,33 @@ def test_plot_traces_explicit_trial_and_unknown_channel():
     assert "test trial 5 of 5" in fig.axes[0].get_title()
     with pytest.raises(ValueError, match="unknown channel"):
         viz.plot_traces(result, "iw_j", channels=["nope"])
+
+
+def _texts(fig):
+    return [t.get_text() for t in fig.findobj(lambda o: hasattr(o, "get_text"))]
+
+
+@pytest.mark.parametrize(
+    ("plot_type", "key"), [("emg", "iw_j"), ("co_reach", "co_m"), ("rt_reach", "rt_m")]
+)
+def test_plot_traces_r2_notes_default_shows_r2(plot_type, key):
+    from acorn.train.result import TrainResult
+
+    result = TrainResult(model=None, plots={key: _payload(plot_type, key)})
+    fig = viz.plot_traces(result, key)
+    assert any("R²" in s for s in _texts(fig))
+
+
+@pytest.mark.parametrize(
+    ("plot_type", "key"), [("emg", "iw_j"), ("co_reach", "co_m"), ("rt_reach", "rt_m")]
+)
+def test_plot_traces_r2_notes_false_drops_every_r2_text(plot_type, key):
+    from acorn.train.result import TrainResult
+
+    result = TrainResult(model=None, plots={key: _payload(plot_type, key)})
+    fig = viz.plot_traces(result, key, r2_notes=False)
+    assert not any("R²" in s for s in _texts(fig))
+    assert fig._suptitle is not None and fig._suptitle.get_text()
 
 
 def test_plot_traces_without_payload_raises():

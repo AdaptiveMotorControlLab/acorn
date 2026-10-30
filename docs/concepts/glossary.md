@@ -149,7 +149,7 @@ projection
   A per-source input layer: a single convolution that maps a source's channels onto a common width so that one shared encoder can serve sources with different numbers of neurons.
 
 R²
-  Coefficient of determination, the score for motor decoding. 1 is a perfect prediction and 0 is no better than predicting the mean; values can be negative. Higher is better.
+  Coefficient of determination, the score for motor decoding. 1 is a perfect prediction and 0 is no better than predicting the mean; values can be negative. Higher is better. See [Reading R²](seen-and-unseen-days.md#motor-r2) for how multi-dimensional targets are averaged and which number to quote.
 
 recalibration
   Using data from a new session to realign the neural representation or retrain the decoder. ACORN decodes new days without it.

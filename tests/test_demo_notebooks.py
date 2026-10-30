@@ -22,7 +22,7 @@ _REPO = Path(__file__).resolve().parents[1]
 _NOTEBOOK_DIR = _REPO / "examples" / "notebooks"
 
 NOTEBOOKS = (
-    "demo_macaque_iwj",
+    "demo_macaque_com",
     "demo_macaque_multi",
     "demo_perich_single",
     "demo_perich_multi",
