@@ -7,7 +7,15 @@ from typing import Any
 
 import numpy as np
 import torch
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.data.registry import DATASETS
@@ -96,6 +104,16 @@ class AdvConfig(BaseModel):
         raise ValueError("style must be 'channel', 'time_bin', 'global', 'oneshot', or 'gaussian'")
 
 
+ETS_RECIPE = "offset36_gru_ets"
+ETS_FIELDS = (
+    "ets_chunk_len",
+    "ets_n_chunks",
+    "ets_n_triples",
+    "ets_shuffle",
+    "ets_positive",
+)
+
+
 class TrainConfig(BaseModel):
     """Hyperparameters for time-bin (movement / EMG / position) training.
 
@@ -179,6 +197,28 @@ class TrainConfig(BaseModel):
         default=None,
         ge=1,
         description="Encoder early-stop patience; None uses the schedule default.",
+    )
+    ets_chunk_len: int = Field(
+        default=128, gt=0, description="offset36_gru_ets: embeddings per encoded chunk."
+    )
+    ets_n_chunks: int = Field(
+        default=16, gt=0, description="offset36_gru_ets: chunks encoded per step."
+    )
+    ets_n_triples: int | None = Field(
+        default=None,
+        gt=0,
+        description="offset36_gru_ets: triples sampled per step; None uses batch_size.",
+    )
+    ets_shuffle: bool = Field(
+        default=False,
+        description=(
+            "offset36_gru_ets: random phase and chunk order per epoch; False sweeps the timeline "
+            "in order."
+        ),
+    )
+    ets_positive: str = Field(
+        default="auto",
+        description="offset36_gru_ets positive sampling: auto, time, or time_delta.",
     )
     decoder_val_checkpoint: bool = Field(
         default=True,
@@ -309,6 +349,13 @@ class TrainConfig(BaseModel):
             return v
         raise ValueError("conditional must be 'time_delta', 'time', or None")
 
+    @field_validator("ets_positive")
+    @classmethod
+    def _validate_ets_positive(cls, v: str) -> str:
+        if v in {"auto", "time", "time_delta"}:
+            return v
+        raise ValueError("ets_positive must be 'auto', 'time', or 'time_delta'")
+
     @field_validator("enc_optimizer")
     @classmethod
     def _validate_enc_optimizer(cls, v: str) -> str:
@@ -378,9 +425,19 @@ class TrainConfig(BaseModel):
             raise ValueError("random_l2_noise requires decoder_adv='off'")
         return self
 
+    @model_serializer(mode="wrap")
+    def _omit_inactive_ets(self, handler):
+        """Leave ``ets_*`` knobs at their defaults out of dumps of other recipes."""
+        data = handler(self)
+        if self.recipe != ETS_RECIPE:
+            for name in ETS_FIELDS:
+                if name in data and getattr(self, name) == type(self).model_fields[name].default:
+                    del data[name]
+        return data
+
     def to_legacy_dict(self) -> dict[str, Any]:
         """Flat dict with the key names the runner and encoder trainer read."""
-        return {
+        legacy = {
             "dataset_keys": list(self.dataset_keys),
             "output_dir": self.output_dir,
             "offset": self.offset,
@@ -430,6 +487,9 @@ class TrainConfig(BaseModel):
             "assume_yes": self.assume_yes,
             "zscore": self.zscore,
         }
+        if self.recipe == ETS_RECIPE:
+            legacy.update({name: getattr(self, name) for name in ETS_FIELDS})
+        return legacy
 
 
 def config_as_dict(config: TrainConfig) -> dict[str, Any]:

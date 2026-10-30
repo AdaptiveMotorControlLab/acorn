@@ -16,11 +16,12 @@ ACORN is built from replaceable parts. This guide names them, shows which settin
 
 ## Recipes
 
-A recipe is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. Three ship with ACORN:
+A recipe is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. Four ship with ACORN:
 
 | Recipe | For | What it does |
 |---|---|---|
 | `offset36_gru` | motor (time-binned) | The multi-session model with a GRU decoder. The default |
+| `offset36_gru_ets` | motor (time-binned) | Same as `offset36_gru`, with encode-then-sample training |
 | `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` from the bundled CEBRA code. It is not the multi-session recipe |
 | `offset36_ctc` | language (sequence) | Joint contrastive and CTC training. The default for `SequenceTrainConfig` |
 

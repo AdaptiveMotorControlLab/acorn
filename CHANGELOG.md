@@ -13,6 +13,10 @@ metrics, a self-contained package, a documentation site and rewritten demo noteb
 Every renamed item keeps its old name as an alias, so existing scripts, saved runs,
 checkpoints and Hugging Face packs keep loading.
 
+### Added
+
+- **`offset36_gru_ets`**, an opt-in motor recipe: same model as `offset36_gru`, with encode-then-sample encoder training. Other recipes omit the `ets_*` fields from dumps and from `to_legacy_dict()`.
+
 ### Reproduction
 
 - Paper experiments in `examples/reproduction/`: a registry (`experiments.py`, ids named as

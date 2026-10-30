@@ -119,7 +119,7 @@ NLP10, NLP21
   The two attempted-handwriting datasets from participant T5: 10 sessions in 2019-2020, and 21 sessions in 2022-2023. See [seen and unseen days](seen-and-unseen-days.md).
 
 offset36
-  The name of ACORN's encoder family and of its recipes: a convolutional encoder with a 36-bin receptive field (each embedding is computed from 36 consecutive time bins). The recipes are `offset36_gru` (motor), `offset36_ctc` (language) and `offset36_cebra`.
+  The name of ACORN's encoder family and of its recipes: a convolutional encoder with a 36-bin receptive field (each embedding is computed from 36 consecutive time bins). The recipes are `offset36_gru` (motor), `offset36_gru_ets` (motor), `offset36_ctc` (language) and `offset36_cebra`.
 
 Perich dataset
   A corpus of 111 macaque reaching sessions (centre-out and random-target tasks, four monkeys). It is used as a within-session benchmark for robustness to noise and attacks. Sessions are labelled TASK-SUBJECT, for example CO-C or RT-M.

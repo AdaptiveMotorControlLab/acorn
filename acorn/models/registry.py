@@ -235,6 +235,7 @@ def list_recipes(*, label_format: LabelFormat | None = None) -> list[str]:
 
 def _register_builtin_recipes() -> None:
     _register_offset36_gru()
+    _register_offset36_gru_ets()
     _register_offset36_cebra()
     _register_offset36_ctc()
 
@@ -255,6 +256,26 @@ def _register_offset36_gru() -> None:
             multi_cls=MultiSessionModel,
             decoder_cls=GRUDecoder,
             encoder_trainer_cls=EncoderTrainer,
+        )
+    )
+
+
+def _register_offset36_gru_ets() -> None:
+    if "offset36_gru_ets" in RECIPE_REGISTRY:
+        return
+    try:
+        from acorn.models.decoder import GRUDecoder
+        from acorn.train.encode_then_sample import EncodeThenSampleTrainer
+    except ModuleNotFoundError as exc:
+        logger.debug("[recipe] skipped 'offset36_gru_ets': %s", exc)
+        return
+    register_recipe(
+        RecipeSpec(
+            name="offset36_gru_ets",
+            display_name="ACORN encoder (offset36, encode-then-sample) + GRU decoder",
+            multi_cls=MultiSessionModel,
+            decoder_cls=GRUDecoder,
+            encoder_trainer_cls=EncodeThenSampleTrainer,
         )
     )
 
