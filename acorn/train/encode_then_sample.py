@@ -129,6 +129,8 @@ def sample_triples(
         k2 = torch.where((k2 < 0) | (k2 >= chunk_len), k - sign * mag, k2)
         pos = chunk * chunk_len + k2.clamp(0, chunk_len - 1)
     elif mode == "time_delta":
+        if y_pool is None or time_diff is None:
+            raise ValueError("time_delta sampling needs y_pool and time_diff")
         diff_idx = randint(0, len(time_diff), (n_triples,))
         query = y_pool[ref] + time_diff[diff_idx]
         dist = torch.cdist(query.float(), y_pool.float())
