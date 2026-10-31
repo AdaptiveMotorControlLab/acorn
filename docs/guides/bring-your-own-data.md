@@ -13,7 +13,7 @@ There are two kinds of dataset, matching the two kinds of label (see [Language d
 
 1. Binned neural activity: an array of shape `(T, n_neurons)`, one row per time bin (spike counts or a smoothed rate).
 2. Labels: for time-binned data an array `(T, n_labels)`; for sequence data a short integer array per trial (the transcript) plus a vocabulary.
-3. Chronologically ordered sessions (recording days), so that earlier days can be seen and later days unseen. Train on the first days only; the later days must never be used for training, model selection or normalisation. See [Seen and unseen days](../concepts/seen-and-unseen-days.md).
+3. Chronologically ordered sessions (recording days), so that earlier days can be seen and later days unseen. Train on the first days only; the later days must never be used for training, model selection or training statistics. See [Seen and unseen days](../concepts/seen-and-unseen-days.md).
 
 ## Time-binned datasets
 

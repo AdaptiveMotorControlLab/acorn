@@ -1,14 +1,13 @@
-"""Train single-session ACORN on a Perich session without spike z-score (paper Fig. 5, Fig. 10, Tables 14 to 16).
+"""Train single-session ACORN on a Perich session (paper Fig. 5, Fig. 10, Tables 14 to 16).
 
-Identical to perich_acorn.py: z-score is off unless zscore=True, so this file is kept only
-for its name.
+Variant of perich_acorn.py, kept only for its name.
 Trains on one Perich session (CO-C 1, key perich_co_c_1); change dataset_keys to run
 another of the 111 sessions.
 
-Usage: python examples/perich_acorn_no_zscore.py [--output-dir DIR] [--seed N]
+Usage: python examples/perich_acorn_no_clb.py [--output-dir DIR] [--seed N]
 
-# HYPERS recipe=offset36_cebra, no z-score
-# Adam 3e-4 wd 0, 512/64/4, 2500, decoder_adv=pgd, batch 2048, zscore=False
+# HYPERS recipe=offset36_cebra
+# Adam 3e-4 wd 0, 512/64/4, 2500, decoder_adv=pgd, batch 2048
 """
 
 from __future__ import annotations

@@ -1,10 +1,12 @@
-"""Local pack round-trip for ``load_pretrained`` (no Hub network)."""
+"""Loading Hub packs: local round-trips, config.json fields, weight names and the encoder attribute."""
 
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 
+import pytest
 import torch
 from safetensors.torch import save_file
 
@@ -13,9 +15,13 @@ from acorn.data.registry import get_dataset
 from acorn.data.sequence.loaders.demo import load_demo
 from acorn.data.sequence.registry import get_sequence_dataset
 from acorn.models.registry import get_recipe, get_sequence_recipe
-from acorn.pretrained import DEFAULT_HUB_REPO
+from acorn.pretrained import DEFAULT_HUB_REPO, _fill, _pack_config, _pack_state
 from acorn.train.config import AdvConfig, TrainConfig
 from acorn.train.sequence.config import SequenceTrainConfig
+
+# ---------------------------------------------------------------------------
+# Local packs: round-trip helpers.
+# ---------------------------------------------------------------------------
 
 
 def _write_pack(pack: Path, cfg, model, metrics: dict) -> None:
@@ -85,6 +91,165 @@ def _assert_close_state(loaded, original) -> None:
             assert tensor.dtype == torch.float32
         else:
             assert torch.equal(tensor, original_sd[key])
+
+
+# ---------------------------------------------------------------------------
+# Models: the encoder attribute.
+# ---------------------------------------------------------------------------
+
+
+def _multi_session_model(seed: int):
+    torch.manual_seed(seed)
+    model = get_recipe("offset36_gru").build_multi(hidden_dim=8, embedding_dim=4)
+    spec = get_dataset("iw_j")
+    model.add_session(
+        spec.key, spec.expected_n_neurons or 24, len(spec.label_names), use_smooth=False
+    )
+    return model
+
+
+def _sequence_model(seed: int):
+    torch.manual_seed(seed)
+    model = get_sequence_recipe("offset36_ctc").build_multi(
+        hidden_dim=8, embedding_dim=4, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
+    )
+    model.add_session("nlp21", 5, "nlp", use_smooth=False)
+    model.add_task_head("nlp", 7)
+    return model
+
+
+def _old_prefix_state(model) -> dict[str, torch.Tensor]:
+    """The state dict with the ``monkey_encoder.`` prefix used by the published packs."""
+    state = {}
+    for name, tensor in model.state_dict().items():
+        if name.startswith("encoder."):
+            name = "monkey_encoder." + name[len("encoder.") :]
+        state[name] = tensor.detach().clone()
+    return state
+
+
+@pytest.mark.parametrize("build", [_multi_session_model, _sequence_model])
+def test_models_expose_the_encoder_attribute(build):
+    model = build(seed=0)
+    assert type(model.encoder).__name__ == "AcornEncoder"
+    assert not hasattr(model, "monkey_encoder")
+
+
+# ---------------------------------------------------------------------------
+# Hugging Face packs: config.json and weight names.
+# ---------------------------------------------------------------------------
+
+
+def test_pack_config_renames_fields_and_prefers_the_current_name():
+    payload = {"ceb_out": 8, "ceb_hidden": 16, "datasets": ["nlp21"], "recipe": "r"}
+    assert _pack_config(payload) == {
+        "embedding_dim": 8,
+        "hidden_dim": 16,
+        "dataset_keys": ["nlp21"],
+        "recipe": "r",
+    }
+    both = _pack_config({"ceb_out": 8, "embedding_dim": 4})
+    assert both == {"embedding_dim": 4}
+    assert "ceb_out" in payload  # the input is left alone
+
+
+def test_pack_state_renames_only_the_encoder_prefix():
+    state = {
+        "monkey_encoder.cebra.a": 1,
+        "encoder.cebra.b": 2,
+        "ds_nlp21.w": 3,
+        "_task_heads.nlp.w": 4,
+    }
+    assert _pack_state(state) == {
+        "encoder.cebra.a": 1,
+        "encoder.cebra.b": 2,
+        "ds_nlp21.w": 3,
+        "_task_heads.nlp.w": 4,
+    }
+
+
+def test_fill_warns_only_about_unknown_entries():
+    payload = {
+        "format": "acorn",
+        "mode": "sequence",
+        "id": "pack",
+        "weight_dtype": "bfloat16",  # pack metadata is not a config field and must not warn
+        "recipe": "offset36_ctc",
+        "dataset_keys": ["nlp21"],
+        "hidden_dim": 16,
+        "embedding_dim": 8,
+        "adv": {"enabled": True, "eps": 0.8, "style": "channel", "mystery": 3},
+        "surprise": 1,
+    }
+    with pytest.warns(UserWarning) as recorded:
+        cfg = _fill(SequenceTrainConfig, payload, device="cpu")
+    warned = " ".join(str(w.message) for w in recorded)
+    assert "surprise" in warned and "mystery" in warned  # unknown keys, top level and adv
+    assert "weight_dtype" not in warned
+    assert (cfg.dataset_keys, cfg.hidden_dim, cfg.embedding_dim) == (["nlp21"], 16, 8)
+    assert cfg.adv.style == "channel"
+
+
+def test_fill_is_silent_for_a_clean_pack_config():
+    payload = {
+        "format": "acorn",
+        "mode": "multi",
+        "id": "pack",
+        "weight_dtype": "bfloat16",
+        "dataset_keys": ["iw_j"],
+        "embedding_dim": 8,
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cfg = _fill(TrainConfig, payload, device="cpu")
+    assert cfg.embedding_dim == 8
+
+
+def test_released_pack_layout_loads(tmp_path):
+    """A pack with ``monkey_encoder.`` weights and ``ceb_*`` config fields loads."""
+    dataset = get_sequence_dataset("nlp21")
+    torch.manual_seed(0)
+    reference = get_sequence_recipe("offset36_ctc").build_multi(
+        hidden_dim=8, embedding_dim=4, kernel=4, stride=2, hidden=8, layers=1, dropout=0.0
+    )
+    reference.add_session(
+        dataset.key, dataset.expected_n_features, dataset.task_key, use_smooth=dataset.use_smooth
+    )
+    reference.add_task_head(dataset.task_key, dataset.num_classes)
+
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    state = {name: t.contiguous() for name, t in _old_prefix_state(reference).items()}
+    save_file(state, str(pack / "model.safetensors"))
+    config = {
+        "format": "acorn",
+        "mode": "sequence",
+        "recipe": "offset36_ctc",
+        "datasets": ["nlp21"],
+        "ceb_hidden": 8,
+        "ceb_out": 4,
+        "kernel": 4,
+        "stride": 2,
+        "hidden": 8,
+        "layers": 1,
+        "dropout": 0.0,
+        "adv": {"enabled": False},
+    }
+    (pack / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    (pack / "metrics.json").write_text(json.dumps({"cer_mean": 0.25}), encoding="utf-8")
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message=".*config.json.*")
+        result = load_pretrained(str(pack), device="cpu")  # strict state-dict load inside
+    assert result.model.session_keys == ["nlp21"]
+    assert result.model.encoder.cebra.num_units == config["ceb_hidden"]
+    for name, tensor in reference.state_dict().items():
+        torch.testing.assert_close(result.model.state_dict()[name].float(), tensor.float())
+
+
+# ---------------------------------------------------------------------------
+# Local packs: round-trip tests.
+# ---------------------------------------------------------------------------
 
 
 def test_sequence_local_pack(tmp_path):

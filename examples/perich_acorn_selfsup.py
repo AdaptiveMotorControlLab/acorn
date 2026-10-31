@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="pgd",
         adv=AdvConfig(enabled=True, eps=0.5, style="time_bin"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

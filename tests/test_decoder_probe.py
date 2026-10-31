@@ -308,8 +308,8 @@ def test_pgd_probe_propagates_global_geometry_and_adversarial_clip(monkeypatch):
     assert clip_limits == [1.0, 1.0]
 
 
-def test_pgd_decoder_accepts_the_legacy_bin_style_and_rejects_others():
-    assert AdversarialGRUDecoder(embedding_dim=8, adv_style="bin").adv_style == "channel"
+def test_pgd_decoder_rejects_unknown_styles():
+    assert AdversarialGRUDecoder(embedding_dim=8, adv_style="channel").adv_style == "channel"
     with pytest.raises(ValueError):
         AdversarialGRUDecoder(embedding_dim=8, adv_style="time_bin")
 

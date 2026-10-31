@@ -31,7 +31,7 @@ MACAQUE_TRAIN_KW = {
     "decoder_val_checkpoint": False,
     "decoder_adv": "off",
     "decoder_keep_best": True,
-    "zscore": True,
+    "clb": True,
     "adv": AdvConfig(enabled=True, eps=0.5, style="channel"),
     "device": "auto",
 }

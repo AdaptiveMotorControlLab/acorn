@@ -1,6 +1,6 @@
 # Get started
 
-ACORN is a Python package for training neural decoders that keep working on new recording days without recalibration. This section takes you from nothing to a first result.
+ACORN is a Python package for training neural decoders that keep working on new recording days ([Why ACORN](../concepts/why-acorn.md)). This section takes you from nothing to a first result.
 
 ::::{grid} 1 1 3 3
 :gutter: 3
@@ -16,7 +16,7 @@ One `pip` command, plus notes for GPUs, Colab and development installs.
 :link: quickstart
 :link-type: doc
 
-Your first result: a demo notebook, a pretrained model, or a short local run.
+Your first result: train ACORN on macaque CO-M and read seen vs unseen R².
 :::
 
 :::{grid-item-card} 3. Pretrained models

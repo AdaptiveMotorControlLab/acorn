@@ -329,8 +329,3 @@ class EncoderTrainer:
             metrics["random_l2_noise_eps"] = session_adv_eps
             metrics["random_l2_noise_style"] = adv_style
         return metrics
-
-
-def train_encoder_phase(model, bundles, device, args: dict) -> dict:
-    """Backward-compatible wrapper around :class:`EncoderTrainer`."""
-    return EncoderTrainer(model, bundles, device, args).run()

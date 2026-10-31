@@ -28,7 +28,7 @@
 
 ---
 
-You've found ACORN 🌰, our novel training method that can be used in 🦓 [CEBRA](cebra.ai) (and beyond) to make robust neural decoders for Brain-Computer Interface (BCI) applications. We show that ACORN works for language (attempted handwriting and speech) and for motor decoding. It can be use in a supervised or self-supervised manner, on a single dataset or with ACORN-Multi, trained jointly on many to built larger-scale models. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language 🖤.
+You've found ACORN 🌰, our novel training method for robust neural decoders in brain-computer interface (BCI) applications. It runs in 🦓 [CEBRA](https://cebra.ai) (and beyond) and decodes language (attempted handwriting and speech) as well as movement. Train it supervised or self-supervised, on a single dataset, or jointly on many with ACORN-Multi to build larger-scale models. New to the idea? [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) explains it in plain language 🖤.
 
 TL;DR: BCIs decode movement or text from neural activity, but the recordings drift from day to day, so a decoder trained yesterday gets worse today and the user has to recalibrate it with fresh, labelled data from the new session. ACORN trains a neural encoder with a contrastive objective against worst-case perturbations of its input (a PGD attack inside an ℓ<sub>2</sub> ball), so that the embedding keeps what is stable across days and ignores what is not. A decoder trained on earlier recording days (the *seen days*) then decodes later days it has never seen (the *unseen days*) zero-shot: no new data, no labels and no parameter updates from the new session.
 
@@ -44,13 +44,9 @@ TL;DR: BCIs decode movement or text from neural activity, but the recordings dri
   Train on earlier days, decode later days with frozen parameters, then refine with a language model.
 </p>
 
-
-
-
-
 ## Key results
 
-Offline results from the paper on eight datasets: four language (NLP10, NLP21, Speech24, Speech45) and four macaque motor (CO-M, RT-M, IW-J, PG-P). No model sees a trial from an unseen day, and ACORN gets no calibration data from those days.
+From the paper, on eight datasets: four language (NLP10, NLP21, Speech24, Speech45) and four macaque motor (CO-M, RT-M, IW-J, PG-P).
 
 | Result | Pool | ACORN-Multi | ACORN | Compared with |
 |---|---|---|---|---|
@@ -58,10 +54,9 @@ Offline results from the paper on eight datasets: four language (NLP10, NLP21, S
 | Language error (lower is better) | unseen days only | 0.330 | 0.350 | CORP 0.550, GRU-ADV 0.516 |
 | Motor R² (higher is better) | all evaluated sessions | 0.572 | 0.527 | CycleGAN 0.256 |
 
-- Pools. "All test days" pools the seen-day test set and the unseen-day test set. "Unseen days only" is the number to watch, because the model never saw those days. On all test days, ACORN-Multi's 0.239 against CORP's 0.428 is a 44.2% reduction.
-- Language error is a macro-average over twelve dataset-and-metric combinations (CER or PER before the language model, CER and WER after it), averaged over five training seeds. CORP is the lowest-error previously published method and GRU-ADV (a GRU trained adversarially) the lowest-error baseline.
-- Motor R² is the mean over all evaluated sessions of the four macaque datasets, most of them unseen days. CycleGAN is the best-scoring method that recalibrates: it realigns on the unlabelled neural data of each later day, whereas ACORN receives none.
-- Scope. Offline decoding of recorded trials from the same participant, task and array as in training. See [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html#scope-of-the-results).
+- On all test days, ACORN-Multi's 0.239 against CORP's 0.428 is a 44.2% reduction in error. "Unseen days only" scores days the model never saw.
+- CORP is the strongest previously published method and GRU-ADV the strongest baseline. CycleGAN is the strongest method that recalibrates: it realigns on each new day's neural data, which ACORN never gets.
+- How each number is computed: [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html#what-the-paper-reports).
 
 ## Installation
 
@@ -102,7 +97,7 @@ cfg = acorn.TrainConfig(
     n_batch=2500,                 # encoder steps
     n_decoder_batches=2500,       # decoder steps
     enc_optimizer="Adam", enc_lr=0.02, enc_lr_decay=0.1, enc_grad_clip=5.0, batch_size=1024,
-    zscore=True, decoder_keep_best=True,
+    clb=True, decoder_keep_best=True,
     adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),  # enabled=False gives CEBRA
     seed=0, assume_yes=True,      # assume_yes: download without asking first
 )
@@ -125,35 +120,21 @@ Next: how to read [seen and unseen days](https://adaptivemotorcontrollab.github.
 
 ## Demo notebooks
 
-<details>
-<summary>Details (click to expand)</summary>
+Each notebook downloads its data, trains on real recordings and is saved with its outputs, so you can read it before you run it. Its opening Requirements table lists the GPU, run time and download size.
 
-Nine notebooks run ACORN on real recordings. Eight train it end to end. Four of them also train CEBRA (ACORN with the adversarial term off) and compare the two, on unseen days, under noise or attack, or both: `demo_nlp21`, `demo_language_multi`, `demo_perich_single` and `demo_hippocampus_single` (the rat demo trains CEBRA with CEBRA's own recipe, a longer encoder training and an MLP decoder). The two macaque demos compare ACORN with a Baseline instead (trained without the adversarial term, without z-scoring and with an MLP decoder), on seen and unseen days and under attack. `demo_perich_multi` and `demo_hippocampus_multi` train ACORN-Multi alone and test it on clean input and under perturbation. `demo_nlp21_lm` trains nothing: it loads the released NLP21 models from the Hugging Face Hub and adds a language model, which runs in Docker, so that notebook is for your own machine and not for Colab. Every notebook is saved with its outputs, so you can read it without running it.
-
-</details>
-
-Each notebook downloads its own data and opens with a Requirements table (GPU, run time, download size). Check it before you run one:
-
-- `demo_macaque_com`, `demo_nlp21`, `demo_perich_single` and the two hippocampus demos say that a free Colab GPU (L4) is enough.
-- The two ACORN-Multi motor demos (`demo_macaque_multi`, `demo_perich_multi`) need one GPU and are slower on a free one.
-- `demo_language_multi` trains at the paper's 20,000 steps and needs a data-centre GPU for many hours, so it does not fit a free Colab session (read its saved outputs instead).
-- `demo_nlp21_lm` needs Docker and about 64 GiB of RAM, so it runs only on your own machine (it has no Colab link).
-
-The run times in the table are the ones in the notebooks' Requirements tables.
-
-| Notebook | What it shows | Dataset | Colab |
+| Notebook | What it shows | Run time | Colab |
 |---|---|---|---|
-| [`demo_macaque_com`](examples/notebooks/demo_macaque_com.ipynb) | ACORN against a Baseline (no adversarial term, no z-scoring, MLP decoder) on the seen day and the 10 unseen days of CO-M, centre-out reaching by monkey M (mean unseen R² 0.661 against −0.507), with the decoded reach trajectories (≈ 40 min on a Colab L4). A good first demo. | CO-M | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb) |
-| [`demo_macaque_multi`](examples/notebooks/demo_macaque_multi.ipynb) | ACORN-Multi against a Baseline trained on the same four macaque datasets: one shared encoder, scored on the seen and unseen days of each dataset and under a PGD attack, ε = 0.5 (≈ 30 min on a data-centre GPU; roughly 1 to 1.5 h on a free Colab L4, an estimate). | CO-M, RT-M, IW-J, PG-P | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb) |
-| [`demo_perich_single`](examples/notebooks/demo_perich_single.ipynb) | ACORN against CEBRA on each of four Perich sessions (one per monkey) under a strong PGD attack, ε = 1.0 (≈ 1.5 to 2 h on a Colab L4 for all four, an estimate). | Perich | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_single.ipynb) |
-| [`demo_perich_multi`](examples/notebooks/demo_perich_multi.ipynb) | ACORN-Multi alone: one shared encoder over four Perich sessions, scored on each session on clean input, with Gaussian noise (σ = 0.75) and under a PGD attack (ε = 0.5) (≈ 15 min on a data-centre GPU; about 30 to 45 min on a free Colab L4, an estimate). | Perich | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_multi.ipynb) |
-| [`demo_nlp21`](examples/notebooks/demo_nlp21.ipynb) | ACORN against CEBRA on attempted handwriting, with lighter models than the paper's (3,000 steps, one seed): character error on seen and unseen days before any language model (0.277 against 0.411 over all test sentences), with the lowest-CER example sentences (≈ 1 to 2 h on a free Colab L4, an estimate). | NLP21 | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp21.ipynb) |
-| [`demo_nlp21_lm`](examples/notebooks/demo_nlp21_lm.ipynb) | No training: released ACORN and CEBRA models decode NLP21, and the error (CER and WER) is compared before and after an n-gram and a neural language model, with example sentences (the first 20 of each group, sorted by WER) (needs Docker and about 64 GiB RAM; ≈ 8 min on one RTX A5000, plus the first-run downloads). | NLP21 | local only (Docker) |
-| [`demo_language_multi`](examples/notebooks/demo_language_multi.ipynb) | ACORN-Multi against CEBRA, trained jointly on four language datasets with the paper's model and schedule, with the lowest-CER example sentences (heavy: many hours on a data-centre GPU, about half a day to a day by estimate, and about 20 GB to download). | NLP10, NLP21, Speech24, Speech45 | [![Open in Colab, but not runnable on a free GPU](https://img.shields.io/badge/Colab-not%20for%20a%20free%20GPU-lightgrey?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_language_multi.ipynb) |
-| [`demo_hippocampus_single`](examples/notebooks/demo_hippocampus_single.ipynb) | Beyond the paper: ACORN against CEBRA on position decoding for one rat, under Gaussian noise (σ = 0.5) and a PGD attack (ε = 0.2) (≈ 13 min on a data-centre GPU; roughly 25 to 40 min on a free Colab L4, an extrapolation). | Rat hippocampus | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb) |
-| [`demo_hippocampus_multi`](examples/notebooks/demo_hippocampus_multi.ipynb) | Beyond the paper: ACORN-Multi, one shared encoder for four rats, scored on each rat on clean input and under a PGD attack (ε = 0.2), with decoded position and embeddings (≈ 40 min on a data-centre GPU, an estimate; roughly 1.5 to 2 h on a free Colab L4, a rough guess). | Rat hippocampus | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb) |
+| [`demo_macaque_com`](examples/notebooks/demo_macaque_com.ipynb) | Start here. Zero-shot reaching on CO-M: ACORN against a Baseline without adversarial training on the seen day and 10 unseen days, with decoded reach trajectories. Mean unseen-day R² 0.661 against −0.507. | ≈ 40 min, free Colab L4 | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb) |
+| [`demo_macaque_multi`](examples/notebooks/demo_macaque_multi.ipynb) | ACORN-Multi: one shared encoder for CO-M, RT-M, IW-J and PG-P against a Baseline, on seen and unseen days and under a PGD attack. | ≈ 30 min on a data-centre GPU, 1 to 1.5 h on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb) |
+| [`demo_perich_single`](examples/notebooks/demo_perich_single.ipynb) | ACORN against CEBRA on four Perich sessions, one per monkey, under a strong PGD attack (ε = 1.0). | 1.5 to 2 h, free Colab L4 | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_single.ipynb) |
+| [`demo_perich_multi`](examples/notebooks/demo_perich_multi.ipynb) | ACORN-Multi over four Perich sessions, on clean input, under Gaussian noise and under a PGD attack. | ≈ 15 min on a data-centre GPU, 30 to 45 min on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_multi.ipynb) |
+| [`demo_nlp21`](examples/notebooks/demo_nlp21.ipynb) | Attempted handwriting: ACORN against CEBRA on the seen and unseen days of NLP21, with decoded sentences. Character error 0.277 against 0.411 before any language model. | 1 to 2 h, free Colab L4 | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp21.ipynb) |
+| [`demo_nlp21_lm`](examples/notebooks/demo_nlp21_lm.ipynb) | No training: the released NLP21 models with an n-gram and a neural language model, error before and after. | ≈ 8 min plus downloads; Docker, 64 GiB RAM | local (Docker) |
+| [`demo_language_multi`](examples/notebooks/demo_language_multi.ipynb) | ACORN-Multi against CEBRA on all four language datasets, with the paper's model and schedule. | many hours on a data-centre GPU, ≈ 20 GB of data | [![Open in Colab, but not runnable on a free GPU](https://img.shields.io/badge/Colab-not%20for%20a%20free%20GPU-lightgrey?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_language_multi.ipynb) |
+| [`demo_hippocampus_single`](examples/notebooks/demo_hippocampus_single.ipynb) | Beyond the paper: ACORN against CEBRA decoding a rat's position, under noise and a PGD attack. | ≈ 13 min on a data-centre GPU, 25 to 40 min on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb) |
+| [`demo_hippocampus_multi`](examples/notebooks/demo_hippocampus_multi.ipynb) | Beyond the paper: ACORN-Multi, one shared encoder for four rats, on clean input and under a PGD attack. | ≈ 40 min on a data-centre GPU, 1.5 to 2 h on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb) |
 
-> **Most demos use lighter settings than the paper.** They train for fewer steps, on fewer sessions or with smaller models, with one seed instead of five, so expect scores that differ from the paper's. `demo_language_multi` keeps the paper's model and schedule and lightens only the evaluation (one seed, no language model); `demo_nlp21` trains lighter models (3,000 steps, a 2-layer GRU decoder) so that it fits a free Colab GPU; `demo_nlp21_lm` trains nothing. The opening "Lighter settings" box of each paper-dataset notebook lists exactly what differs. The two hippocampus demos are supplementary: they match no figure or table of the paper.
+Most demos train lighter than the paper (fewer steps, one seed) so they fit a free GPU; each notebook lists what it changes. For paper-scale runs, see below.
 
 ## Reproduce the paper
 
@@ -179,7 +160,7 @@ acorn/              the installable package: everything you import
 ├── io.py             save_run and load_run
 ├── lm/               optional language-model rescoring (Docker)
 └── _vendor/          vendored, modified CEBRA (cebra/) and XDS loader (xds/)
-examples/           training scripts for the paper's experiments (some lighter than the paper)
+examples/           training scripts, one per paper experiment
 └── notebooks/        the nine demo notebooks
 docs/               source of the documentation site
 tests/              unit tests; they need no datasets and no GPU
@@ -197,7 +178,7 @@ ACORN downloads the recordings it needs on first use. Where each one lives, its 
 | IW-J | Macaque motor: isometric wrist task, EMG of 7 forearm muscles | Dryad: [Ma et al. 2023](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) (XDS format) |
 | PG-P | Macaque motor: power grasp, EMG of forearm and hand muscles | Dryad: [Ma et al. 2023](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjt7n) |
 | Perich (111 sessions) | Macaque reaching sessions from four monkeys, used for the robustness tests | [DANDI 000688](https://dandiarchive.org/dandiset/000688) |
-| Rat hippocampus | Beyond the paper: CEBRA's classic benchmark, used only in the supplementary demos | Figshare |
+| Rat hippocampus | CEBRA's classic benchmark, used in the two hippocampus demos | Figshare |
 
 ## Citation
 

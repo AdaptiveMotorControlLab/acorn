@@ -1,8 +1,8 @@
 # Reproduce the paper
 
 Every paper experiment is a named entry in [`experiments.py`](experiments.py), trained at its
-full schedule with one command and no script editing. Names follow the paper (ACORN,
-ACORN-Multi, ACORN-RN, CEBRA = adversarial term off).
+full schedule with one command. Names follow the paper (ACORN, ACORN-Multi, ACORN-RN, CEBRA =
+adversarial term off).
 
 ```bash
 pip install -e ".[dev]"                  # from a clone of AdaptiveMotorControlLab/acorn

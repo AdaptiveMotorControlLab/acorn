@@ -49,8 +49,8 @@ def perich_paper_name(task: str, session_index: int) -> str:
 def parse_perich_key(key: str) -> tuple[str, int]:
     """Return ``(group, session_index)`` for a ``perich_*`` registry key.
 
-    ``group`` is the on-disk folder name (``C-CO``). Legacy keys such as
-    ``perich_c_co_1`` and paper names such as ``CO-C 1`` are accepted.
+    ``group`` is the on-disk folder name (``C-CO``). Paper names such
+    as ``CO-C 1`` are accepted.
     """
     key = normalize_dataset_key(key)
     if not key.startswith("perich_"):

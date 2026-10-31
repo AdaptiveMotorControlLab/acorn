@@ -10,7 +10,6 @@ from acorn.models.encoder import AcornEncoder
 from acorn.models.offset36_multi import SMOOTH_KERNEL, SMOOTH_SIGMA
 from acorn.models.sequence.task_head import CtcTaskHead
 from acorn.models.sequence.unfolder import Unfolder
-from acorn.utils.legacy import register_encoder_prefix_remap
 
 
 class SequenceMultiTaskModel(nn.Module):
@@ -42,7 +41,6 @@ class SequenceMultiTaskModel(nn.Module):
         self.bidir = bidir
         self.unfolder = Unfolder(kernel=kernel, stride=stride)
         self.encoder = AcornEncoder(hidden_dim=hidden_dim, embedding_dim=embedding_dim)
-        register_encoder_prefix_remap(self)
         self.smoothers = nn.ModuleDict()
         self._task_heads = nn.ModuleDict()
         self._session_task_key: dict[str, str] = {}

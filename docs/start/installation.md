@@ -47,12 +47,12 @@ With plain `pip`: `python -m venv .venv && source .venv/bin/activate && pip inst
 - Training uses PyTorch. Install a PyTorch build that matches your CUDA driver first if the default wheel from PyPI does not suit your machine. The [PyTorch install selector](https://pytorch.org/get-started/locally/) gives the right command.
 - `device="auto"` (the default in every config) uses CUDA when it is available and falls back to the CPU. Pass `device="cpu"` or `device="cuda"` to force a choice.
 - To hide the GPUs from a run, set `CUDA_VISIBLE_DEVICES=""`.
-- The scripts in `examples/` are written for one GPU; the largest one (language ACORN-Multi) needs a data-centre GPU with plenty of memory. Each demo notebook states its GPU and run time in a Requirements table.
+- The scripts in `examples/` are written for one GPU. Each demo notebook states its GPU and run time in a Requirements table; see the [demo gallery](../demos/index.md).
 - The optional [language-model stage](../guides/language-datasets.md#language-model-rescoring-optional) additionally needs Docker and a lot of RAM.
 
 ## Google Colab
 
-Most demo notebooks run on Colab; the language-model demo needs Docker (and about 64 GiB of RAM), which Colab does not offer, so it runs only on your own machine, and the four-language-dataset demo (a data-centre GPU, many hours) does not fit a free session, so check a notebook's Requirements table first. In a new notebook choose **Runtime, Change runtime type** and pick a GPU, then install ACORN in the first cell:
+Most demo notebooks run on Colab (the [demo gallery](../demos/index.md) lists the exceptions). In a new notebook choose **Runtime, Change runtime type** and pick a GPU, then install ACORN in the first cell:
 
 ```ipython3
 !pip install -q "acorn[plot] @ git+https://github.com/AdaptiveMotorControlLab/acorn.git"

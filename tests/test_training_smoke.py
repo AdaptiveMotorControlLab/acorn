@@ -35,7 +35,7 @@ def _motor_bundles(loader, dataset_keys, **_kwargs):
             "test_x": torch.randn(40, 12, generator=generator),
             "test_y": torch.randn(40, 2, generator=generator),
             "n_labels": 2,
-            "zscore": False,
+            "clb": False,
         }
         for key in dataset_keys
     }

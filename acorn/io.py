@@ -18,9 +18,6 @@ Run directory layout::
         ctc_export_manifest.json   language runs: logits export index
         <dataset key>_logits.pt    language runs: per-dataset logits bundle
         lm_metrics.json            language runs: language-model rescoring metrics
-
-Directories written by earlier releases (older file names, manifest keys, dataset keys and
-metric names; see :mod:`acorn.utils.legacy`) are read transparently.
 """
 
 from __future__ import annotations
@@ -34,12 +31,6 @@ import torch
 
 from acorn.train.result import TrainResult
 from acorn.utils.history import HISTORY_FILENAME, append_history
-from acorn.utils.legacy import (
-    LEGACY_PLOT_TAGS,
-    normalize_dataset_key,
-    normalize_metrics,
-    normalize_plot_payload,
-)
 
 __all__ = [
     "PLOT_DATA_DIRNAME",
@@ -51,7 +42,6 @@ __all__ = [
 
 PLOT_DATA_DIRNAME = "plot_data"
 _PLOT_TAGS = ("seen", "unseen")
-_LEGACY_TAG_BY_NEW = {new: old for old, new in LEGACY_PLOT_TAGS.items()}
 _EXPORT_MANIFEST = "ctc_export_manifest.json"
 _LM_METRICS = "lm_metrics.json"
 
@@ -157,14 +147,9 @@ def _save_sequence_export(out_dir: Path, export: dict[str, Any]) -> None:
 def load_checkpoint(out_dir: str | Path, map_location: str = "cpu") -> dict[str, Any]:
     """Return the ``checkpoint.pt`` dict (``mode``, ``recipe``, ``model``, ``datasets``).
 
-    Dataset keys saved by earlier releases are normalized. The ``model`` entry is
-    the raw state dict; loading it into a model renames legacy ``ds_<key>`` entries.
+    The ``model`` entry is the raw state dict.
     """
-    ckpt = torch.load(Path(out_dir) / "checkpoint.pt", map_location=map_location, weights_only=True)
-    datasets = ckpt.get("datasets")
-    if isinstance(datasets, (list, tuple)):
-        ckpt["datasets"] = [normalize_dataset_key(key) for key in datasets]
-    return ckpt
+    return torch.load(Path(out_dir) / "checkpoint.pt", map_location=map_location, weights_only=True)
 
 
 def load_run(
@@ -174,7 +159,7 @@ def load_run(
     config: Any | None = None,
     map_location: str = "cpu",
 ) -> TrainResult:
-    """Read a run directory written by :func:`save_run` (or by an earlier release).
+    """Read a run directory written by :func:`save_run`.
 
     Parameters
     ----------
@@ -199,7 +184,7 @@ def load_run(
     Returns
     -------
     TrainResult
-        ``metrics`` (legacy names upgraded), ``history``, and ``plots``: motor runs get
+        ``metrics``, ``history``, and ``plots``: motor runs get
         ``plots[<dataset key>] = {"manifest", "seen", "unseen"}``; language runs get
         ``plots["export"]``. ``decoders`` stays empty because decoder weights are
         stored as ``decoder_<key>_best.pt`` state dicts, not modules (unless ``config`` is
@@ -214,7 +199,7 @@ def load_run(
     metrics_path = out_dir / "metrics.json"
     if not metrics_path.is_file():
         raise FileNotFoundError(f"No metrics.json in {out_dir}; not a run directory.")
-    metrics = normalize_metrics(json.loads(metrics_path.read_text(encoding="utf-8")))
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
 
     decoders: dict[str, Any] = {}
     if config is not None:
@@ -229,7 +214,7 @@ def load_run(
     for child in sorted(out_dir.iterdir()):
         plot_dir = child / PLOT_DATA_DIRNAME
         if child.is_dir() and plot_dir.is_dir():
-            plots[normalize_dataset_key(child.name)] = _load_plot_payload(plot_dir)
+            plots[child.name] = _load_plot_payload(plot_dir)
     export = _load_sequence_export(out_dir, map_location)
     if export is not None:
         plots["export"] = export
@@ -331,12 +316,10 @@ def _load_plot_payload(plot_dir: Path) -> dict[str, Any]:
     if manifest_path.is_file():
         raw["manifest"] = json.loads(manifest_path.read_text(encoding="utf-8"))
     for tag in _PLOT_TAGS:
-        for stem in (tag, _LEGACY_TAG_BY_NEW[tag]):
-            npz_path = plot_dir / f"{stem}.npz"
-            if npz_path.is_file():
-                raw[tag] = _load_npz(npz_path)
-                break
-    return normalize_plot_payload(raw)
+        npz_path = plot_dir / f"{tag}.npz"
+        if npz_path.is_file():
+            raw[tag] = _load_npz(npz_path)
+    return raw
 
 
 def _load_sequence_export(out_dir: Path, map_location: str) -> dict[str, Any] | None:

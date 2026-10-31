@@ -48,7 +48,7 @@ BANNED = [
 ]
 BANNED.extend(rule for name in sorted(private_names()) if (rule := private_user_rule(name)))
 
-#: Old dataset names. Banned in prose and printed output (code may still accept them as aliases).
+#: Old dataset names. Banned in prose and printed output (the code does not accept them).
 BANNED_IN_PROSE = [
     ("jango", re.compile(r"\bjango\b", _I)),
     ("mihili", re.compile(r"\bmihili\b", _I)),

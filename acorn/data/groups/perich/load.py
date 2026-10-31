@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from acorn.data.consent import confirm_download
-from acorn.data.groups.normalize import zscore_spikes_independent
+from acorn.data.groups.clb import clb_spikes_independent
 from acorn.data.groups.perich import parse_perich_key
 from acorn.data.groups.perich.nwb_session import load_binned_nwb
 from acorn.data.groups.perich.trials import (
@@ -105,7 +105,7 @@ def load_perich_session(
     *,
     assume_yes: bool = False,
     data_dir: str | Path | None = None,
-    zscore: bool = True,
+    clb: bool = True,
 ) -> dict[str, np.ndarray]:
     """Load one Perich recording and return train/test spike and label arrays."""
     fpath = ensure_perich_nwb(spec, assume_yes=assume_yes, data_dir=data_dir)
@@ -119,8 +119,8 @@ def load_perich_session(
         trials = extract_random_target_reaching_trials(trial_cols)
         start_event = "start"
     train_x, train_y, test_x, test_y = arrays_from_valid_trials(session_data, trials, start_event)
-    if zscore:
-        train_x, test_x = zscore_spikes_independent(train_x, test_x)
+    if clb:
+        train_x, test_x = clb_spikes_independent(train_x, test_x)
     return {
         "train_x": np.asarray(train_x, dtype=np.float32),
         "train_y": np.asarray(train_y, dtype=np.float32),

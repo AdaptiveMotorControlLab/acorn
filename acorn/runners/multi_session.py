@@ -48,15 +48,15 @@ def _as_float_tensor(value) -> torch.Tensor:
     return torch.from_numpy(np.asarray(value)).float()
 
 
-def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False, zscore: bool = False) -> dict:
+def _load_group_arrays(spec: DatasetSpec, assume_yes: bool = False, clb: bool = False) -> dict:
     if spec.dataset_group == "perich":
         from acorn.data.groups.perich.load import load_perich_session
 
-        return load_perich_session(spec, assume_yes=assume_yes, zscore=zscore)
+        return load_perich_session(spec, assume_yes=assume_yes, clb=clb)
     if spec.dataset_group == "hippo":
         from acorn.data.groups.hippo.load import load_hippo_session
 
-        return load_hippo_session(spec, assume_yes=assume_yes, zscore=zscore)
+        return load_hippo_session(spec, assume_yes=assume_yes, clb=clb)
     raise ValueError(f"No group loader for dataset_group={spec.dataset_group!r}")
 
 
@@ -65,7 +65,7 @@ def build_session_bundles(
     dataset_keys: list[str],
     assume_yes: bool = False,
     full_session: bool = False,
-    zscore: bool = False,
+    clb: bool = False,
 ) -> dict:
     bundles = {}
     for raw_key in dataset_keys:
@@ -80,12 +80,12 @@ def build_session_bundles(
                 dataset_name,
                 TRAIN_DAY,
                 xds_smooth=xds_smooth,
-                zscore=zscore,
+                clb=clb,
                 assume_yes=assume_yes,
             )
             num_days = loader.get_dataset_num_days(dataset_name)
         else:
-            loaded = _load_group_arrays(spec, assume_yes=assume_yes, zscore=zscore)
+            loaded = _load_group_arrays(spec, assume_yes=assume_yes, clb=clb)
             if spec.dataset_group == "hippo" and full_session:
                 from acorn.data.groups.hippo.load import hippo_all_from_full
 
@@ -118,7 +118,7 @@ def build_session_bundles(
             "test_x": test_x,
             "test_y": test_y,
             "n_labels": train_y.shape[1],
-            "zscore": zscore,
+            "clb": clb,
             **extra,
         }
     return bundles
@@ -127,7 +127,7 @@ def build_session_bundles(
 def train_model(config: TrainConfig | dict) -> TrainResult:
     """Run the full multi-session pipeline.
 
-    Accepts a :class:`TrainConfig` or the legacy args ``dict`` for compatibility.
+    Accepts a :class:`TrainConfig` or its args ``dict``.
     Returns the results as in-memory artifacts;
     """
     if isinstance(config, TrainConfig):
@@ -147,13 +147,13 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
     loader = DatasetLoader(data_root_dir=str(DATA_DIR))
     assume_yes = bool(args.get("assume_yes", False))
     loader.assume_yes = assume_yes
-    zscore = bool(args.get("zscore", False))
+    clb = bool(args.get("clb", False))
     bundles = build_session_bundles(
         loader,
         dataset_keys,
         assume_yes=assume_yes,
         full_session=bool(args.get("full_session", False)),
-        zscore=zscore,
+        clb=clb,
     )
 
     recipe_name = args.get("recipe", DEFAULT_RECIPE)
@@ -267,7 +267,7 @@ def train_model(config: TrainConfig | dict) -> TrainResult:
                 xds_smooth=bundle["xds_smooth"],
                 train_day=TRAIN_DAY,
                 window_size=window_size,
-                zscore=bool(bundle.get("zscore", False)),
+                clb=bool(bundle.get("clb", False)),
             )
             logger.info("Prepared plot data for %s", dataset_paper_name(key))
     else:

@@ -7,7 +7,6 @@ import torch.nn as nn
 
 from acorn.models.decoder_base import BaseGRUDecoder
 from acorn.models.encoder import AcornEncoder
-from acorn.utils.legacy import register_encoder_prefix_remap
 
 
 class SessionEncoderView(nn.Module):
@@ -44,7 +43,6 @@ class MultiSessionModel(nn.Module):
         super().__init__()
         self.embedding_dim = embedding_dim
         self.encoder = AcornEncoder(hidden_dim=hidden_dim, embedding_dim=embedding_dim)
-        register_encoder_prefix_remap(self)
         self._session_decoders: dict[str, BaseGRUDecoder] = {}
         self._session_n_labels: dict[str, int] = {}
         self._session_task_key: dict[str, str] = {}

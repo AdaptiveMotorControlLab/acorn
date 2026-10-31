@@ -9,7 +9,6 @@ from torch import optim
 from acorn.models.decoder_base import BaseGRUDecoder, _setup_seed, sample_embedding_windows
 from acorn.utils.amp import amp_ctx
 from acorn.utils.l2_attack import init_adv_noise, pgd_step
-from acorn.utils.legacy import normalize_adv_style
 
 
 class AdversarialGRUDecoder(BaseGRUDecoder):
@@ -34,7 +33,6 @@ class AdversarialGRUDecoder(BaseGRUDecoder):
         super().__init__(*args, **kwargs)
         self.adv_eps = float(adv_eps)
         self.adv_steps = int(adv_steps)
-        adv_style = normalize_adv_style(adv_style)
         if adv_style not in {"channel", "global"}:
             raise ValueError("adv_style must be 'channel' or 'global'")
         self.adv_style = adv_style

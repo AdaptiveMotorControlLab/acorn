@@ -1,6 +1,6 @@
 # Motor datasets
 
-The motor datasets are recordings from the motor cortex of rhesus macaques, decoded into hand movement or muscle activity. The paper uses them in two ways: four macaque datasets for zero-shot decoding across recording days, and the 111-session Perich corpus for robustness tests. This guide shows how to train and read each.
+The motor datasets are recordings from the motor cortex of rhesus macaques, decoded into hand movement or muscle activity. The paper uses four macaque datasets for zero-shot decoding across recording days and the 111-session Perich corpus for robustness tests. This guide shows how to train and read each.
 
 If you have not read it yet, [Seen and unseen days](../concepts/seen-and-unseen-days.md) explains the evaluation protocol that the scores below follow.
 
@@ -49,7 +49,7 @@ cfg = acorn.TrainConfig(
     enc_lr=0.02,                   # encoder learning rate
     enc_lr_decay=0.1,              # decays linearly to 10% of its start value
     enc_grad_clip=5.0,             # gradient clipping, for stability
-    zscore=True,                   # normalise the neural input
+    clb=True,
     decoder_keep_best=True,        # keep the best decoder weights seen while fitting
     decoder_val_checkpoint=False,
     adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),
@@ -121,7 +121,7 @@ By default the encoder is supervised: positives for the contrastive loss come fr
 :::{admonition} Not in the paper
 :class: warning
 
-The rat hippocampus data are the classic benchmark of CEBRA, the method ACORN builds on. They are not part of the paper. ACORN supports them as a supplementary example, and no paper result refers to them.
+Rat hippocampus is a supplementary example (CEBRA's classic benchmark, see the [glossary](../concepts/glossary.md)); no paper result uses it.
 :::
 
 Four rats are available under the keys `hippo_achilles`, `hippo_buddy`, `hippo_cicero` and `hippo_gatsby`. The task is to decode the animal's position on a linear track from hippocampal activity. The data are Figshare downloads (same URLs and checksums as CEBRA's benchmark).

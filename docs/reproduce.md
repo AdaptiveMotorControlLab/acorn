@@ -131,7 +131,7 @@ The Figure 3 sentences come from NLP21 and Speech45 after the language model.
 | `perich-acorn-multi-supervised` | Perich ACORN-Multi with a clean decoder fit |
 | `perich-acorn-multi-rn` | Perich ACORN-Multi with one-shot random noise |
 
-The published baselines (ADAN, CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA) enter the comparison through the numbers reported in the paper's tables.
+The published baselines (ADAN, CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA; see the [glossary](concepts/glossary.md)) enter the comparison through the numbers reported in the paper's tables. The headline results are collected in [Why ACORN](concepts/why-acorn.md#what-the-paper-reports).
 
 ## Seeds
 

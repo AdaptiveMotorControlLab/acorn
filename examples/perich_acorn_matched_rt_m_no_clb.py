@@ -1,16 +1,17 @@
-"""Train ACORN-Multi on all 111 Perich sessions without spike z-score (paper Fig. 5, Fig. 10, Tables 14 to 16).
+"""Train single-session ACORN with the ACORN-Multi settings on Perich RT-M 3.
 
-Supervised setting, decoder fitted on PGD embeddings, 40,000 encoder steps.
+Single-dataset ACORN trained with the settings of perich_acorn_multi_no_clb.py: only
+dataset_keys differ. Compare it with the ACORN-Multi run using compare_runs.py.
+The session is the one used by the demo notebook demo_perich_single.
 
-Usage: python examples/perich_acorn_multi_no_zscore.py [--output-dir DIR] [--seed N]
+Usage: python examples/perich_acorn_matched_rt_m_no_clb.py [--output-dir DIR] [--seed N]
 
-# HYPERS recipe=offset36_gru, no z-score
-# AdamW 1e-4, 512/64/4, time_bin, decoder_adv=pgd, 40000, batch 2048, zscore=False
+# HYPERS recipe=offset36_gru
 """
 
 from __future__ import annotations
 
-from _common import PERICH_KEYS, maybe_save, output_dir_parser
+from _common import maybe_save, output_dir_parser
 
 from acorn import AdvConfig, TrainConfig, train_model
 
@@ -19,11 +20,11 @@ def main(argv: list[str] | None = None) -> None:
     parser = output_dir_parser(__doc__)
     args = parser.parse_args(argv)
     cfg = TrainConfig(
-        dataset_keys=PERICH_KEYS,
+        dataset_keys=["perich_rt_m_3"],
         recipe="offset36_gru",
         enc_lr=1e-4,
         batch_size=2048,
-        n_batch=40000,
+        n_batch=10000,
         n_decoder_batches=2500,
         hidden_dim=512,
         embedding_dim=64,

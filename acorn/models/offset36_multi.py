@@ -5,7 +5,6 @@ import torch.nn.functional as F
 import acorn._vendor.cebra.models.layers as cebra_layers
 from acorn._vendor import cebra
 from acorn.models.augmentation import GaussianSmoothing
-from acorn.utils.legacy import register_dataset_key_remap
 
 SMOOTH_KERNEL = 20
 SMOOTH_SIGMA = 2.0
@@ -63,8 +62,6 @@ class Offset36MultiEncoder(nn.Module):
             tail += (cebra_layers._Norm(),)
         tail += (cebra_layers.Squeeze(),)
         self.last_net = nn.Sequential(*tail)
-        # Older checkpoints name per-dataset modules ``ds_<legacy key>`` (``ds_jango``).
-        register_dataset_key_remap(self)
 
     def _apply_smoother(self, x, session):
         smoother = self.smoothers[session]

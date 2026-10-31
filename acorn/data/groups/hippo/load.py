@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 
 from acorn.data.consent import confirm_download
-from acorn.data.groups.normalize import zscore_spikes_independent
+from acorn.data.groups.clb import clb_spikes_independent
 from acorn.data.registry import DatasetSpec
 from acorn.utils.constants import DATA_DIR
 
@@ -104,15 +104,15 @@ def load_hippo_session(
     *,
     assume_yes: bool = False,
     data_dir: str | Path | None = None,
-    zscore: bool = True,
+    clb: bool = True,
 ) -> dict[str, np.ndarray]:
     """Load one rat joblib dump and return split plus full-T spike/label arrays."""
     path = ensure_hippo_jl(spec, assume_yes=assume_yes, data_dir=data_dir)
     payload = joblib.load(path)
     arrays = split_hippo_arrays(payload["spikes"], payload["position"])
     train_x, test_x = arrays["train_x"], arrays["test_x"]
-    if zscore:
-        train_x, test_x = zscore_spikes_independent(train_x, test_x)
+    if clb:
+        train_x, test_x = clb_spikes_independent(train_x, test_x)
     return {
         "train_x": np.asarray(train_x, dtype=np.float32),
         "train_y": np.asarray(arrays["train_y"], dtype=np.float32),
@@ -127,7 +127,7 @@ def hippo_all_from_full(full_x: np.ndarray, full_y: np.ndarray) -> dict[str, np.
     """Train=valid from raw ``full_*``, then independent ``std+1e-3`` on each copy."""
     full_x = np.asarray(full_x)
     full_y = np.asarray(full_y)
-    train_x, test_x = zscore_spikes_independent(full_x, full_x)
+    train_x, test_x = clb_spikes_independent(full_x, full_x)
     return {
         "train_x": np.asarray(train_x, dtype=np.float32),
         "test_x": np.asarray(test_x, dtype=np.float32),

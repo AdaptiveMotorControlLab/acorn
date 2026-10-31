@@ -1,6 +1,6 @@
 """Beyond the paper: self-supervised ACORN-Multi on the four rat hippocampus recordings.
 
-Time-contrastive encoder, spike z-score on.
+Time-contrastive encoder.
 Four rat recordings, one shared encoder with a per-recording input projection.
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="pgd",
         adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

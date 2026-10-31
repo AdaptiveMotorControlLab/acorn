@@ -7,7 +7,7 @@ import re
 import pytest
 
 from acorn import get_dataset, get_sequence_dataset, list_datasets
-from acorn.data.aliases import LEGACY_DATASET_KEYS, is_legacy_dataset_key, normalize_dataset_key
+from acorn.data.aliases import normalize_dataset_key
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.data.registry import DATASET_REGISTRY, dataset_paper_name
 from acorn.data.sequence.registry import SEQUENCE_DATASET_REGISTRY
@@ -22,11 +22,8 @@ _PERICH_KEY = re.compile(r"^perich_(co|rt)_(c|j|t|m)_[1-9]\d*$")
     [
         ("IW-J", "iw_j"),  # case and dash
         ("  Iw_J ", "iw_j"),  # surrounding whitespace
-        ("jango", "iw_j"),  # legacy alias
-        ("mihili_rt", "rt_m"),
-        ("pop", "pg_p"),
         ("Speech24", "speech24"),  # language keys are case-folded too
-        ("perich_m_rt_6", "perich_rt_m_6"),  # legacy Perich order (subject-task)
+        ("perich_co_c_1", "perich_co_c_1"),
         ("CO-C 1", "perich_co_c_1"),  # paper display name
         ("hippo_achilles", "hippo_achilles"),
         ("chewie_co", "chewie_co"),  # download-only keys pass through
@@ -39,20 +36,11 @@ def test_normalize_dataset_key(raw, expected):
 def test_normalization_is_idempotent_on_every_registered_key():
     for key in [*DATASET_REGISTRY, *SEQUENCE_DATASET_REGISTRY]:
         assert normalize_dataset_key(key) == key
-        assert not is_legacy_dataset_key(key)
-
-
-def test_legacy_alias_targets_are_registered():
-    for old, new in LEGACY_DATASET_KEYS.items():
-        assert is_legacy_dataset_key(old)
-        assert new in DATASET_REGISTRY
 
 
 def test_list_datasets_exposes_only_canonical_keys():
     keys = list_datasets()
     assert len(keys) == len(set(keys))
-    for legacy in ("jango", "mihili_co", "mihili_rt", "pop", "perich_c_co_1"):
-        assert legacy not in keys
     for key in ("iw_j", "co_m", "rt_m", "pg_p", "nlp10", "nlp21", "speech24", "speech45"):
         assert key in keys
     assert "chewie_co" not in keys
@@ -96,15 +84,14 @@ def test_paper_name_defaults_to_key():
     assert bare.paper_name == "iw_j"
 
 
-@pytest.mark.parametrize("alias", ["IW-J", "jango"])
+@pytest.mark.parametrize("alias", ["IW-J", "iw_j"])
 def test_get_dataset_accepts_every_spelling(alias):
     spec = get_dataset(alias)
     assert spec.key == "iw_j"
     assert spec.xds_name == "Jango_ISO_2015_raw"  # the provider's folder name is unchanged
 
 
-def test_getters_accept_perich_legacy_and_paper_names():
-    assert get_dataset("perich_c_co_1").key == "perich_co_c_1"
+def test_getters_accept_perich_paper_names():
     assert get_dataset("CO-C 1").key == "perich_co_c_1"
     assert get_sequence_dataset("NLP21").key == "nlp21"
 
@@ -126,8 +113,7 @@ def test_cross_family_lookups_say_which_api_to_use():
 
 
 def test_validate_dataset_keys_returns_canonical_keys():
-    assert validate_dataset_keys(["IW-J", "jango", "CO-M"], family="time_bin_aligned") == [
-        "iw_j",
+    assert validate_dataset_keys(["IW-J", "CO-M"], family="time_bin_aligned") == [
         "iw_j",
         "co_m",
     ]
@@ -152,7 +138,7 @@ def test_validate_dataset_keys_rejects_mixed_families_after_normalizing():
 
 
 def test_train_configs_store_canonical_keys():
-    cfg = TrainConfig(dataset_keys=["IW-J", "perich_c_co_1", "pop"])
+    cfg = TrainConfig(dataset_keys=["IW-J", "CO-C 1", "PG-P"])
     assert cfg.dataset_keys == ["iw_j", "perich_co_c_1", "pg_p"]
     assert cfg.to_legacy_dict()["dataset_keys"] == ["iw_j", "perich_co_c_1", "pg_p"]
     seq = SequenceTrainConfig(dataset_keys=["NLP21", "Speech24"])

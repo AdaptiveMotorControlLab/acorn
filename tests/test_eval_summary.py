@@ -49,14 +49,14 @@ def test_summary_table_motor_metrics_dict():
     assert list(table["Unseen days"]) == [2, 3]
 
 
-def test_summary_table_accepts_result_legacy_keys_and_methods():
-    legacy = {
+def test_summary_table_accepts_results_and_metrics_dicts_as_methods():
+    metrics = {
         "per_dataset": {
-            "jango": {"r2_holdout": 0.5, "r2_other_days": {"1": 0.25}, "r2_mean_other_days": 0.25}
+            "iw_j": {"r2_seen_test": 0.5, "r2_unseen": {"1": 0.25}, "r2_mean_unseen": 0.25}
         }
     }
-    result = TrainResult(model=None, metrics=legacy)
-    table = summary_table({"acorn": result, "CEBRA": legacy})
+    result = TrainResult(model=None, metrics=metrics)
+    table = summary_table({"acorn": result, "CEBRA": metrics})
     assert list(table["Method"]) == ["ACORN", "CEBRA"]
     assert list(table["Dataset"]) == ["IW-J", "IW-J"]
     assert list(table["Seen-day test R²"]) == [0.5, 0.5]

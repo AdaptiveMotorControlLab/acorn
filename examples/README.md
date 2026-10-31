@@ -1,19 +1,20 @@
 # Examples: training scripts and evaluation helpers
 
-This folder holds one training script per experiment of the paper (*Robust neural embeddings enable
-recalibration-free neural decoders*) and the variants around it. Each script runs the experiment's
-pipeline, but some train for fewer steps than the paper's Methods (see below).
+One training script per experiment of the paper (*Robust neural embeddings enable
+recalibration-free neural decoders*), plus variants and evaluation helpers. New to ACORN? Start with
+the demo notebooks, or read [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html).
 
-| Where | What it is | Settings | Cost |
-| --- | --- | --- | --- |
-| [`notebooks/`](notebooks/README.md) | Nine demo notebooks: walkthroughs with plots, saved with their outputs. Seven run on a free Colab GPU or on a GPU of your own (two of them are slow on a free one). `demo_language_multi` needs a data-centre GPU for many hours, and `demo_nlp21_lm` needs Docker and about 64 GiB of RAM, so it runs only on your own machine. | Lighter than the paper: fewer steps or sessions, smaller models, one seed instead of five. The exceptions are `demo_language_multi` (the paper's model and schedule), `demo_nlp21_lm` (it trains nothing; it loads released models) and the two hippocampus demos (no paper counterpart). | From about 10 minutes to about 2 hours on one GPU, except `demo_language_multi` (many hours). Each notebook's Requirements table has the details. |
-| `examples/*.py` (this folder) | One training script per paper experiment | The paper's pipeline. The language scripts use the full language training schedule; the macaque and most Perich scripts train for fewer steps than the paper's Methods (macaque: 2,500 or 10,000 against 20,000; Perich: 2,500 to 10,000 against 40,000), and some Perich scripts also differ in width, learning rate or batch size, so edit them to match: see [Reproduce the paper](../docs/reproduce.md) | Tens of minutes to many GPU hours per script |
+| Where | What it is |
+| --- | --- |
+| [`notebooks/`](notebooks/README.md) | Nine demo notebooks, saved with their outputs; start with `demo_macaque_com`. Run times and hardware: the [demo table](../README.md#demo-notebooks) and each notebook's Requirements table. |
+| `examples/*.py` (this folder) | One training script per paper experiment. The macaque and most Perich scripts train for fewer steps than the paper's Methods (macaque: 2,500 or 10,000 against 20,000; Perich: 2,500 to 10,000 against 40,000), and some Perich scripts differ in width, learning rate or batch size. |
+| [`reproduction/`](reproduction/README.md) | Every paper experiment at its full training schedule, one command each. |
 
-Start with a demo notebook if you want to see ACORN work; use the scripts to run the paper's pipeline or a variant (for the paper experiments at their full training schedules, use `reproduction/`, as the section below says). Most demos use lighter settings so that they finish quickly; the "Lighter settings" note at the top of each notebook lists them. The [Reproduce the paper](../docs/reproduce.md) page of the docs maps every paper figure and table to its experiment ids.
+The [Reproduce the paper](../docs/reproduce.md) page maps every paper figure and table to its experiment ids.
 
 ## Paper experiments
 
-To run a paper experiment at its full training schedule, use [`reproduction/`](reproduction/README.md) instead of editing a script: `python examples/reproduction/run.py list` prints one entry per experiment (named as in the paper, for example `nlp21-acorn` or `macaque-iwj-acorn`), `run <id>` trains it and `eval <run-dir>` re-scores a saved run. The scripts in this folder stay as they are, as quick entry points and variants. The [Reproduce the paper](../docs/reproduce.md) page maps each figure and table to its experiment ids.
+`python examples/reproduction/run.py list` prints one entry per experiment (named as in the paper, for example `nlp21-acorn` or `macaque-iwj-acorn`), `run <id>` trains it and `eval <run-dir>` re-scores a saved run. The scripts in this folder are quick entry points and variants.
 
 ## Naming
 
@@ -24,10 +25,10 @@ Training scripts are named `<dataset>_<model>[_<variant>].py`.
   Perich dataset), `nlp10`, `nlp21`, `speech24`, `speech45`, `language` (all four language
   datasets together) and `hippocampus` (beyond the paper).
 - Model: `acorn`, `acorn_multi` (one model trained jointly on several datasets), `cebra`
-  (ACORN with the adversarial term removed, the paper's CEBRA), `acorn_rn` (ACORN-RN, random noise
+  (ACORN with the adversarial term removed), `acorn_rn` (ACORN-RN, random noise
   in place of the worst-case perturbation).
 - Variant: `selfsup` (self-supervised, time-contrastive encoder; the default is supervised,
-  behavior-guided), `zscore` / `no_zscore` (spike z-score on or off; off is the library default),
+  behavior-guided),
   `matched` (single-dataset ACORN trained with the ACORN-Multi settings), `full_session`,
   `defaults` (library defaults, not a paper experiment).
 - Evaluation scripts are named `eval_<what>[_<dataset>].py`.
@@ -49,8 +50,7 @@ python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42
 `--help` prints what the script trains, with the paper figure or table, and its settings.
 Every training script accepts `--output-dir` (write the run, see [Saving runs](#saving-runs)) and
 `--seed` (default 42; the paper averages over five seeds). Language and macaque datasets need Dryad
-credentials, see [Data sources](../docs/guides/data-sources.md). The settings that the scripts
-use are in the scripts themselves; the library defaults of `TrainConfig` are different.
+credentials, see [Data sources](../docs/guides/data-sources.md). Each script holds its own settings; the library defaults of `TrainConfig` differ.
 
 Three training recipes appear here. `offset36_gru` trains the motor models (ACORN, ACORN-Multi)
 and `offset36_cebra` trains the single-session Perich and hippocampus models with CEBRA's fit
@@ -73,28 +73,28 @@ encoder.
 | Table 1 (ACORN-RN control, Supplementary Note 2) | [`perich_acorn_rn_multi.py`](perich_acorn_rn_multi.py) for Perich; for the other datasets set `AdvConfig(style="oneshot")` in the ACORN script | Perich |
 | Embedding consistency | [`eval_consistency.py`](eval_consistency.py) | Perich |
 
-For the full training schedules, use the experiments in [`reproduction/`](reproduction/README.md); the
-[Reproduce the paper](../docs/reproduce.md) page maps each item to its experiment ids. The single-dataset Perich scripts train one session (CO-C 1); edit
-`dataset_keys` to run the others of the 111 sessions. A script for the macaque CEBRA baseline does not exist: set
-`AdvConfig(enabled=False)` in the ACORN script. The recalibration and published baselines (ADAN,
-CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA, GRU, GRU-ADV) enter the
-comparison through the numbers reported in the paper's tables.
+For the full training schedules, use [`reproduction/`](reproduction/README.md). The single-dataset Perich scripts train one session (CO-C 1); edit
+`dataset_keys` to run the others of the 111 sessions. For the macaque CEBRA baseline, set
+`AdvConfig(enabled=False)` in the ACORN script. The published baselines (ADAN,
+CycleGAN, FDA, CORP, Brain2Qwerty, POYOP, S5, LFADS, GPFA, GRU, GRU-ADV; see the
+[glossary](https://adaptivemotorcontrollab.github.io/acorn/concepts/glossary.html)) enter the
+comparison through the numbers in the paper's tables.
 
 ## Ablations and variants
 
 | Script | What it is |
 | --- | --- |
-| [`perich_acorn_multi_no_zscore.py`](perich_acorn_multi_no_zscore.py) | ACORN-Multi on Perich without spike z-score (and with the 40,000-step Perich schedule) |
+| [`perich_acorn_multi_no_clb.py`](perich_acorn_multi_no_clb.py) | ACORN-Multi on Perich, 40,000 steps |
 | [`perich_acorn_multi_supervised.py`](perich_acorn_multi_supervised.py) | Supervised ACORN-Multi on Perich, decoder fitted on clean embeddings, 40,000 steps |
-| [`perich_acorn_no_zscore.py`](perich_acorn_no_zscore.py) | Same code as `perich_acorn.py` (z-score is already off) |
-| [`perich_acorn_matched.py`](perich_acorn_matched.py), [`perich_acorn_matched_no_zscore.py`](perich_acorn_matched_no_zscore.py) | Single-session ACORN (CO-C 1) with the ACORN-Multi settings (only the dataset and the step count differ); compare with [`compare_runs.py`](compare_runs.py) |
-| [`perich_acorn_matched_rt_m.py`](perich_acorn_matched_rt_m.py), [`perich_acorn_matched_rt_m_no_zscore.py`](perich_acorn_matched_rt_m_no_zscore.py) | The same on RT-M session 3, the session of the demo notebook `demo_perich_single` |
+| [`perich_acorn_no_clb.py`](perich_acorn_no_clb.py) | Variant of `perich_acorn.py` |
+| [`perich_acorn_matched.py`](perich_acorn_matched.py), [`perich_acorn_matched_no_clb.py`](perich_acorn_matched_no_clb.py) | Single-session ACORN (CO-C 1) with the ACORN-Multi settings; compare with [`compare_runs.py`](compare_runs.py) |
+| [`perich_acorn_matched_rt_m.py`](perich_acorn_matched_rt_m.py), [`perich_acorn_matched_rt_m_no_clb.py`](perich_acorn_matched_rt_m_no_clb.py) | Same on RT-M session 3, the session of the demo notebook `demo_perich_single` |
 | [`macaque_iwj_acorn_defaults.py`](macaque_iwj_acorn_defaults.py) | ACORN on IW-J with the library defaults: the shortest end-to-end run, not a reproduction |
 | [`compare_runs.py`](compare_runs.py) | Writes a CSV table comparing two saved runs |
 
 To get another variant, copy a script and edit its `TrainConfig`: `adv=AdvConfig(enabled=False)`
-removes the adversarial term (CEBRA), `AdvConfig(style="oneshot")` gives ACORN-RN,
-`conditional="time"` makes the encoder self-supervised, and `zscore=True` turns spike z-score on.
+removes the adversarial term (CEBRA), `AdvConfig(style="oneshot")` gives ACORN-RN
+and `conditional="time"` makes the encoder self-supervised.
 
 ## Evaluation scripts
 
@@ -115,17 +115,16 @@ prints its usage.
 
 ## Beyond the paper: rat hippocampus
 
-The rat hippocampus data (CEBRA's classic benchmark) is not in the paper. These scripts are
-supplementary and match no figure or table.
+Rat hippocampus scripts; they match no figure or table.
 
 | Script | What it is |
 | --- | --- |
-| [`hippocampus_acorn.py`](hippocampus_acorn.py), [`hippocampus_acorn_no_zscore.py`](hippocampus_acorn_no_zscore.py), [`hippocampus_acorn_selfsup.py`](hippocampus_acorn_selfsup.py) | Single-dataset ACORN (supervised, no z-score; identical to the first; self-supervised) |
+| [`hippocampus_acorn.py`](hippocampus_acorn.py), [`hippocampus_acorn_no_clb.py`](hippocampus_acorn_no_clb.py), [`hippocampus_acorn_selfsup.py`](hippocampus_acorn_selfsup.py) | Single-dataset ACORN (supervised; variant of the first; self-supervised) |
 | [`hippocampus_cebra.py`](hippocampus_cebra.py), [`hippocampus_cebra_selfsup.py`](hippocampus_cebra_selfsup.py), [`hippocampus_cebra_embedding.py`](hippocampus_cebra_embedding.py) | CEBRA (supervised; self-supervised; embeddings only) |
-| [`hippocampus_acorn_multi.py`](hippocampus_acorn_multi.py), [`hippocampus_acorn_multi_no_zscore.py`](hippocampus_acorn_multi_no_zscore.py), [`hippocampus_acorn_multi_zscore.py`](hippocampus_acorn_multi_zscore.py) | ACORN-Multi on the four rats (z-score off by default; the second is identical to the first; z-score on) |
-| [`hippocampus_acorn_multi_selfsup.py`](hippocampus_acorn_multi_selfsup.py), [`hippocampus_acorn_multi_selfsup_no_zscore.py`](hippocampus_acorn_multi_selfsup_no_zscore.py) | Self-supervised ACORN-Multi, with and without z-score |
+| [`hippocampus_acorn_multi.py`](hippocampus_acorn_multi.py), [`hippocampus_acorn_multi_no_clb.py`](hippocampus_acorn_multi_no_clb.py), [`hippocampus_acorn_multi_clb.py`](hippocampus_acorn_multi_clb.py) | ACORN-Multi on the four rats (the second and third are variants of the first) |
+| [`hippocampus_acorn_multi_selfsup.py`](hippocampus_acorn_multi_selfsup.py), [`hippocampus_acorn_multi_selfsup_no_clb.py`](hippocampus_acorn_multi_selfsup_no_clb.py) | Self-supervised ACORN-Multi (the second is a variant of the first) |
 | [`hippocampus_acorn_multi_full_session.py`](hippocampus_acorn_multi_full_session.py), [`hippocampus_acorn_multi_selfsup_full_session.py`](hippocampus_acorn_multi_selfsup_full_session.py) | The same on the full trajectories |
-| [`hippocampus_acorn_matched.py`](hippocampus_acorn_matched.py), [`hippocampus_acorn_matched_zscore.py`](hippocampus_acorn_matched_zscore.py) | Single-dataset ACORN with the ACORN-Multi settings |
+| [`hippocampus_acorn_matched.py`](hippocampus_acorn_matched.py), [`hippocampus_acorn_matched_clb.py`](hippocampus_acorn_matched_clb.py) | Single-dataset ACORN with the ACORN-Multi settings (the second is a variant of the first) |
 | [`eval_robustness_hippocampus.py`](eval_robustness_hippocampus.py), [`eval_robustness_hippocampus_multi.py`](eval_robustness_hippocampus_multi.py), [`eval_details_hippocampus.py`](eval_details_hippocampus.py), [`eval_embeddings_hippocampus.py`](eval_embeddings_hippocampus.py) | Evaluation helpers for the hippocampus models |
 
 ## Saving runs

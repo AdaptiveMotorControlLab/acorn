@@ -8,7 +8,6 @@ from typing import Any
 import numpy as np
 import torch
 from pydantic import (
-    AliasChoices,
     BaseModel,
     ConfigDict,
     Field,
@@ -20,7 +19,6 @@ from pydantic import (
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.data.registry import DATASETS
 from acorn.models.registry import DEFAULT_RECIPE
-from acorn.utils.legacy import normalize_adv_style
 from acorn.utils.validation import ENCODER_VAL_EVERY
 
 DEFAULT_DATASETS = ",".join(DATASETS)
@@ -76,8 +74,7 @@ class AdvConfig(BaseModel):
             "time_bin: one ball per time bin over neurons. "
             "global: one ball per sample. "
             "oneshot: random noise on the sphere (per time bin), no PGD loop. "
-            "gaussian: one random step of radius eps per neuron, no PGD loop. "
-            "Legacy names bin and cluster_pgd map to channel and time_bin."
+            "gaussian: one random step of radius eps per neuron, no PGD loop."
         ),
     )
     alpha: float | None = Field(
@@ -97,10 +94,8 @@ class AdvConfig(BaseModel):
     @field_validator("style", mode="before")
     @classmethod
     def _validate_style(cls, v: object) -> object:
-        if isinstance(v, str):
-            v = normalize_adv_style(v)
-            if v in ADV_STYLES:
-                return v
+        if isinstance(v, str) and v in ADV_STYLES:
+            return v
         raise ValueError("style must be 'channel', 'time_bin', 'global', 'oneshot', or 'gaussian'")
 
 
@@ -151,13 +146,11 @@ class TrainConfig(BaseModel):
     embedding_dim: int = Field(
         default=64,
         gt=0,
-        validation_alias=AliasChoices("embedding_dim", "ceb_out"),
         description="Embedding dimension d (paper: 64).",
     )
     hidden_dim: int = Field(
         default=256,
         gt=0,
-        validation_alias=AliasChoices("hidden_dim", "ceb_hidden"),
         description="Encoder hidden width.",
     )
     temperature: float = Field(default=0.4, gt=0.0, description="InfoNCE temperature.")
@@ -316,15 +309,15 @@ class TrainConfig(BaseModel):
     )
     full_session: bool = Field(
         default=False,
-        description="Hippo-all: train and valid are the raw full trajectory, then independent z-score.",
+        description="Hippo-all: train and valid are the raw full trajectory.",
     )
     assume_yes: bool = Field(
         default=False,
         description="Skip download confirmation prompts (Drive / Dryad).",
     )
-    zscore: bool = Field(
+    clb: bool = Field(
         default=False,
-        description="Z-score neuron spike rates per time bin.",
+        description="Set clb.",
     )
 
     @field_validator("device", mode="before")
@@ -375,10 +368,8 @@ class TrainConfig(BaseModel):
     def _validate_decoder_adv_style(cls, v: object) -> object:
         if v is None:
             return v
-        if isinstance(v, str):
-            v = normalize_adv_style(v)
-            if v in {"channel", "global"}:
-                return v
+        if isinstance(v, str) and v in {"channel", "global"}:
+            return v
         raise ValueError("decoder_adv_style must be 'channel', 'global', or None")
 
     @model_validator(mode="after")
@@ -485,7 +476,7 @@ class TrainConfig(BaseModel):
             "mlp_decoder": self.mlp_decoder,
             "full_session": self.full_session,
             "assume_yes": self.assume_yes,
-            "zscore": self.zscore,
+            "clb": self.clb,
         }
         if self.recipe == ETS_RECIPE:
             legacy.update({name: getattr(self, name) for name in ETS_FIELDS})

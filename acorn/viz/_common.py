@@ -7,7 +7,6 @@ from typing import Any
 
 import numpy as np
 
-from acorn.utils.legacy import normalize_metrics
 from acorn.viz import _mpl
 from acorn.viz.palette import (
     GREYS,
@@ -23,11 +22,11 @@ SEEN_GREY = "#B9BFC7"
 
 
 def as_metrics(obj: Any) -> dict[str, Any]:
-    """Metrics dict of a ``TrainResult`` or of a plain metrics mapping (legacy keys upgraded)."""
+    """Metrics dict of a ``TrainResult`` or of a plain metrics mapping."""
     metrics = getattr(obj, "metrics", obj)
     if not isinstance(metrics, Mapping):
         raise TypeError(f"expected a TrainResult or a metrics dict, got {type(obj).__name__}")
-    return normalize_metrics(metrics)
+    return dict(metrics)
 
 
 def is_single(obj: Any) -> bool:

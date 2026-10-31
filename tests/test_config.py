@@ -1,7 +1,7 @@
 """Training configs: paper defaults, device handling and the dict form used by the runners.
 
-Rejection of bad values lives in ``test_config_validation.py``; old field names in
-``test_model_compat.py``; dataset-key normalization in ``test_dataset_keys.py``.
+Rejection of bad values lives in ``test_config_validation.py``; Hub packs in
+``test_pretrained.py``; dataset-key normalization in ``test_dataset_keys.py``.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def test_motor_defaults_are_the_paper_settings():
     assert cfg.adv.steps == 10
     assert cfg.adv.norm == "l2"
     assert cfg.device == "auto"
-    assert not cfg.zscore
+    assert not cfg.clb
     assert cfg.output_dir is None  # training returns results in memory; saving is opt-in
 
 
@@ -103,9 +103,9 @@ def test_validation_intervals_round_trip_and_must_be_positive():
             TrainConfig(**MOTOR, **bad)
 
 
-def test_decoder_attack_geometry_accepts_legacy_names():
+def test_decoder_attack_geometry_accepts_channel_and_global():
     assert (
-        TrainConfig(**MOTOR, decoder_adv="pgd", decoder_adv_style="bin").decoder_adv_style
+        TrainConfig(**MOTOR, decoder_adv="pgd", decoder_adv_style="channel").decoder_adv_style
         == "channel"
     )
     assert (

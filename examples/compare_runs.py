@@ -17,13 +17,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from acorn.utils.legacy import normalize_metrics
-
 _ONE_DATASET = (
     "ACORN-Multi settings on one dataset vs the single-dataset script (recipe offset36_cebra); "
-    "n_batch; seed; zscore"
+    "n_batch; seed"
 )
-_MULTI_ZSCORE = "z-score variant vs the multi-dataset script; seed"
+_MULTI_CLB = "variant vs the multi-dataset script; seed"
 
 
 def _pair(kind: str, new_script: str, original_script: str, confounds: str) -> dict[str, str]:
@@ -39,12 +37,12 @@ PAIRING = {
     "perich_acorn_matched.py": _pair(
         "one_dataset", "perich_acorn_matched.py", "perich_acorn.py", _ONE_DATASET
     ),
-    "perich_acorn_matched_no_zscore.py": _pair(
-        "one_dataset", "perich_acorn_matched_no_zscore.py", "perich_acorn.py", _ONE_DATASET
+    "perich_acorn_matched_no_clb.py": _pair(
+        "one_dataset", "perich_acorn_matched_no_clb.py", "perich_acorn.py", _ONE_DATASET
     ),
-    "perich_acorn_matched_rt_m_no_zscore.py": _pair(
+    "perich_acorn_matched_rt_m_no_clb.py": _pair(
         "one_dataset",
-        "perich_acorn_matched_rt_m_no_zscore.py",
+        "perich_acorn_matched_rt_m_no_clb.py",
         "demo_perich_single.ipynb",
         _ONE_DATASET,
     ),
@@ -54,20 +52,20 @@ PAIRING = {
     "hippocampus_acorn_matched.py": _pair(
         "one_dataset", "hippocampus_acorn_matched.py", "hippocampus_acorn.py", _ONE_DATASET
     ),
-    "hippocampus_acorn_matched_zscore.py": _pair(
-        "one_dataset", "hippocampus_acorn_matched_zscore.py", "hippocampus_acorn.py", _ONE_DATASET
+    "hippocampus_acorn_matched_clb.py": _pair(
+        "one_dataset", "hippocampus_acorn_matched_clb.py", "hippocampus_acorn.py", _ONE_DATASET
     ),
-    "hippocampus_acorn_multi_zscore.py": _pair(
-        "multi_zscore",
-        "hippocampus_acorn_multi_zscore.py",
+    "hippocampus_acorn_multi_clb.py": _pair(
+        "multi_clb",
+        "hippocampus_acorn_multi_clb.py",
         "hippocampus_acorn_multi.py",
-        _MULTI_ZSCORE,
+        _MULTI_CLB,
     ),
-    "perich_acorn_multi_no_zscore.py": _pair(
-        "multi_zscore",
-        "perich_acorn_multi_no_zscore.py",
+    "perich_acorn_multi_no_clb.py": _pair(
+        "multi_clb",
+        "perich_acorn_multi_no_clb.py",
         "perich_acorn_multi.py",
-        _MULTI_ZSCORE,
+        _MULTI_CLB,
     ),
 }
 
@@ -89,8 +87,8 @@ COLUMNS = [
     "n_batch_original",
     "enc_lr_new",
     "enc_lr_original",
-    "zscore_new",
-    "zscore_original",
+    "clb_new",
+    "clb_original",
     "adv_new",
     "adv_original",
     "confounds",
@@ -98,7 +96,7 @@ COLUMNS = [
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    return normalize_metrics(json.loads(path.read_text(encoding="utf-8")))
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _metrics_file(path: Path) -> Path | None:
@@ -206,8 +204,8 @@ def compare(new_path: str | Path, original_path: str | Path) -> list[dict[str, A
                 "n_batch_original": original_metrics.get("nBatch"),
                 "enc_lr_new": new_metrics.get("enc_lr"),
                 "enc_lr_original": original_metrics.get("enc_lr"),
-                "zscore_new": new_metrics.get("zscore"),
-                "zscore_original": original_metrics.get("zscore"),
+                "clb_new": new_metrics.get("clb"),
+                "clb_original": original_metrics.get("clb"),
                 "adv_new": new_metrics.get("adv"),
                 "adv_original": original_metrics.get("adv"),
                 "confounds": pair["confounds"],

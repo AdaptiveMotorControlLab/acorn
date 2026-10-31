@@ -123,7 +123,7 @@ def export_plot_data(
     xds_smooth: bool,
     train_day: int = 0,
     window_size: int = 256,
-    zscore: bool = True,
+    clb: bool = True,
 ) -> dict[str, Any]:
     """Build seen-day / unseen-day trial prediction payloads and a manifest dict."""
     dataset_key = normalize_dataset_key(dataset_key)
@@ -131,10 +131,10 @@ def export_plot_data(
     plot_type = cfg["plot_type"]
 
     train_trials_seen, test_trials_seen, *_ = load_day_trials(
-        loader, dataset_name, train_day, xds_smooth=xds_smooth, zscore=zscore
+        loader, dataset_name, train_day, xds_smooth=xds_smooth, clb=clb
     )
     train_trials_unseen, test_trials_unseen, *_ = load_day_trials(
-        loader, dataset_name, unseen_day_idx, xds_smooth=xds_smooth, zscore=zscore
+        loader, dataset_name, unseen_day_idx, xds_smooth=xds_smooth, clb=clb
     )
 
     # Stream-windowed inference matches evaluate_r2 test-set scoring. Per-trial

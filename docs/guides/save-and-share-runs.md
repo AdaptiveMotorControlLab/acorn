@@ -39,7 +39,7 @@ result = load_run("runs/nlp21")
 print(result.metrics)
 ```
 
-`load_run` returns the metrics, history and plot data. To load the weights as well, pass a model built for the same recipe and datasets with `load_run(path, model=model)`, or use `acorn.io.load_checkpoint(path)` for the raw state dict. Runs written by earlier releases (with the old file and metric names) load transparently.
+`load_run` returns the metrics, history and plot data. To load the weights as well, pass a model built for the same recipe and datasets with `load_run(path, model=model)`, or use `acorn.io.load_checkpoint(path)` for the raw state dict.
 
 ## Plot a saved run
 

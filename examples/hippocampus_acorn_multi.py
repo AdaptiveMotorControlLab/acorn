@@ -1,6 +1,6 @@
 """Beyond the paper: train ACORN-Multi on the four rat hippocampus recordings.
 
-Supervised encoder, spike z-score off.
+Supervised encoder.
 Four rat recordings, one shared encoder with a per-recording input projection.
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 

@@ -21,7 +21,6 @@ from acorn.utils.l2_attack import (
     pgd_step,
     uses_pgd_loop,
 )
-from acorn.utils.legacy import normalize_adv_style
 from acorn.utils.validation import ENCODER_VAL_EVERY, early_stop_schedule
 
 logger = get_logger(__name__)
@@ -275,7 +274,7 @@ class EncodeThenSampleTrainer(EncoderTrainer):
         adv_eps = args.get("adv_eps", AdvConfig().eps)
         adv_eps_mode = args.get("adv_eps_mode", "fixed")
         adv_norm = args.get("adv_norm", "l2")
-        adv_style = normalize_adv_style(args.get("adv_style", "channel"))
+        adv_style = args.get("adv_style", "channel")
         use_val_checkpoint = args.get("encoder_val_checkpoint", True)
         val_every = max(1, int(args.get("encoder_val_every", ENCODER_VAL_EVERY)))
         min_epochs = args.get("encoder_min_epochs")

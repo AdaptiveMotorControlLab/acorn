@@ -1,6 +1,6 @@
 # Seen and unseen days
 
-ACORN is evaluated on two kinds of recording days: seen days, whose training trials the model learned from, and unseen days, which it never touched, and the second number is the one that tells you whether recalibration is really unnecessary.
+ACORN is evaluated on two kinds of recording days: seen days, whose training trials the model learned from, and unseen days, which it never touched. The unseen-day number is the one that tells you the model works on a new day as is.
 
 ## The two kinds of day
 
@@ -14,7 +14,7 @@ Seen days are the sessions whose training trials were used to train the model. E
 
 The test partitions of all seen days together form the seen-day test set.
 
-Unseen days are later sessions that were never used for training, model selection or normalisation. ACORN decodes them with frozen parameters: no recalibration, no labels, no neural data, and no new-session trials. Their trials form the unseen-day test set.
+Unseen days are later sessions of a participant, task and electrode array that were represented in training. They were never used for training, model selection or training statistics. ACORN decodes them with frozen parameters, with no labels, neural data or trials from the new day (see [why ACORN](why-acorn.md)). Their trials form the unseen-day test set.
 
 ```text
  time ─────────────────────────────────────────────────────────────►
@@ -32,8 +32,8 @@ Unseen days are later sessions that were never used for training, model selectio
 
 Two details are worth keeping in mind:
 
-- The split is chronological. Unseen days come after the seen days, so the unseen-day test set measures what happens as time passes and the recordings drift. That is exactly the situation a BCI user faces.
-- Everything the model learns, including normalisation statistics, comes from seen-day training trials. Nothing from an unseen day leaks in.
+- The split is chronological. Unseen days come after the seen days, so the unseen-day test set measures decoding as time passes, which is the situation a BCI user faces.
+- Everything the model learns, including its training statistics, comes from seen-day training trials. Nothing from an unseen day leaks in.
 
 ## How each dataset is split
 
@@ -61,10 +61,10 @@ Each macaque dataset has a single seen day: the first recording day, called the 
 | IW-J | EMG, 7 forearm muscles (isometric wrist, monkey J) | 20 | 132 / 30 | 791 |
 | PG-P | EMG, forearm and hand muscles (power grasp, monkey P) | 9 | 69 / 17 | 308 |
 
-Note the difference from the language datasets: on macaque data the unseen-day test sets use only the 20% test partition of each later day (the training partitions of later days are not part of ACORN's evaluation). ACORN-Multi is trained jointly on the day-1 training data of all four datasets.
+On macaque data the unseen-day test sets use the 20% test partition of each later day. ACORN-Multi is trained jointly on the day-1 training data of all four datasets.
 
 :::{note}
-The recalibration baselines (ADAN, CycleGAN, FDA) are additionally given the unlabelled training partition of each later day to realign on before they are tested on it. ACORN receives nothing from later days. Keep this asymmetry in mind when you compare: those baselines use information from the unseen days that ACORN does not.
+The recalibration baselines (ADAN, CycleGAN, FDA) are additionally given the unlabelled training partition of each later day to realign on before they are tested on it. ACORN receives nothing from later days.
 :::
 
 ### Perich dataset (111 sessions): no unseen days
@@ -75,14 +75,14 @@ So the Perich results do not involve unseen days. They are used to test robustne
 
 ## Why the unseen-day number is the one that matters
 
-A BCI is used on days the training data never saw. The seen-day test set is easier: its test trials come from the same days as the training trials, so the statistics match. A model can score well there by leaning on session-specific quirks, which is precisely the shortcut that fails when the signal drifts.
+The seen-day test set is the easier one: its test trials come from the same days as the training trials, so the statistics match, and a model can score well there by leaning on session-specific quirks.
 
-The unseen-day test set removes that shortcut. A model that does well on it has shown that the embedding carries the behavioural signal across days, with no help from new data. That is what "recalibration-free" claims, so it is the number to compare when you evaluate ACORN or any alternative.
+The unseen-day test set removes that shortcut. A model that does well on it has shown that the embedding carries the behavioural signal across days, with no help from new data. It is the number to compare when you evaluate ACORN or any alternative.
 
 The seen-day number is still useful as a sanity check: a model that is poor on seen days is not yet learning the task. Comparing the two shows how well a method carries over to later days.
 
 :::{tip}
-In the paper, ACORN-Multi's macro-averaged language error is 0.097 on seen days and 0.330 on unseen days (lower is better). CORP, the lowest-error previously published method, has 0.155 on seen days and 0.550 on unseen days.
+The paper's unseen-day results are in [what the paper reports](why-acorn.md#what-the-paper-reports).
 :::
 
 ## Reading the figures
@@ -112,9 +112,5 @@ Which numbers to quote:
 - **Seen-day test R²**: the test trials of the training day. This is a sanity check (see above).
 - **Mean unseen R²**: the plain mean of the per-day scores over the unseen days, each day counted once. This is the number that says whether the decoder survives without recalibration, and the one the demo summary tables put next to the seen-day score.
 - **Per-day unseen R²**: one hatched bar per later day, in recording order. It shows *how* performance drifts. Don't read a single late day as the headline, because one day is noisy.
-
-## Scope
-
-Unseen means unseen sessions of a participant, task and electrode array that were represented in training (see [why ACORN](why-acorn.md)).
 
 Next: [How ACORN trains](how-acorn-trains.md)

@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 from acorn.data.aliases import normalize_dataset_key
-from acorn.utils.legacy import normalize_metrics
 
 __all__ = [
     "SentenceErrors",
@@ -36,7 +35,7 @@ def _metrics_of(obj: Any) -> dict[str, Any]:
     metrics = getattr(obj, "metrics", obj)
     if not isinstance(metrics, Mapping):
         raise TypeError(f"expected a TrainResult or a metrics dict, got {type(obj).__name__}")
-    return normalize_metrics(metrics)
+    return dict(metrics)
 
 
 def _is_single(obj: Any) -> bool:

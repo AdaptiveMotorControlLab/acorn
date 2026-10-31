@@ -23,7 +23,6 @@ from acorn.utils.l2_attack import (  # noqa: F401  (re-exported)
     rand_radius_like,
     uses_pgd_loop,
 )
-from acorn.utils.legacy import normalize_adv_style
 
 logger = get_logger(__name__)
 
@@ -61,7 +60,6 @@ def l2_adversarial_step(
     ``time_bin`` is a per-time-bin l2 ball over neurons, ``channel`` a per-neuron ball over
     time, and ``global`` one ball per window.
     """
-    adv_style = normalize_adv_style(adv_style)
     alpha = adv_alpha if adv_alpha is not None else default_adv_alpha(adv_eps, adv_steps, adv_style)
     device = batch.reference.device
     x_adv = init_adv_noise(batch.reference, adv_eps, adv_style, device)

@@ -10,7 +10,7 @@ A decoder trained on earlier recording days is applied to a later day with froze
 
 ### Which new data can ACORN decode without recalibration?
 
-Unseen sessions of a participant, task and electrode array that were represented in training: that is the setting of the paper's claim. See the scope notes in [Why ACORN](../concepts/why-acorn.md).
+ACORN decodes unseen days zero-shot for the participants and arrays it was trained on. See [Why ACORN](../concepts/why-acorn.md) and [Seen and unseen days](../concepts/seen-and-unseen-days.md).
 
 ### How does ACORN relate to CEBRA?
 
@@ -24,7 +24,7 @@ One model trained jointly on several datasets: each dataset keeps its own input 
 
 ### Do I need a GPU?
 
-For training, yes in practice. Most demo notebooks run on a single GPU, and five of them say that a free Colab GPU is enough (IW-J, NLP21, Perich with one session and the two hippocampus demos), while the four-language-dataset demo trains at the paper's step count and needs a data-centre GPU for many hours; the scripts in `examples/` are written for one GPU, and the largest (language ACORN-Multi) needs a data-centre GPU. Loading a [pretrained model](../start/pretrained.md) works on a CPU. See [Installation](../start/installation.md#gpu-notes).
+For training, yes in practice. The first demo, [CO-M](../demos/index.md#motor-decoding-paper-datasets), runs in about 40 minutes on a free Colab L4, as do the NLP21, single-session Perich and hippocampus demos; the four-language-dataset demo needs a data-centre GPU. The scripts in `examples/` are written for one GPU. Loading a [pretrained model](../start/pretrained.md) works on a CPU. See [Installation](../start/installation.md#gpu-notes).
 
 ### How do I match the paper's scores?
 

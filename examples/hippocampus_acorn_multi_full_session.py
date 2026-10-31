@@ -1,7 +1,6 @@
 """Beyond the paper: ACORN-Multi on the full rat hippocampus trajectories.
 
-Train and validation are the raw full trajectory (full_session=True), z-scored
-independently.
+Train and validation are the raw full trajectory (full_session=True).
 Four rat recordings, one shared encoder with a per-recording input projection.
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 
@@ -37,7 +36,7 @@ def main(argv: list[str] | None = None) -> None:
         full_session=True,
         adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

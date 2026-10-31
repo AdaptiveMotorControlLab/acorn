@@ -51,7 +51,7 @@ def plot_trial_features(
     title : str, optional
         Defaults to ``"Neural activity of one trial"``.
     colorbar : bool, optional
-        Add a colour bar (activity in standard deviations, for z-scored features).
+        Add a colour bar.
 
     Returns
     -------
@@ -94,7 +94,7 @@ def plot_trial_features(
         )
         if colorbar:
             bar = fig.colorbar(image, ax=ax, fraction=0.04, pad=0.02)
-            bar.set_label("Activity (z-scored)")
+            bar.set_label("Activity")
             bar.outline.set_visible(False)
         c.finish(fig, created)
     return finish(fig)

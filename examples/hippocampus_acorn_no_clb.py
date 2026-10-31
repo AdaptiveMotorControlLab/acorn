@@ -1,15 +1,18 @@
-"""Beyond the paper: ACORN-Multi on the four rat hippocampus recordings, with z-score.
+"""Beyond the paper: single-dataset ACORN on a rat hippocampus recording.
 
-As hippocampus_acorn_multi.py with spike z-score on.
-Four rat recordings, one shared encoder with a per-recording input projection.
+Variant of hippocampus_acorn.py, kept only for its name.
+Trains on the rat Achilles recording (key hippo_achilles).
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 
-Usage: python examples/hippocampus_acorn_multi_zscore.py [--output-dir DIR] [--seed N]
+Usage: python examples/hippocampus_acorn_no_clb.py [--output-dir DIR] [--seed N]
+
+# HYPERS recipe=offset36_cebra
+# GRU 64/64/1, decoder_adv=pgd
 """
 
 from __future__ import annotations
 
-from _common import HIPPO_KEYS, maybe_save, output_dir_parser
+from _common import maybe_save, output_dir_parser
 
 from acorn import AdvConfig, TrainConfig, train_model
 
@@ -18,11 +21,11 @@ def main(argv: list[str] | None = None) -> None:
     parser = output_dir_parser(__doc__)
     args = parser.parse_args(argv)
     cfg = TrainConfig(
-        dataset_keys=HIPPO_KEYS,
-        recipe="offset36_gru",
-        enc_lr=1e-4,
+        dataset_keys=["hippo_achilles"],
+        recipe="offset36_cebra",
+        enc_lr=3e-4,
         batch_size=2048,
-        n_batch=20000,
+        n_batch=2500,
         n_decoder_batches=2500,
         hidden_dim=64,
         embedding_dim=64,
@@ -33,9 +36,8 @@ def main(argv: list[str] | None = None) -> None:
         decoder_val_checkpoint=False,
         conditional="time_delta",
         decoder_adv="pgd",
-        adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
+        adv=AdvConfig(enabled=True, eps=0.5, style="time_bin"),
         device="auto",
-        zscore=True,
         seed=args.seed,
     )
     result = train_model(cfg)

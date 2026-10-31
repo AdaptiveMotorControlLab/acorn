@@ -6,7 +6,7 @@ and in the decoder (one-shot noise). Paper control: Supplementary Note 2, Table 
 Usage: python examples/perich_acorn_rn_multi.py [--output-dir DIR] [--seed N]
 
 # HYPERS recipe=offset36_gru
-# AdamW 1e-4, 512/64/4, normalize, 6-D, one-shot eps=0.5, decoder_adv=oneshot
+# AdamW 1e-4, 512/64/4, 6-D, one-shot eps=0.5, decoder_adv=oneshot
 # time_delta, 40000, batch 2048, window 512
 """
 
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="oneshot",
         adv=AdvConfig(enabled=True, eps=0.5, style="oneshot"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

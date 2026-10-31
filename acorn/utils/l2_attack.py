@@ -16,8 +16,6 @@ from __future__ import annotations
 
 import torch
 
-from acorn.utils.legacy import normalize_adv_style
-
 
 def l2_normalize(t: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
     flat = t.reshape(t.size(0), -1)
@@ -32,7 +30,6 @@ def fixed_radius_l2_noise(t: torch.Tensor, eps: float, style: str = "global") ->
     ``global`` gives each batch item one radius across all non-batch axes.
     """
     noise = torch.randn_like(t)
-    style = normalize_adv_style(style)
     if style == "channel":
         norm = noise.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
         return noise / norm * eps
@@ -56,7 +53,7 @@ def proj_l2_ball(adv: torch.Tensor, orig: torch.Tensor, epsilon: float) -> torch
 
 def uses_pgd_loop(adv_style: str) -> bool:
     """False for the single-sample styles (``oneshot``, ``gaussian``): no PGD inner loop."""
-    return normalize_adv_style(adv_style) not in {"oneshot", "gaussian"}
+    return adv_style not in {"oneshot", "gaussian"}
 
 
 def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, device: torch.device):
@@ -64,7 +61,6 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
 
     ``oneshot`` and ``time_bin`` permute (B, C, T) to (B, T, C) so the norm runs over neurons.
     """
-    adv_style = normalize_adv_style(adv_style)
     if adv_style == "gaussian":
         return (reference + fixed_radius_l2_noise(reference, adv_eps, "channel")).detach()
     if adv_style == "oneshot":
@@ -94,7 +90,6 @@ def init_adv_noise(reference: torch.Tensor, adv_eps: float, adv_style: str, devi
 
 def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
     """One normalized-gradient ascent step, then projection onto the style's l2 ball."""
-    adv_style = normalize_adv_style(adv_style)
     with torch.no_grad():
         if adv_style == "time_bin":
             grad = grad.permute(0, 2, 1)
@@ -117,6 +112,6 @@ def pgd_step(x_adv, grad, reference, adv_eps, alpha, adv_style):
 
 
 def default_adv_alpha(adv_eps: float, adv_steps: int, adv_style: str) -> float:
-    if normalize_adv_style(adv_style) == "channel":
+    if adv_style == "channel":
         return 2.0 * adv_eps / adv_steps
     return adv_eps / 5.0

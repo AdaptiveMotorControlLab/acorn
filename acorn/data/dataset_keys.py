@@ -1,7 +1,7 @@
 """Family-aware dataset key validation for configs.
 
 Every key is normalized first (:func:`acorn.data.aliases.normalize_dataset_key`), so
-paper names and legacy keys are accepted and the returned list is canonical.
+paper names are accepted and the returned list is canonical.
 """
 
 from __future__ import annotations

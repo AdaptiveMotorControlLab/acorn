@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from acorn.data.groups.normalize import zscore_spikes_independent
+from acorn.data.groups.clb import clb_spikes_independent
 from acorn.data.groups.perich import PERICH_DAYS, PERICH_SPECS, parse_perich_key, perich_key
 from acorn.data.groups.perich.load import resolve_perich_nwb_path
 from acorn.data.groups.perich.trials import (
@@ -202,10 +202,10 @@ def test_missing_nwb_raises(tmp_path):
         resolve_perich_nwb_path(spec, data_dir=tmp_path)
 
 
-def test_zscore_independent_per_split_frozen_numbers():
+def test_clb_independent_per_split_frozen_numbers():
     train = np.array([[0.0, 2.0], [2.0, 4.0]], dtype=np.float64)
     test = np.array([[10.0, 0.0], [12.0, 2.0]], dtype=np.float64)
-    z_train, z_test = zscore_spikes_independent(train, test)
+    z_train, z_test = clb_spikes_independent(train, test)
     expected_train = np.array(
         [
             [(0.0 - 1.0) / (1.0 + 1e-3), (2.0 - 3.0) / (1.0 + 1e-3)],

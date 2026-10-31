@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from acorn.data.dataset_keys import validate_dataset_keys
 from acorn.models.registry import DEFAULT_SEQUENCE_RECIPE
@@ -48,13 +48,11 @@ class SequenceTrainConfig(BaseModel):
     hidden_dim: int = Field(
         default=256,
         gt=0,
-        validation_alias=AliasChoices("hidden_dim", "ceb_hidden"),
         description="Encoder hidden width.",
     )
     embedding_dim: int = Field(
         default=64,
         gt=0,
-        validation_alias=AliasChoices("embedding_dim", "ceb_out"),
         description="Embedding dimension d (paper: 64).",
     )
     hidden: int = Field(default=1024, gt=0, description="CTC GRU hidden size.")
@@ -70,7 +68,6 @@ class SequenceTrainConfig(BaseModel):
     validation_every: int = Field(
         default=50,
         gt=0,
-        validation_alias=AliasChoices("validation_every", "periodic_eval_every"),
         description="Score the validation split (greedy CTC error rate) every N steps.",
     )
     checkpoint_selection: str = Field(

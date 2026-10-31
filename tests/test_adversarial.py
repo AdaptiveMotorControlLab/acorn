@@ -126,7 +126,7 @@ def test_random_noise_and_time_bin_perturbations_match_the_frozen_reference():
 def test_single_sample_styles_have_no_pgd_loop():
     assert not uses_pgd_loop("oneshot")
     assert not uses_pgd_loop("gaussian")
-    assert all(uses_pgd_loop(s) for s in ("channel", "bin", "time_bin", "cluster_pgd", "global"))
+    assert all(uses_pgd_loop(s) for s in ("channel", "time_bin", "global"))
 
 
 def test_gaussian_init_is_a_step_of_radius_eps_per_neuron():
@@ -140,7 +140,7 @@ def test_fixed_radius_l2_noise_has_fixed_radius_per_channel_or_per_window():
     x = torch.zeros(2, 3, 5)
     channel = fixed_radius_l2_noise(x, 0.5, "channel")
     assert torch.allclose(channel.norm(p=2, dim=-1), torch.full((2, 3), 0.5), atol=1e-6)
-    assert fixed_radius_l2_noise(x, 0.5, "bin").shape == x.shape  # legacy name for channel
+    assert fixed_radius_l2_noise(x, 0.5, "channel").shape == x.shape
     window = fixed_radius_l2_noise(x, 0.1, "global")
     assert torch.allclose(window.flatten(1).norm(p=2, dim=1), torch.full((2,), 0.1), atol=1e-6)
     with pytest.raises(ValueError):

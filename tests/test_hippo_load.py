@@ -7,9 +7,9 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from acorn.data.groups.clb import clb_spikes_independent
 from acorn.data.groups.hippo import HIPPO_SPECS
 from acorn.data.groups.hippo.load import load_hippo_session, split_hippo_arrays
-from acorn.data.groups.normalize import zscore_spikes_independent
 
 
 def test_split_hippo_arrays_keeps_full_t_and_xy():
@@ -47,7 +47,7 @@ def test_load_hippo_session_from_tiny_jl(tmp_path):
     dest = tmp_path / "hippo" / "achilles.jl"
     dest.parent.mkdir(parents=True)
     joblib.dump({"spikes": spikes, "position": position}, dest)
-    loaded = load_hippo_session(spec, assume_yes=True, data_dir=tmp_path, zscore=False)
+    loaded = load_hippo_session(spec, assume_yes=True, data_dir=tmp_path, clb=False)
     np.testing.assert_allclose(loaded["train_x"], spikes[:8])
     np.testing.assert_allclose(loaded["test_x"], spikes[8:])
     np.testing.assert_allclose(loaded["train_y"], position[:8, :2])
@@ -55,11 +55,11 @@ def test_load_hippo_session_from_tiny_jl(tmp_path):
     np.testing.assert_allclose(loaded["full_y"], position[:, :2])
     assert 99.0 not in loaded["full_y"]
 
-    zscored = load_hippo_session(spec, assume_yes=True, data_dir=tmp_path, zscore=True)
-    expect_train, expect_test = zscore_spikes_independent(spikes[:8], spikes[8:])
-    np.testing.assert_allclose(zscored["train_x"], expect_train.astype(np.float32))
-    np.testing.assert_allclose(zscored["test_x"], expect_test.astype(np.float32))
-    np.testing.assert_allclose(zscored["full_x"], spikes.astype(np.float32))
+    x_clb = load_hippo_session(spec, assume_yes=True, data_dir=tmp_path, clb=True)
+    expect_train, expect_test = clb_spikes_independent(spikes[:8], spikes[8:])
+    np.testing.assert_allclose(x_clb["train_x"], expect_train.astype(np.float32))
+    np.testing.assert_allclose(x_clb["test_x"], expect_test.astype(np.float32))
+    np.testing.assert_allclose(x_clb["full_x"], spikes.astype(np.float32))
 
 
 def test_hippo_all_from_full_no_split_frac():

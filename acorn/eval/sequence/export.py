@@ -45,7 +45,6 @@ from acorn.utils.amp import amp_ctx
 from acorn.utils.constants import DATA_DIR
 
 SCHEMA = "acorn.ctc_export.v1.1"
-SCHEMA_LEGACY = "acorn.ctc_export.v1"
 
 TRANSCRIPT_COLLECTORS: dict[str, Callable[[Path], list[str]]] = {
     "nlp10": collect_nlp10_test_transcripts,

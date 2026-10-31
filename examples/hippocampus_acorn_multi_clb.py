@@ -1,15 +1,15 @@
-"""Beyond the paper: single-dataset ACORN on one rat hippocampus recording, with spike z-score.
+"""Beyond the paper: ACORN-Multi on the four rat hippocampus recordings.
 
-Single-dataset ACORN trained with the settings of hippocampus_acorn_multi_zscore.py: only
-dataset_keys differ. Compare it with the ACORN-Multi run using compare_runs.py.
+Variant of hippocampus_acorn_multi.py.
+Four rat recordings, one shared encoder with a per-recording input projection.
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 
-Usage: python examples/hippocampus_acorn_matched_zscore.py [--output-dir DIR] [--seed N]
+Usage: python examples/hippocampus_acorn_multi_clb.py [--output-dir DIR] [--seed N]
 """
 
 from __future__ import annotations
 
-from _common import maybe_save, output_dir_parser
+from _common import HIPPO_KEYS, maybe_save, output_dir_parser
 
 from acorn import AdvConfig, TrainConfig, train_model
 
@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = output_dir_parser(__doc__)
     args = parser.parse_args(argv)
     cfg = TrainConfig(
-        dataset_keys=["hippo_achilles"],
+        dataset_keys=HIPPO_KEYS,
         recipe="offset36_gru",
         enc_lr=1e-4,
         batch_size=2048,
@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> None:
         decoder_adv="pgd",
         adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

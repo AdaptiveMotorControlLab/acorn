@@ -6,7 +6,7 @@ are re-exported here.
 
 from typing import TYPE_CHECKING, Any
 
-from acorn.train.encoder_trainer import EncoderTrainer, train_encoder_phase
+from acorn.train.encoder_trainer import EncoderTrainer
 from acorn.train.result import TrainResult
 
 if TYPE_CHECKING:
@@ -20,7 +20,6 @@ __all__ = [
     "TrainConfig",
     "TrainResult",
     "set_seed",
-    "train_encoder_phase",
 ]
 
 

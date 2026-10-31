@@ -1,4 +1,4 @@
-"""Seen and unseen days: unseen days never train anything, and z-scoring does not leak.
+"""Seen and unseen days: unseen days never train anything.
 
 The encoder and the decoders are trained on the first recording day of a dataset (the seen
 day, split 80/20 in time into train and seen-day test). Every later day is an unseen day: it
@@ -16,8 +16,8 @@ from sklearn.metrics import r2_score
 
 from acorn.data.splits import (
     TRAIN_FRAC,
-    _zscore_spikes,
-    _zscore_stats,
+    _clb_spikes,
+    _clb_stats,
     load_day_trials,
 )
 from acorn.eval import decoder_probe
@@ -54,8 +54,8 @@ class _DayLoader:
         return x.astype(np.float32), y.astype(np.float32)
 
 
-def _bundle(loader: _DayLoader, zscore: bool = False) -> dict:
-    return build_session_bundles(loader, [KEY], zscore=zscore)[KEY]
+def _bundle(loader: _DayLoader, clb: bool = False) -> dict:
+    return build_session_bundles(loader, [KEY], clb=clb)[KEY]
 
 
 def test_the_training_data_is_the_seen_day_split_80_20_in_time():
@@ -111,7 +111,7 @@ class _LeastSquaresDecoder:
         return float(r2_score(labels.numpy(), prediction.numpy()))
 
 
-def _run_probe(loader: _DayLoader, monkeypatch, zscore: bool = False):
+def _run_probe(loader: _DayLoader, monkeypatch, clb: bool = False):
     """Run the real decoder probe and record what each decoder was trained on."""
     trained_on: list[torch.Tensor] = []
     real_train = decoder_probe.train_session_decoder
@@ -122,7 +122,7 @@ def _run_probe(loader: _DayLoader, monkeypatch, zscore: bool = False):
         return real_train(model, session_key, train_x, *args, **kwargs)
 
     monkeypatch.setattr(decoder_probe, "train_session_decoder", spy)
-    bundles = build_session_bundles(loader, [KEY], zscore=zscore)
+    bundles = build_session_bundles(loader, [KEY], clb=clb)
     metrics = decoder_probe.evaluate_embedding_decoders(
         _FakeEncoder(),
         loader,
@@ -162,10 +162,10 @@ def test_a_single_day_dataset_has_no_unseen_scores(monkeypatch):
 
 
 @pytest.mark.parametrize("late_shift", [0.0, 50.0])
-def test_zscore_statistics_come_from_the_training_split_only(late_shift):
-    bundle = _bundle(_DayLoader(late_shift=late_shift), zscore=True)
+def test_clb_statistics_come_from_the_training_split_only(late_shift):
+    bundle = _bundle(_DayLoader(late_shift=late_shift), clb=True)
     train_x, test_x = bundle["train_x"], bundle["test_x"]
-    # The training split is standardized with its own statistics ...
+    # The training split uses its own statistics ...
     assert float(train_x.mean(dim=0).abs().max()) < 1e-4
     assert float(train_x.std(dim=0, unbiased=False).mean()) == pytest.approx(1.0, abs=1e-3)
     # ... and the test split is shifted by exactly the training statistics: a test half that
@@ -173,14 +173,14 @@ def test_zscore_statistics_come_from_the_training_split_only(late_shift):
     assert float(test_x.mean()) == pytest.approx(late_shift, rel=0.1, abs=0.2)
 
 
-def test_changing_the_test_split_does_not_change_the_standardized_training_split():
-    quiet = _bundle(_DayLoader(late_shift=0.0), zscore=True)
-    drifting = _bundle(_DayLoader(late_shift=500.0), zscore=True)
+def test_changing_the_test_split_does_not_change_the_clb_training_split():
+    quiet = _bundle(_DayLoader(late_shift=0.0), clb=True)
+    drifting = _bundle(_DayLoader(late_shift=500.0), clb=True)
     torch.testing.assert_close(quiet["train_x"], drifting["train_x"])
     assert not torch.allclose(quiet["test_x"], drifting["test_x"])
 
 
-def test_zscore_off_leaves_the_spike_counts_untouched():
+def test_clb_off_leaves_the_spike_counts_untouched():
     loader = _DayLoader()
     bundle = _bundle(loader)
     raw_x, _ = _DayLoader().load_dataset_day(TRAIN_DAY, "x")
@@ -189,21 +189,21 @@ def test_zscore_off_leaves_the_spike_counts_untouched():
     np.testing.assert_allclose(bundle["test_x"].numpy(), raw_x[n_train:])
 
 
-def test_zscore_stats_flag_constant_channels_as_low_variance():
+def test_clb_stats_flag_constant_channels_as_low_variance():
     x = torch.ones(100, 3)
     x[:, 1] = torch.linspace(0, 10, 100)
-    mean, _std, low_var = _zscore_stats(x)
+    mean, _std, low_var = _clb_stats(x)
     assert mean.shape == (1, 3)
     assert bool(low_var[0].item()) is True  # constant channel
     assert bool(low_var[1].item()) is False
 
 
-def test_zscore_spikes_zeros_low_variance_channels():
+def test_clb_spikes_zeros_low_variance_channels():
     x = torch.randn(50, 2)
     mean = x.mean(0, keepdim=True)
     std = torch.ones(1, 2)
     low_var = torch.tensor([True, False])
-    out = _zscore_spikes(x.clone(), mean, std, low_var)
+    out = _clb_spikes(x.clone(), mean, std, low_var)
     assert torch.all(out[:, 0] == 0.0)
     assert not torch.all(out[:, 1] == 0.0)
 
@@ -231,7 +231,7 @@ def test_load_day_trials_splits_on_cumulative_time():
     y_list = [np.full((x.shape[0], 1), i, dtype=np.float32) for i, x in enumerate(x_list)]
     loader = _FakeTrialLoader(x_list, y_list)
     train_trials, test_trials, train_x, train_y, test_x, test_y = load_day_trials(
-        loader, "fake", 0, zscore=False
+        loader, "fake", 0, clb=False
     )
     assert [t[0].shape[0] for t in train_trials] == [30, 30, 20]
     assert [t[0].shape[0] for t in test_trials] == [20]
@@ -241,14 +241,14 @@ def test_load_day_trials_splits_on_cumulative_time():
     assert float(test_y[0, 0]) == 2.0
 
 
-def test_load_day_trials_zscore_zeros_constant_train_channel():
+def test_load_day_trials_clb_zeros_constant_train_channel():
     x_list = [
         np.stack([np.ones(50), np.linspace(0, 1, 50)], axis=1).astype(np.float32),
         np.stack([np.ones(50), np.linspace(1, 2, 50)], axis=1).astype(np.float32),
     ]
     y_list = [np.zeros((50, 1), dtype=np.float32), np.zeros((50, 1), dtype=np.float32)]
     loader = _FakeTrialLoader(x_list, y_list)
-    _, _, train_x, _, test_x, _ = load_day_trials(loader, "fake", 0, zscore=True)
+    _, _, train_x, _, test_x, _ = load_day_trials(loader, "fake", 0, clb=True)
     assert torch.allclose(train_x[:, 0], torch.zeros(train_x.shape[0]))
     assert torch.allclose(test_x[:, 0], torch.zeros(test_x.shape[0]))
 

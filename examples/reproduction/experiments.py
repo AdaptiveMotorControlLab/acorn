@@ -139,10 +139,10 @@ MOTOR_ACORN_KW = {
     "decoder_adv_val_schedule": True,
     "adv": AdvConfig(enabled=True, eps=0.5, style="channel", cache_pos_neg=False),
 }
-# ACORN-RN: random l2 noise on the same ball instead of PGD; no z-score, clean decoder fit.
+# ACORN-RN: random l2 noise on the same ball instead of PGD; clean decoder fit.
 MOTOR_RN_KW = {
     **_MOTOR_PAPER,
-    "zscore": False,
+    "clb": False,
     "decoder_adv": "off",
     "random_l2_noise": True,
     "adv": AdvConfig(enabled=False, eps=0.5, style="channel"),
@@ -190,7 +190,7 @@ _PERICH_MULTI = {
     "window": 512,
     "encoder_val_checkpoint": False,
     "decoder_val_checkpoint": False,
-    "zscore": True,
+    "clb": True,
     "device": "auto",
 }
 _TB = "time_bin"
@@ -222,7 +222,7 @@ _PERICH_KW = {
         "conditional": None,
         "decoder_adv": "pgd",
         "decoder_adv_val_schedule": True,
-        "zscore": True,
+        "clb": True,
         "adv": AdvConfig(enabled=True, eps=0.5, style=_TB),
     },
     "perich-cebra-selfsup": {

@@ -6,7 +6,7 @@ ACORN trains an encoder with a contrastive loss on both clean and adversarially 
 
 Training has three ingredients.
 
-1. A contrastive encoder. It maps a short window of neural activity to an embedding, a 64-dimensional vector, so that moments with similar behaviour land close together. This is the CEBRA recipe.
+1. A contrastive encoder. It maps a short window of neural activity to an embedding, a 64-dimensional vector, so that moments with similar behaviour land close together. This is the {term}`CEBRA` recipe.
 2. A worst-case perturbation. While training, ACORN also feeds the encoder a slightly corrupted copy of each input, chosen to hurt the contrastive loss as much as possible. The encoder must keep its embedding geometry anyway. This is what discourages it from relying on fragile, session-specific features.
 3. A decoder. A small GRU reads the embeddings and outputs the behaviour: characters or phonemes for language (trained with a CTC loss), movement or muscle activity for motor tasks (trained with mean-squared error).
 
@@ -47,7 +47,7 @@ A few points that are easy to miss:
 
 Why does this help with drift? The adversarial perturbations are a stand-in for the shifts that drift produces. This is not because drift is adversarial; it is because features that are fragile under worst-case perturbations also tend to be fragile under ordinary drift. A first-order argument shows that adversarial training acts as a sensitivity regulariser: it adds a penalty that grows with how steeply the loss changes when the input changes a little. The encoder is therefore steered towards features that are stable.
 
-Removing the adversarial term gives plain contrastive training, which is what the paper calls CEBRA. In the paper's experiments, replacing the adversarial perturbation with random noise of the same magnitude (ACORN-RN) does not give the same benefit (see [robustness evaluation](robustness.md)).
+Removing the adversarial term gives plain contrastive training, which the paper calls {term}`CEBRA`. In the paper's experiments, replacing the adversarial perturbation with random noise of the same magnitude (ACORN-RN) does not give the same benefit (see [robustness evaluation](robustness.md)).
 
 ## Step 3: encoder and decoders
 

@@ -1,46 +1,31 @@
 # Quickstart
 
-This page gets you to a first result. Loading a pretrained model takes minutes; a demo or a short training run takes longer, and the first run downloads data. Pick one of three routes. All of them end with the same question: how well does the model do on days it never saw? That is the number that shows whether recalibration is needed (see [seen and unseen days](../concepts/seen-and-unseen-days.md)).
+This page trains ACORN on the macaque CO-M dataset and reads its seen-day and unseen-day R². Unseen days are recordings the model never trained on; see [Why ACORN](../concepts/why-acorn.md) for the idea and [seen and unseen days](../concepts/seen-and-unseen-days.md) for the protocol.
 
-## Route 1: open a demo notebook
+## Train ACORN on CO-M
 
-Open the [demo gallery](../demos/index.md) and pick a notebook. Every notebook is saved with its outputs, so you can read it without running it. To run one, use its Colab link (nothing to install on your machine; the language-model demo has none, because it needs Docker) or your own GPU. Each demo downloads its data and mostly trains with lighter settings than the paper. Check the notebook's Requirements table first: the macaque CO-M, NLP21, single-session Perich and hippocampus demos run on a free Colab GPU; the four-language-dataset demo needs a data-centre GPU for many hours, and the language-model demo needs Docker. A good first choice is the [macaque CO-M demo](../demos/index.md#motor-decoding-paper-datasets).
-
-## Route 2: load a pretrained model
-
-Nothing to train. A pretrained pack contains the encoder, the decoder and the metrics of a finished run:
-
-```python
-import acorn
-
-result = acorn.load_pretrained("nlp21-acorn")   # ACORN trained on NLP21
-print(result.metrics["cer_mean"])               # pre-LM character error rate on the NLP21 test set
-```
-
-More on what is published and how to use it: [Pretrained models](pretrained.md).
-
-## Route 3: train a small run yourself
-
-This trains ACORN on the macaque CO-M dataset with a handful of steps, so it finishes quickly. The first call downloads the dataset from Dryad (about 0.7 GB); `assume_yes=True` skips the confirmation prompt. Dryad needs API credentials; see [Data sources](../guides/data-sources.md).
+These are the settings of the [CO-M demo](../demos/notebooks/demo_macaque_com.ipynb); use a GPU. The first call downloads the dataset from Dryad (about 0.7 GB) into `./data`, or into the folder named by `ACORN_DATA_DIR`. Dryad needs API credentials; see [Data sources](../guides/data-sources.md).
 
 ```python
 import acorn
 
 cfg = acorn.TrainConfig(
-    dataset_keys=["co_m"],     # the CO-M macaque dataset (see Data sources)
-    n_batch=500,               # encoder steps (the paper's Methods use 20,000)
-    n_decoder_batches=500,     # decoder steps
-    adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),
-    assume_yes=True,           # do not ask before downloading
+    dataset_keys=["co_m"],        # macaque dataset CO-M; several keys give ACORN-Multi
+    n_batch=2500,                 # encoder steps
+    n_decoder_batches=2500,       # decoder steps
+    enc_optimizer="Adam", enc_lr=0.02, enc_lr_decay=0.1, enc_grad_clip=5.0, batch_size=1024,
+    clb=True, decoder_keep_best=True,
+    adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),  # enabled=False gives CEBRA
+    seed=0, assume_yes=True,      # assume_yes: download without asking first
 )
 result = acorn.train_model(cfg)
 
 scores = result.metrics["per_dataset"]["co_m"]
-print("seen-day test R2 :", scores["r2_seen_test"])
-print("unseen-day R2    :", scores["r2_mean_unseen"])
+print(f"seen-day test R2: {scores['r2_seen_test']:.3f}")    # test trials of the training day
+print(f"unseen-day R2   : {scores['r2_mean_unseen']:.3f}")  # mean over days never trained on
 ```
 
-This 500-step run is a quick end-to-end check. Increase `n_batch` and `n_decoder_batches` for a full run; [Reproduce the paper](../reproduce.md) runs each paper experiment with its full training schedule.
+In the CO-M demo, this run scores R² 0.674 on the seen day and 0.661 averaged over the 10 unseen days: ACORN barely notices the month of drift. The demo's {term}`Baseline`, trained without the adversarial term, falls to −0.507 on those days.
 
 :::{admonition} What each line means
 :class: tip
@@ -51,6 +36,18 @@ This 500-step run is a quick end-to-end check. Increase `n_batch` and `n_decoder
 
 See [How ACORN trains](../concepts/how-acorn-trains.md) for the full list of settings.
 :::
+
+For a quick end-to-end check, lower `n_batch` and `n_decoder_batches` to 500. [Reproduce the paper](../reproduce.md) runs each paper experiment with its full training schedule.
+
+## No GPU or no time
+
+- Open a [demo notebook](../demos/index.md): each is saved with its outputs, and most open in Colab. Start with the [CO-M demo](../demos/notebooks/demo_macaque_com.ipynb), which runs on a free Colab GPU in about 40 minutes.
+- Load a pretrained model; nothing is trained or downloaded except the weights ([Pretrained models](pretrained.md)):
+
+```python
+result = acorn.load_pretrained("nlp21-acorn")   # ACORN trained on NLP21
+print(result.metrics["cer_mean"])               # pre-LM character error rate on the NLP21 test set
+```
 
 ## Language datasets
 

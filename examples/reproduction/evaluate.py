@@ -86,7 +86,7 @@ def evaluate_run(
         raise ValueError(f"sessions must be among the run's: {list(cfg.dataset_keys)}")
     budgets = [float(e) for e in (eps_grid if eps_grid is not None else [eps])]
 
-    data = {key: load_eval_data(key, zscore=cfg.zscore) for key in keys}
+    data = {key: load_eval_data(key, clb=cfg.clb) for key in keys}
     x_by_key = {key: x for key, (x, _) in data.items()}
     y_by_key = {key: y for key, (_, y) in data.items()}
     scores: dict[str, dict] = {}

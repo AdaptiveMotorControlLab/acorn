@@ -22,7 +22,7 @@ def load_eval_data(
     dataset_key: str,
     *,
     day: int = 0,
-    zscore: bool = False,
+    clb: bool = False,
     assume_yes: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Test-set neural bins and labels of one dataset (and recording day).
@@ -35,8 +35,6 @@ def load_eval_data(
         Recording day index for macaque datasets: ``0`` is the seen day (its test
         split), any other value an unseen day. Perich and hippocampus sessions
         have a single day.
-    zscore : bool, optional
-        Must match the ``zscore`` used for training.
     assume_yes : bool, optional
         Skip download confirmation prompts.
 
@@ -61,7 +59,7 @@ def load_eval_data(
         loader = DatasetLoader(data_root_dir=str(DATA_DIR))
         loader.assume_yes = assume_yes
         _, test_x, _, test_y = load_day_split(
-            loader, name, int(day), xds_smooth=xds_smooth, zscore=zscore, assume_yes=assume_yes
+            loader, name, int(day), xds_smooth=xds_smooth, clb=clb, assume_yes=assume_yes
         )
         return test_x.float(), test_y.float()
     if int(day) != 0:
@@ -69,11 +67,11 @@ def load_eval_data(
     if spec.dataset_group == "perich":
         from acorn.data.groups.perich.load import load_perich_session
 
-        arrays = load_perich_session(spec, assume_yes=assume_yes, zscore=zscore)
+        arrays = load_perich_session(spec, assume_yes=assume_yes, clb=clb)
     elif spec.dataset_group == "hippo":
         from acorn.data.groups.hippo.load import load_hippo_session
 
-        arrays = load_hippo_session(spec, assume_yes=assume_yes, zscore=zscore)
+        arrays = load_hippo_session(spec, assume_yes=assume_yes, clb=clb)
     else:
         raise ValueError(f"No test-set loader for dataset group {spec.dataset_group!r}")
     return torch.as_tensor(arrays["test_x"]).float(), torch.as_tensor(arrays["test_y"]).float()
@@ -88,7 +86,7 @@ def evaluate_robustness(
     steps: int = PAPER_STEPS,
     seed: int = 0,
     data: tuple[Any, Any] | None = None,
-    zscore: bool = False,
+    clb: bool = False,
     assume_yes: bool = False,
     predictions: bool = False,
 ) -> dict[str, Any]:
@@ -115,8 +113,6 @@ def evaluate_robustness(
     data : (x, y), optional
         Test bins ``(T, n_neurons)`` and labels ``(T, n_labels)``; loaded from the
         dataset with :func:`load_eval_data` when omitted.
-    zscore : bool, optional
-        Forwarded to :func:`load_eval_data` (match the training config).
     assume_yes : bool, optional
         Skip download confirmation prompts when loading data.
     predictions : bool, optional
@@ -142,7 +138,7 @@ def evaluate_robustness(
         raise KeyError(f"no fitted decoder for {dataset_key!r}; available: {sorted(decoders)}")
     decoder = decoders[key]
     device = next(decoder.parameters()).device
-    x, y = data if data is not None else load_eval_data(key, zscore=zscore, assume_yes=assume_yes)
+    x, y = data if data is not None else load_eval_data(key, clb=clb, assume_yes=assume_yes)
     x = torch.as_tensor(x).float()
     y = torch.as_tensor(y).float()
 

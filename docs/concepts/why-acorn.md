@@ -48,7 +48,7 @@ Figure 1 (from the paper). ACORN enables zero-shot handwriting decoding across r
 
 ## What the paper reports
 
-ACORN was tested on eight datasets: four of attempted handwriting and speech from people with paralysis (NLP10, NLP21, Speech24, Speech45), and four macaque motor datasets (CO-M, RT-M, IW-J, PG-P). No model ever sees a trial from an unseen day, and ACORN gets no calibration data from those days. Each headline number below names the two models it compares.
+ACORN was tested on eight datasets: four of attempted handwriting and speech from people with paralysis (NLP10, NLP21, Speech24, Speech45), and four macaque motor datasets (CO-M, RT-M, IW-J, PG-P).
 
 Language decoding (macro-averaged error over the four language datasets, lower is better):
 
@@ -61,23 +61,6 @@ Language decoding (macro-averaged error over the four language datasets, lower i
 
 "All test days" pools the seen-day test set and the unseen-day test set; "unseen days only" is the number to watch (see [seen and unseen days](seen-and-unseen-days.md)). On all test days, ACORN-Multi's 0.239 against CORP's 0.428 is a 44.2% reduction. Each value is a macro-average over twelve dataset-and-metric combinations (CER or PER before the language model, and CER and WER after it), averaged over five training seeds.
 
-Motor decoding (R², averaged over the evaluated sessions of the four macaque datasets, higher is better): ACORN-Multi reaches 0.572 and single-dataset ACORN 0.527, against 0.256 for CycleGAN. CycleGAN is the best-scoring of the methods that rely on recalibration, and it was given the unlabelled neural data of each later day to realign on. ACORN received no neural or behavioural data from any later day.
+Motor decoding (R², averaged over the evaluated sessions of the four macaque datasets, higher is better): ACORN-Multi reaches 0.572 and single-dataset ACORN 0.527, more than double the 0.256 of CycleGAN. CycleGAN is the best-scoring method that recalibrates: it realigns on the unlabelled neural data of each later day. ACORN gets none of that data and still wins.
 
-:::{note}
-Against CycleGAN, both ACORN variants more than double the R², as the paper states (0.572 / 0.256 is about 2.2; 0.527 / 0.256 is about 2.1).
-:::
-
-## Scope of the results
-
-The results hold in the following setting:
-
-- Same participant, task and array. "Zero-shot" here means decoding unseen recording sessions of a participant, task and electrode array that were represented in training.
-- Offline evaluation. The numbers come from recorded trials decoded offline, including the language-model stage.
-- Handwriting and speech. Both are decoded zero-shot, and ACORN has lower error than the other methods in the paper's comparison (see [language decoding](language-decoding.md)).
-- Robustness tests are within-session. The 111-session Perich experiments apply noise and attacks to the test trials of the training sessions (see [robustness evaluation](robustness.md)); unseen sessions are covered by the unseen-day results above.
-
-:::{tip}
-New here? The fastest way to see the idea working is a demo notebook. Start from the [demos](../demos/index.md) or the [quickstart](../start/quickstart.md), then return to the [next page](seen-and-unseen-days.md) to learn how to read the seen and unseen results.
-:::
-
-Next: [Seen and unseen days](seen-and-unseen-days.md)
+Next: [Seen and unseen days](seen-and-unseen-days.md) shows how to read these numbers. To see ACORN run, open the [CO-M demo](../demos/notebooks/demo_macaque_com.ipynb).

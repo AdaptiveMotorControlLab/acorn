@@ -100,7 +100,7 @@ def _synthetic_bundles(loader, dataset_keys, **_kwargs):
             "test_x": spikes[320:],
             "test_y": labels[320:],
             "n_labels": 2,
-            "zscore": False,
+            "clb": False,
         }
         for key in dataset_keys
     }

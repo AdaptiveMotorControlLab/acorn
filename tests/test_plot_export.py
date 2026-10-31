@@ -60,7 +60,7 @@ def test_align_test_dirs_matches_load_day_trials_count(monkeypatch):
         "acorn.eval.plot_export._load_trial_target_dirs",
         lambda *_a, **_k: (dirs, np.arange(3)),
     )
-    _, test_trials, *_ = load_day_trials(loader, "Mihili_CO_2014_raw", 0, zscore=False)
+    _, test_trials, *_ = load_day_trials(loader, "Mihili_CO_2014_raw", 0, clb=False)
     aligned = _align_target_dirs_with_test_trials(loader, "Mihili_CO_2014_raw", 0, len(test_trials))
     assert aligned is not None
     assert aligned.shape[0] == len(test_trials)

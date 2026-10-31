@@ -4,17 +4,15 @@ html_theme.sidebar_secondary.remove: true
 
 # Demos
 
-The demos are Jupyter notebooks. Eight train ACORN end to end on real recordings (four also train CEBRA, ACORN with the adversarial term off, and compare the two; the two macaque demos compare ACORN with a Baseline instead, and the Perich and hippocampus ACORN-Multi demos train ACORN-Multi alone); the ninth, NLP21 with a language model, trains nothing and loads the released models. Every notebook is saved with its outputs, so you can read it on these pages without running it.
+Nine notebooks that put ACORN to work on real recordings, each saved with its outputs so you can read it before you run it. Each card gives the run time, hardware and download size; the Requirements table at the top of the notebook has the details.
+
+**Start here: [ACORN on CO-M](notebooks/demo_macaque_com.ipynb)**, about 40 minutes on a free Colab L4. For the idea behind the demos, see [Why ACORN](../concepts/why-acorn.md).
 
 :::{admonition} Tuned to run fast
 :class: tip
 
-Most demos use fewer training steps, fewer sessions or smaller models than the paper, and one random seed instead of five, so that they finish quickly, many on a free Colab GPU. The exceptions: [the four-language-dataset demo](notebooks/demo_language_multi.ipynb) keeps the paper's model and training schedule and lightens only the evaluation (one seed, no language model), and the [language-model demo](notebooks/demo_nlp21_lm.ipynb) trains nothing. [The NLP21 demo](notebooks/demo_nlp21.ipynb) is light: 3,000 steps and a 2-layer GRU decoder, so that it trains on a free Colab GPU. For the paper's experiments at their full training schedule, use [Reproduce the paper](../reproduce.md), which maps each figure and table to its experiment id.
+Most demos train for fewer steps and with one seed instead of the paper's five, so they fit a free Colab GPU; each notebook lists what it changes. [The four-language-dataset demo](notebooks/demo_language_multi.ipynb) keeps the paper's model and schedule and needs a data-centre GPU. [The language-model demo](notebooks/demo_nlp21_lm.ipynb) trains nothing but needs Docker and about 64 GiB of RAM, so it runs on your own machine. Paper-scale runs: [Reproduce the paper](../reproduce.md).
 :::
-
-Not every demo fits a free Colab session. Every notebook opens with a Requirements table (GPU, run time, download size): check it before you run one. CO-M, NLP21, Perich with one session and the two hippocampus demos say that a free Colab GPU is enough; the two ACORN-Multi motor demos need one GPU and are slower on a free one; the language-model demo trains nothing but needs Docker and about 64 GiB of RAM, so it runs only on your own machine and has no Colab link; the four-language-dataset demo needs a data-centre GPU for many hours. Unless you have that hardware, read the saved notebooks of those last two instead.
-
-New to ACORN? Start with [ACORN on CO-M](notebooks/demo_macaque_com.ipynb) (motor) or [Handwriting decoding on NLP21](notebooks/demo_nlp21.ipynb) (language): both run on a free Colab GPU. The line at the bottom of each card repeats the notebook's own run time (an estimate where the notebook says so), its hardware and, for most, its download size; the Requirements table at the top of the notebook has the details.
 
 ## Motor decoding (paper datasets)
 
@@ -33,10 +31,10 @@ Decode hand movement and muscle activity from macaque motor cortex. The macaque 
 
 Train ACORN on the centre-out reaching dataset (monkey M) and compare it with a Baseline (trained without the adversarial term) on the seen day and the 10 unseen days (mean unseen R² 0.661 against −0.507), then look at the decoded reach trajectories.
 
-{bdg-primary-line}`Motor` {bdg-secondary-line}`CO-M`
+{bdg-primary-line}`Start here` {bdg-primary-line}`Motor` {bdg-secondary-line}`CO-M`
 
 +++
-~40 min on a free Colab GPU (L4, estimate) · about 0.7 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb)
+≈ 40 min on a free Colab GPU (L4) · about 0.7 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb)
 :::
 
 :::{grid-item-card} ACORN-Multi on four macaque datasets
@@ -51,7 +49,7 @@ One shared encoder trained jointly on CO-M, RT-M, IW-J and PG-P, compared with a
 {bdg-primary-line}`Motor` {bdg-secondary-line}`CO-M` {bdg-secondary-line}`RT-M` {bdg-secondary-line}`IW-J` {bdg-secondary-line}`PG-P`
 
 +++
-~30 min on a data-centre GPU, about 1 to 1.5 h on a Colab L4 (estimate) · 6 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb)
+≈ 30 min on a data-centre GPU, about 1 to 1.5 h on a Colab L4 · 6 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_multi.ipynb)
 :::
 
 :::{grid-item-card} Perich reaching, single-session ACORN
@@ -66,7 +64,7 @@ ACORN against CEBRA on each of four Perich sessions (one per monkey), with a sep
 {bdg-primary-line}`Motor` {bdg-secondary-line}`Perich`
 
 +++
-~1.5 to 2 h on a free Colab GPU (L4, estimate) · 13 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_single.ipynb)
+≈ 1.5 to 2 h on a free Colab GPU (L4) · 13 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_single.ipynb)
 :::
 
 :::{grid-item-card} Perich reaching, ACORN-Multi
@@ -81,7 +79,7 @@ ACORN-Multi on its own: one shared encoder over four Perich sessions, scored on 
 {bdg-primary-line}`Motor` {bdg-secondary-line}`Perich`
 
 +++
-~15 min on a data-centre GPU, about 30 to 45 min on a Colab L4 (estimate) · 13 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_multi.ipynb)
+≈ 15 min on a data-centre GPU, about 30 to 45 min on a Colab L4 · 13 GB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_perich_multi.ipynb)
 :::
 
 ::::
@@ -107,7 +105,7 @@ Train ACORN and CEBRA on NLP21 with lighter models than the paper's (3,000 steps
 {bdg-primary-line}`Language` {bdg-secondary-line}`NLP21`
 
 +++
-~1 to 2 h on a free Colab GPU (L4, estimate) · 3.6 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp21.ipynb)
+≈ 1 to 2 h on a free Colab GPU (L4) · 3.6 GB download, Dryad credentials · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp21.ipynb)
 :::
 
 :::{grid-item-card} NLP21 with language-model rescoring
@@ -145,7 +143,7 @@ Many hours on a data-centre GPU · ~20 GB download, ~20 GB RAM · [Colab link, n
 
 ## Beyond the paper
 
-Supplementary demos on rat hippocampus, CEBRA's classic benchmark. These are not paper results.
+Supplementary rat hippocampus demos; no paper result uses them.
 
 ::::{grid} 1 1 2 3
 :gutter: 3
@@ -163,7 +161,7 @@ ACORN against CEBRA on one rat's position decoding, under Gaussian noise (σ = 0
 {bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
 
 +++
-~13 min on a data-centre GPU, about 25 to 40 min on a Colab L4 (extrapolated) · 10 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb)
+≈ 13 min on a data-centre GPU, about 25 to 40 min on a Colab L4 · 10 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb)
 :::
 
 :::{grid-item-card} Rat hippocampus, four rats
@@ -178,7 +176,7 @@ One shared encoder for four rats, scored on each rat on clean input and under a 
 {bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
 
 +++
-~40 min on a data-centre GPU (estimate), roughly 1.5 to 2 h on a Colab L4 (rough guess) · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb)
+≈ 40 min on a data-centre GPU, ≈ 1.5 to 2 h on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb)
 :::
 
 ::::

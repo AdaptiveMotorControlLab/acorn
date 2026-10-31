@@ -145,7 +145,7 @@ def get_dataset(key: str) -> DatasetSpec:
     ----------
     key : str
         Canonical key such as ``iw_j`` or ``perich_rt_m_3``, a paper name
-        (``"IW-J"``, ``"CO-C 1"``), or a legacy key (``jango``). Matching is
+        (``"IW-J"``, ``"CO-C 1"``). Matching is
         case-insensitive.
 
     Returns

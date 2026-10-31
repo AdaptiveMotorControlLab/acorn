@@ -2,8 +2,7 @@
 
 Scans the tracked (and not yet tracked, not ignored) README, changelog, docs, example scripts
 and the package's own source (the demo notebooks are scanned in ``test_demo_notebooks``). The rules are in ``tests/vocabulary_rules.py``.
-Exempt: the compatibility modules (which have to name the old words to translate them), the
-vendored code, and the tests themselves.
+Exempt: the vendored code, and the tests themselves.
 """
 
 from __future__ import annotations
@@ -17,7 +16,6 @@ import pytest
 from tests import vocabulary_rules as rules
 
 _REPO = Path(__file__).resolve().parents[1]
-_COMPAT_MODULES = {"acorn/data/aliases.py", "acorn/utils/legacy.py"}
 
 
 @lru_cache(maxsize=1)
@@ -47,7 +45,6 @@ def _in_area(rel: str, area: str) -> bool:
             rel.startswith("acorn/")
             and rel.endswith(".py")
             and not rel.startswith("acorn/_vendor/")
-            and rel not in _COMPAT_MODULES
         )
     raise ValueError(area)
 

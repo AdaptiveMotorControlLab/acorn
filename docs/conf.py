@@ -201,10 +201,6 @@ _PLANNED_DEMOS = {
     "demo_hippocampus_single": "Beyond the paper: rat hippocampus, one rat",
     "demo_hippocampus_multi": "Beyond the paper: rat hippocampus, four rats",
 }
-# Old notebook names, staged under the new name until the notebooks are renamed.
-_LEGACY_NOTEBOOK_NAMES = {
-    "demo_sequence_multi": "demo_language_multi",
-}
 
 _ACORN_COLAB = os.environ.get("ACORN_DOCS_COLAB", "").strip() == "1"
 _COLAB_NB_ROOT = "https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks"
@@ -311,9 +307,7 @@ def _stage_notebooks() -> None:
     src_dir = _ROOT / "examples" / "notebooks"
     staged: set[str] = set()
     for src in sorted(src_dir.glob("*.ipynb")):
-        stem = _LEGACY_NOTEBOOK_NAMES.get(src.stem, src.stem)
-        if stem in staged:  # new name wins over a legacy copy
-            continue
+        stem = src.stem
         nb = json.loads(src.read_text(encoding="utf-8"))
         (dest_dir / f"{stem}.ipynb").write_text(
             json.dumps(_sanitize_notebook(nb)), encoding="utf-8"

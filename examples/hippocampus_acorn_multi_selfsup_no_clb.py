@@ -1,10 +1,10 @@
-"""Beyond the paper: ACORN-Multi on the four rat hippocampus recordings, no z-score.
+"""Beyond the paper: self-supervised ACORN-Multi on the four rat recordings.
 
-Identical to hippocampus_acorn_multi.py (z-score is off unless zscore=True).
+Variant of hippocampus_acorn_multi_selfsup.py.
 Four rat recordings, one shared encoder with a per-recording input projection.
 Beyond the paper: rat hippocampus (CEBRA's benchmark; no figure or table of the paper).
 
-Usage: python examples/hippocampus_acorn_multi_no_zscore.py [--output-dir DIR] [--seed N]
+Usage: python examples/hippocampus_acorn_multi_selfsup_no_clb.py [--output-dir DIR] [--seed N]
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> None:
         window=512,
         encoder_val_checkpoint=False,
         decoder_val_checkpoint=False,
-        conditional="time_delta",
+        conditional="time",
         decoder_adv="pgd",
         adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
         device="auto",

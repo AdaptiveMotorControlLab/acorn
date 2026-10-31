@@ -44,9 +44,9 @@ def _arrays(n_train, n_test, n_neurons, n_labels, *, full=False):
 def test_build_session_bundles_group_keys_skip_load_day_split(monkeypatch, key, group, arrays):
     seen = {}
 
-    def _fake_group(spec, assume_yes=False, zscore=True):
+    def _fake_group(spec, assume_yes=False, clb=True):
         assert spec.dataset_group == group
-        seen["zscore"] = zscore
+        seen["clb"] = clb
         return arrays
 
     def _fake_day_split(*_a, **_k):
@@ -54,9 +54,9 @@ def test_build_session_bundles_group_keys_skip_load_day_split(monkeypatch, key, 
 
     monkeypatch.setattr("acorn.runners.multi_session._load_group_arrays", _fake_group)
     monkeypatch.setattr("acorn.runners.multi_session.load_day_split", _fake_day_split)
-    bundle = build_session_bundles(loader=None, dataset_keys=[key], zscore=False)[key]
-    assert seen["zscore"] is False  # the flag reaches the group loader ...
-    assert bundle["zscore"] is False  # ... and is recorded on the bundle
+    bundle = build_session_bundles(loader=None, dataset_keys=[key], clb=False)[key]
+    assert seen["clb"] is False  # the flag reaches the group loader ...
+    assert bundle["clb"] is False  # ... and is recorded on the bundle
     assert bundle["num_days"] == 1
     assert bundle["dataset_group"] == group
     assert bundle["n_neurons"] == arrays["train_x"].shape[1]
@@ -66,20 +66,20 @@ def test_build_session_bundles_group_keys_skip_load_day_split(monkeypatch, key, 
         assert bundle["full_x"].shape == arrays["full_x"].shape
 
 
-def test_load_group_arrays_dispatches_by_group_and_forwards_zscore(monkeypatch):
+def test_load_group_arrays_dispatches_by_group_and_forwards_clb(monkeypatch):
     seen = {}
 
     def _loader(group):
-        def load(spec, assume_yes=False, zscore=True):
-            seen[group] = zscore
+        def load(spec, assume_yes=False, clb=True):
+            seen[group] = clb
             return {"group": group, "key": spec.key}
 
         return load
 
     monkeypatch.setattr("acorn.data.groups.perich.load.load_perich_session", _loader("perich"))
     monkeypatch.setattr("acorn.data.groups.hippo.load.load_hippo_session", _loader("hippo"))
-    perich = _load_group_arrays(get_dataset("perich_rt_t_2"), zscore=False)
-    hippo = _load_group_arrays(get_dataset("hippo_gatsby"), zscore=False)
+    perich = _load_group_arrays(get_dataset("perich_rt_t_2"), clb=False)
+    hippo = _load_group_arrays(get_dataset("hippo_gatsby"), clb=False)
     assert perich == {"group": "perich", "key": "perich_rt_t_2"}
     assert hippo == {"group": "hippo", "key": "hippo_gatsby"}
     assert seen == {"perich": False, "hippo": False}

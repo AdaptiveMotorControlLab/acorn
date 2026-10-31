@@ -15,7 +15,7 @@ If you are new, read the first three pages in order. They take about fifteen min
 :link: why-acorn
 :link-type: doc
 
-The recalibration problem, and what "recalibration-free" decoding means.
+The problem ACORN solves and the idea behind it.
 :::
 
 :::{grid-item-card} 2. Seen and unseen days
@@ -62,7 +62,7 @@ Looking for a definition? Keep the [glossary](glossary.md) open in a second tab.
 
 | I want to... | Read |
 |---|---|
-| Understand why zero-shot decoding is worth the effort | [Why ACORN](why-acorn.md) |
+| Understand the idea behind ACORN | [Why ACORN](why-acorn.md) |
 | Know what "seen" and "unseen" mean in a figure or a table | [Seen and unseen days](seen-and-unseen-days.md) |
 | Change a hyperparameter and know what it does | [How ACORN trains](how-acorn-trains.md) |
 | Check that a decoder survives noise or an attack | [Robustness evaluation](robustness.md) |

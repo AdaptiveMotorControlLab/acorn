@@ -61,7 +61,7 @@ def _session_features(mat) -> tuple[list[np.ndarray], list[str], np.ndarray]:
     return input_features, transcriptions, block_nums
 
 
-def _block_normalize(input_features: list[np.ndarray], block_nums: np.ndarray) -> list[np.ndarray]:
+def _prep_blocks(input_features: list[np.ndarray], block_nums: np.ndarray) -> list[np.ndarray]:
     block_list = np.unique(block_nums)
     blocks: list[np.ndarray] = []
     for b in block_list:
@@ -80,7 +80,7 @@ def _block_normalize(input_features: list[np.ndarray], block_nums: np.ndarray) -
 def load_speech24_session(mat_path: Path, g2p_fn=_g2p_phonemes) -> SequenceSplit:
     mat = sio.loadmat(mat_path)
     input_features, transcriptions, block_nums = _session_features(mat)
-    input_features = _block_normalize(input_features, block_nums)
+    input_features = _prep_blocks(input_features, block_nums)
     features: list[np.ndarray] = []
     labels: list[np.ndarray] = []
     for feats, sentence in zip(input_features, transcriptions, strict=True):

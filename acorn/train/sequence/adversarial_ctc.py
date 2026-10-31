@@ -10,7 +10,6 @@ import torch
 
 from acorn.utils.amp import amp_ctx
 from acorn.utils.l2_attack import init_adv_noise, pgd_step, uses_pgd_loop
-from acorn.utils.legacy import normalize_adv_style
 
 
 def ctc_adv_alpha(eps: float) -> float:
@@ -38,7 +37,6 @@ def l2_adv_ctc(
     ``channel`` runs PGD; ``gaussian`` is one random step of radius ``eps`` with no
     inner loop. Returns ``(loss_adv, x_adv)``.
     """
-    adv_style = normalize_adv_style(adv_style)
     if adv_style not in {"channel", "gaussian"}:
         raise ValueError("sequence adversarial training supports adv style 'channel' or 'gaussian'")
     device = x.device

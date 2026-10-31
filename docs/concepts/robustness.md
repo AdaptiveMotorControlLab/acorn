@@ -6,15 +6,13 @@ ACORN is stress-tested with two perturbations applied to the test inputs, random
 
 The [seen and unseen days](seen-and-unseen-days.md) protocol measures robustness to natural drift across recording days. Robustness tests ask a complementary question under controlled conditions: how well does decoding hold up when the input is deliberately corrupted by a known amount? Because the corruption is synthetic, you can sweep its size and compare models on equal terms.
 
-:::{important}
-In the paper, these tests are run on the 111-session Perich dataset, as a within-session benchmark: every session is split into training and test trials, and models are evaluated on the test trials of the sessions they were trained on. There are no unseen sessions in this experiment. The perturbations are applied only at test time; no model is trained on them.
-:::
+In the paper, these tests run on the 111-session Perich dataset as a within-session benchmark: every session is split into training and test trials, the perturbations are applied to the test trials of the sessions the models were trained on, and no model is trained on them.
 
 ## The two stress tests
 
 ### Gaussian noise (σ = 0.75)
 
-Independent Gaussian noise with standard deviation σ = 0.75, in normalised input units, is added to every input value of the test trials. This is a random corruption: it does not depend on the model. It measures how well the decoder tolerates unstructured noise such as extra measurement noise or small changes in baseline.
+Independent Gaussian noise with standard deviation σ = 0.75 is added to every input value of the test trials. This is a random corruption: it does not depend on the model. It measures how well the decoder tolerates unstructured noise such as extra measurement noise or small changes in baseline.
 
 ### Adversarial perturbation (PGD, ε = 0.5, 10 steps)
 
@@ -34,7 +32,7 @@ Each model is evaluated under three conditions (clean, Gaussian noise, PGD), and
 | ACORN | 0.695 | 0.660 | 0.499 |
 | CEBRA (behaviour-conditioned) | about 0.65 | about 0.35 | about 0.16 |
 
-These are the "Mean" rows of the paper's per-session tables (negative R² values are clipped to -1 there). ACORN and ACORN-Multi lose about 0.035 R² under Gaussian noise and 0.15 to 0.2 under the attack, while CEBRA, which is ACORN without the adversarial term, loses about 0.3 and 0.5. The paper also reports a self-supervised scenario and further baselines (POYOP, POYOP-Multi, S5, LFADS, GPFA), and a sweep of σ from 0 to 1 and ε from 0 to 1 (Figure 10 of the paper). Several baselines degrade far more than CEBRA does.
+These are the "Mean" rows of the paper's per-session tables (negative R² values are clipped to -1 there). ACORN and ACORN-Multi lose about 0.035 R² under Gaussian noise and 0.15 to 0.2 under the attack, while {term}`CEBRA`, which is ACORN without the adversarial term, loses about 0.3 and 0.5. The paper also reports a self-supervised scenario and further baselines (POYOP, POYOP-Multi, S5, LFADS, GPFA), and a sweep of σ from 0 to 1 and ε from 0 to 1 (Figure 10 of the paper). Several baselines degrade far more than CEBRA does.
 
 :::{note}
 The averages summarise the paper's per-session tables (Tables 14 to 16), which give the score of every session; look there when a single session matters to you.
@@ -64,11 +62,10 @@ The `acorn.eval` module provides one function for each test:
 - a Gaussian-noise evaluation function, which adds noise with a chosen standard deviation to the test inputs, decodes them with the model and decoder, and returns R²;
 - a PGD attack evaluation function, which runs an ℓ2 attack (10 steps by default) against the model and decoder you pass in and returns R² on the perturbed inputs.
 
-The [API reference](../api/evaluation.md) lists the exact names and signatures, and the demo notebooks show them in use. Three practical points:
+The [API reference](../api/evaluation.md) lists the exact names and signatures, and the demo notebooks show them in use. Two practical points:
 
 1. Set the budget explicitly. The default attack radius of the PGD evaluation function is smaller than the paper's ε = 0.5, so pass the radius (and the number of steps) you want to report.
-2. Noise is in input units. σ = 0.75 is relative to the model's normalised inputs. Use the same preprocessing as in training.
-3. The noise draw is seeded. The Gaussian evaluation uses a fixed default seed, so repeated calls draw the same noise. Pass different seeds if you want to average over noise draws.
+2. The noise draw is seeded. The Gaussian evaluation uses a fixed default seed, so repeated calls draw the same noise. Pass different seeds if you want to average over noise draws.
 
 To compare models fairly, apply the same test inputs, the same σ, and the same ε and number of steps to each, and run the clean condition on the same trials.
 
@@ -78,7 +75,7 @@ To compare models fairly, apply the same test inputs, the same σ, and the same 
 - Compare with CEBRA first. CEBRA shares ACORN's contrastive objective and encoder family but has no adversarial term, so the difference between them isolates the effect of adversarial training.
 - Use the attack as the strict test. Gaussian noise is a mild test for some models. PGD is adaptive, so a decoder that passes it has no easy shortcut.
 - Mind clipping. The paper's tables clip negative R² at -1, and its Figure 5 clips negative values at 0. A clipped bar means "worse than predicting the mean", not an exact value, and very large standard deviations on clipped entries are not interpretable.
-- Pair it with the unseen-day results. These tests show robustness to synthetic corruption on test trials of the training sessions, and complement the unseen-day results.
+- Read these results alongside the unseen-day results.
 
 In figures, the three conditions are labelled explicitly (clean, Gaussian, PGD). Hatched bars are reserved for unseen days.
 

@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> None:
         full_session=True,
         adv=AdvConfig(enabled=True, eps=0.5, style="channel"),
         device="auto",
-        zscore=True,
+        clb=True,
         seed=args.seed,
     )
     result = train_model(cfg)

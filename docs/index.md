@@ -73,7 +73,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
       <article class="al-card al-step al-reveal">
         <span class="al-step__n" aria-hidden="true">3</span>
         <h3>The result</h3>
-        <p>Decode unseen days zero-shot: the encoder and decoder stay frozen, and the new session contributes no data, no labels and no parameter updates.</p>
+        <p>One frozen model decodes handwriting, speech and movement on days it has never seen, and beats methods that recalibrate on those very days.</p>
       </article>
     </div>
   </div>
@@ -82,7 +82,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
 <section class="al-section al-section--tint" aria-labelledby="al-results">
   <div class="al-wrap">
     <h2 id="al-results" class="al-h2 al-reveal">Key results</h2>
-    <p class="al-sub al-reveal">Offline results from the paper. Each card names the two models it compares. <a href="concepts/why-acorn.html#what-the-paper-reports">How the numbers are computed</a>.</p>
+    <p class="al-sub al-reveal">Headline numbers from the paper. <a href="concepts/why-acorn.html#what-the-paper-reports">How they are computed</a>.</p>
     <div class="al-stats">
       <article class="al-card al-stat al-reveal">
         <p class="al-stat__kicker">Language error &middot; all test days</p>
@@ -91,7 +91,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
           <div class="al-bar al-bar--acorn" style="--w:55.8%"><b>ACORN-Multi</b><i>0.239</i></div>
           <div class="al-bar al-bar--corp" style="--w:100%"><b>CORP</b><i>0.428</i></div>
         </div>
-        <p class="al-stat__note">44.2% lower than CORP. Lower is better. Macro-average over twelve dataset and metric combinations, five seeds. Pools the seen-day and unseen-day test sets.</p>
+        <p class="al-stat__note">44% lower error than CORP, the strongest published method, across four handwriting and speech datasets. Lower is better.</p>
       </article>
       <article class="al-card al-stat al-reveal">
         <p class="al-stat__kicker">Language error &middot; unseen days only</p>
@@ -100,7 +100,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
           <div class="al-bar al-bar--acorn" style="--w:60%"><b>ACORN-Multi</b><i>0.330</i></div>
           <div class="al-bar al-bar--corp" style="--w:100%"><b>CORP</b><i>0.550</i></div>
         </div>
-        <p class="al-stat__note">Single-dataset ACORN: 0.350. GRU-ADV: 0.516. The number to watch, because the model never saw these days.</p>
+        <p class="al-stat__note">Only days the model never saw. Single-dataset ACORN: 0.350.</p>
       </article>
       <article class="al-card al-stat al-reveal">
         <p class="al-stat__kicker">Motor decoding R&sup2; &middot; all evaluated sessions</p>
@@ -109,7 +109,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
           <div class="al-bar al-bar--acorn" style="--w:100%"><b>ACORN-Multi</b><i>0.572</i></div>
           <div class="al-bar al-bar--cyclegan" style="--w:44.8%"><b>CycleGAN</b><i>0.256</i></div>
         </div>
-        <p class="al-stat__note">Higher is better. Mean over all sessions of the four macaque datasets, most of them unseen days. Single-dataset ACORN: 0.527. CycleGAN realigns on the neural data of each new day; ACORN gets none.</p>
+        <p class="al-stat__note">More than double the R&sup2; of CycleGAN, which realigns on each new day&rsquo;s neural data. ACORN sees none of it. Four macaque datasets; single-dataset ACORN: 0.527.</p>
       </article>
       <article class="al-card al-stat al-stat--zero al-reveal">
         <p class="al-stat__kicker">Zero-shot &middot; unseen days</p>
@@ -129,7 +129,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
             <span class="al-zs__days al-zs__days--new" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
         </div>
-        <p class="al-stat__note">ACORN receives no neural activity, no labels and no parameter updates from an unseen day before decoding it.</p>
+        <p class="al-stat__note">No neural activity, no labels and no parameter updates from a new day before ACORN decodes it.</p>
       </article>
     </div>
   </div>
@@ -166,7 +166,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
 <section class="al-section al-section--tint" aria-labelledby="al-code">
   <div class="al-wrap">
     <h2 id="al-code" class="al-h2 al-reveal">Train in a few lines</h2>
-    <p class="al-sub al-reveal">Install with <code>pip install "acorn @ git+https://github.com/AdaptiveMotorControlLab/acorn.git"</code>, then train. Each call is a full run, so use a GPU; the <a href="demos/index.html">demos</a> use lighter settings.</p>
+    <p class="al-sub al-reveal">Install with <code>pip install "acorn @ git+https://github.com/AdaptiveMotorControlLab/acorn.git"</code>, then train on a GPU. The <a href="start/quickstart.html">quickstart</a> walks through a full run.</p>
   </div>
 </section>
 ```
@@ -185,7 +185,7 @@ cfg = acorn.TrainConfig(
     adv=acorn.AdvConfig(enabled=True, eps=0.5, style="channel"),
 )
 result = acorn.train_model(cfg)
-print(result.metrics["per_dataset"]["co_m"]["r2_seen_test"])
+print(result.metrics["per_dataset"]["co_m"]["r2_mean_unseen"])  # R² on days it never saw
 ```
 ::::
 
@@ -212,15 +212,15 @@ result = acorn.load_pretrained("nlp21-acorn")
 <section class="al-section" aria-labelledby="al-demos">
   <div class="al-wrap">
     <h2 id="al-demos" class="al-h2 al-reveal">Demo notebooks</h2>
-    <p class="al-sub al-reveal">Notebooks that train ACORN on real recordings, saved with their outputs so you can read them before you run them. Most use lighter settings than the paper and run on a free Colab GPU; the four-language-dataset demo trains at the paper's step count and needs a data-centre GPU for many hours.</p>
+    <p class="al-sub al-reveal">Train ACORN on real recordings in Colab, or read the saved outputs first. Start with CO-M reaching: about 40 minutes on a free GPU.</p>
     <div class="al-gallery">
+      <a class="al-card al-demo al-reveal" href="demos/notebooks/demo_macaque_com.html">
+        <img src="_static/thumbs/demo_macaque_com.png" alt="" loading="lazy">
+        <span class="al-demo__body"><b>Zero-shot reaching on CO-M</b><i>Motor &middot; CO-M &middot; start here</i></span>
+      </a>
       <a class="al-card al-demo al-reveal" href="demos/notebooks/demo_macaque_multi.html">
         <img src="_static/thumbs/demo_macaque_multi.png" alt="" loading="lazy">
         <span class="al-demo__body"><b>ACORN-Multi on four macaque datasets</b><i>Motor &middot; CO-M, RT-M, IW-J, PG-P</i></span>
-      </a>
-      <a class="al-card al-demo al-reveal" href="demos/notebooks/demo_perich_multi.html">
-        <img src="_static/thumbs/demo_perich_multi.png" alt="" loading="lazy">
-        <span class="al-demo__body"><b>Perich reaching, ACORN-Multi</b><i>Motor &middot; Perich</i></span>
       </a>
       <a class="al-card al-demo al-reveal" href="demos/notebooks/demo_nlp21.html">
         <img src="_static/thumbs/demo_nlp21.png" alt="" loading="lazy">

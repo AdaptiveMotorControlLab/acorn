@@ -143,7 +143,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -204,7 +204,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -262,7 +262,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -320,7 +320,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -378,7 +378,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -436,7 +436,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -494,7 +494,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -552,7 +552,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -610,7 +610,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -668,7 +668,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 256,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -972,7 +972,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1140,7 +1140,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1308,7 +1308,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1476,7 +1476,7 @@
    "temperature": 0.4,
    "time_offset": 1,
    "window": 512,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1644,7 +1644,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1702,7 +1702,7 @@
    "temperature": 0.4,
    "time_offset": 1,
    "window": 512,
-   "zscore": true
+   "clb": true
   },
   "config_type": "TrainConfig",
   "default_seed": 0
@@ -1760,7 +1760,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
@@ -1818,7 +1818,7 @@
    "temperature": 0.4,
    "time_offset": 4,
    "window": 512,
-   "zscore": false
+   "clb": false
   },
   "config_type": "TrainConfig",
   "default_seed": 42
