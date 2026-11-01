@@ -191,7 +191,7 @@ def rescore_export(
     Parameters
     ----------
     export_dir : str or pathlib.Path
-        Directory written by ``examples/save_run.py`` / sequence export.
+        Directory written by ``acorn.io.save_run`` / sequence export.
     assume_yes : bool, optional
         Skip confirmation prompts (graphs still download).
     session_key : str, optional

@@ -17,12 +17,64 @@ import argparse
 import json
 from pathlib import Path
 
-import experiments  # also puts examples/ on sys.path, for eval_noise
-from eval_noise import score_result_noise
+import experiments
+
+from acorn import TrainResult
+from acorn.eval.noise import score_under_gaussian_noise
 
 RESULT_FILE = "robustness.json"
 CONDITIONS = ("clean", "noise", "pgd")
 NOISE_REPEATS = 20
+NOISE_SEED_SCHEDULES = ("perich_single", "perich_multi", "hippo_single", "hippo_multi")
+
+
+def gaussian_noise_seeds(std: float, n_repeats: int, schedule: str) -> list[int]:
+    """Return the per-draw seed sequence of a noise evaluation.
+
+    ``perich_single`` uses ``i * int(std*10 + .1)``; ``perich_multi`` and ``hippo_multi`` use
+    ``i + int(std*10 + .1)``; ``hippo_single`` uses the offset ``int(std*10 + .55)``.
+    """
+    if schedule not in NOISE_SEED_SCHEDULES:
+        raise ValueError(f"schedule must be one of: {', '.join(NOISE_SEED_SCHEDULES)}")
+    if n_repeats < 1:
+        raise ValueError("n_repeats must be at least 1")
+    if schedule == "perich_single":
+        return [i * int(std * 10 + 0.1) for i in range(n_repeats)]
+    offset = int(std * 10 + (0.55 if schedule == "hippo_single" else 0.1))
+    return [i + offset for i in range(n_repeats)]
+
+
+def score_result_noise(
+    result: TrainResult,
+    x_by_key: dict,
+    y_by_key: dict,
+    stds,
+    *,
+    n_repeats: int = 1,
+    seed_schedule: str = "perich_single",
+) -> dict:
+    """Score each session under iid Gaussian noise (``seed_schedule``: see ``gaussian_noise_seeds``)."""
+    decoder0 = next(iter(result.decoders.values()))
+    device = next(decoder0.parameters()).device
+    out = {}
+    for key, decoder in result.decoders.items():
+        out[key] = {}
+        for std in stds:
+            scores = [
+                score_under_gaussian_noise(
+                    result.model,
+                    decoder,
+                    x_by_key[key],
+                    y_by_key[key],
+                    std,
+                    session_key=key,
+                    device=device,
+                    seed=seed,
+                )
+                for seed in gaussian_noise_seeds(std, n_repeats, seed_schedule)
+            ]
+            out[key][std] = float(sum(scores) / len(scores))
+    return out
 
 
 def read_config(run_dir: Path, config_json: Path | None = None):
@@ -33,7 +85,7 @@ def read_config(run_dir: Path, config_json: Path | None = None):
         cfg = TrainConfig.model_validate(json.loads(Path(config_json).read_text()))
     else:
         info = json.loads((run_dir / experiments.EXPERIMENT_FILE).read_text())
-        cfg = experiments.get(info["experiment"]).build(info["seed"])
+        cfg = experiments.get(info["experiment"]).build_for(info["seed"], info.get("session"))
     if not isinstance(cfg, TrainConfig):
         raise SystemExit(
             "evaluate.py scores time-bin runs; language runs report CER (PER for speech) at the end of training."

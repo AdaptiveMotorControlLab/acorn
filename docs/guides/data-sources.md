@@ -38,7 +38,7 @@ Do not paste credentials into git, notebooks or committed job scripts.
 export DRYAD_CLIENT_ID='...'
 export DRYAD_CLIENT_SECRET='...'
 export ACORN_DOWNLOAD_YES=1
-python examples/nlp21_acorn.py --output-dir runs/nlp21
+python examples/reproduction/run.py run nlp21-acorn --output-dir runs/nlp21
 ```
 
 ACORN exchanges them for a token (`POST https://datadryad.org/oauth/token`, `grant_type=client_credentials`) and uses it for the download. After each file arrives, ACORN checks the size and the checksum from the Dryad listing; a mismatch deletes the file and raises. If the variables are missing, ACORN raises `DryadDownloadError` pointing here instead of waiting on a prompt.

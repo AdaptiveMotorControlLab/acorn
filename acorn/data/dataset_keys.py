@@ -76,7 +76,7 @@ def validate_dataset_keys(keys: list[str], *, family: LabelFormat) -> list[str]:
                 )
             raise ValueError(
                 f"Dataset key {key!r} is registered for time-bin training. "
-                "Use TrainConfig or examples/macaque_iwj_acorn.py, not sequence training."
+                "Use TrainConfig, not sequence training."
             )
         if family == "time_bin_aligned":
             raise ValueError(

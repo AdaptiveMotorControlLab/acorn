@@ -43,9 +43,6 @@ _FORBIDDEN_IMPORTS = {
     "notebooks",
     "nb_lib",
     "tests",
-    "_common",
-    "save_run",
-    "compare_runs",
 }
 # Cell magics whose body is Python and is therefore checked like any other cell.
 _PYTHON_CELL_MAGICS = {"time", "timeit", "capture"}

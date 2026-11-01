@@ -67,4 +67,4 @@ The session key is the canonical dataset key (`perich_co_c_1`, `iw_j`), the same
 
 ## Evaluation scripts
 
-The scripts `examples/eval_*.py` wrap these helpers for the paper's experiments. They do not train; each takes a `TrainResult`, or prints its usage with `--help`. To re-score a saved motor or Perich run under clean, noise and PGD conditions, use `python examples/reproduction/run.py eval <run-dir>`; see [Reproduce the paper](../reproduce.md#evaluate-a-run).
+To score a saved time-bin run under clean, noise and PGD conditions, use `python examples/reproduction/run.py eval <run-dir>`; for the language-model scores of a saved language run, `run.py lm <run-dir>`; see [Reproduce the paper](../reproduce.md#evaluate-a-run).

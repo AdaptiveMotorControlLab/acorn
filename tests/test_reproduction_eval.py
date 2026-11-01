@@ -19,21 +19,21 @@ from acorn.io import load_run, save_run
 from acorn.models.registry import get_recipe
 from acorn.pretrained import _attach_timebin, _build_multi
 
-_EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
-_REPRO = _EXAMPLES / "reproduction"
+_REPRO = Path(__file__).resolve().parents[1] / "examples" / "reproduction"
 N_NEURONS, N_LABELS, EMB = 96, 7, 8  # iw_j: 96 neurons, 7 labels
 
 
 @pytest.fixture(scope="module")
 def mods():
     saved = list(sys.path)
-    sys.path[:0] = [str(_REPRO), str(_EXAMPLES)]
+    sys.path[:0] = [str(_REPRO)]
     try:
-        yield {n: importlib.import_module(n) for n in ("evaluate", "eval_noise")}
+        yield {"evaluate": importlib.import_module("evaluate")}
     finally:
         sys.path[:] = saved
-        for name in ("evaluate", "eval_noise", "experiments"):
-            sys.modules.pop(name, None)
+        for name in list(sys.modules):
+            if name.split(".")[0] in ("evaluate", "experiments"):
+                sys.modules.pop(name, None)
 
 
 def _config(recipe: str = "offset36_gru") -> TrainConfig:
@@ -177,7 +177,7 @@ def test_evaluate_main_writes_results_next_to_the_run(tmp_path, monkeypatch, mod
 
 
 def test_noise_seed_schedules_match_the_historical_scripts(mods):
-    seeds = mods["eval_noise"].gaussian_noise_seeds
+    seeds = mods["evaluate"].gaussian_noise_seeds
     assert seeds(0.75, 20, "perich_single") == [i * 7 for i in range(20)]
     assert seeds(0.75, 20, "perich_multi") == list(range(7, 27))
     assert seeds(0.15, 3, "hippo_single") == [2, 3, 4]
@@ -196,14 +196,14 @@ def test_noise_schedule_follows_dataset_count_and_group(mods):
 def test_score_result_noise_uses_the_selected_schedule_and_averages(mods, monkeypatch):
     from types import SimpleNamespace
 
-    eval_noise = mods["eval_noise"]
+    evaluate_mod = mods["evaluate"]
     calls = []
     monkeypatch.setattr(
-        eval_noise, "score_under_gaussian_noise", lambda *a, seed, **k: calls.append(seed) or seed
+        evaluate_mod, "score_under_gaussian_noise", lambda *a, seed, **k: calls.append(seed) or seed
     )
     decoder = SimpleNamespace(parameters=lambda: iter([torch.nn.Parameter(torch.zeros(()))]))
     result = SimpleNamespace(model=None, decoders={"s": decoder})
-    got = eval_noise.score_result_noise(
+    got = evaluate_mod.score_result_noise(
         result, {"s": 0}, {"s": 0}, [0.75], n_repeats=3, seed_schedule="perich_multi"
     )
     assert calls == [7, 8, 9] and got["s"][0.75] == 8.0

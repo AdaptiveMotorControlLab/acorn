@@ -34,7 +34,7 @@ result = acorn.train_model(cfg)
 print(result.metrics["cer_mean"])
 ```
 
-These are the paper's language settings, and the same as `examples/nlp21_acorn.py`; the experiment `nlp21-acorn` in [Reproduce the paper](../reproduce.md) runs them at the full schedule. The rest of the paper's values are the defaults of `SequenceTrainConfig`: a 5-layer bidirectional GRU of 1,024 units (`layers=5`, `hidden=1024`, `bidir=True`) and encoder learning rate `enc_lr=0.02`. Mind the two widths: `hidden_dim` is the width of the ACORN encoder (256), `hidden` the width of the GRU decoder.
+These are the paper's language settings; the experiment `nlp21-acorn` in [Reproduce the paper](../reproduce.md) runs them at the full schedule. The rest of the paper's values are the defaults of `SequenceTrainConfig`: a 5-layer bidirectional GRU of 1,024 units (`layers=5`, `hidden=1024`, `bidir=True`) and encoder learning rate `enc_lr=0.02`. Mind the two widths: `hidden_dim` is the width of the ACORN encoder (256), `hidden` the width of the GRU decoder.
 
 - One key gives single-dataset ACORN. Pass all four (`["speech24", "nlp10", "nlp21", "speech45"]`) for ACORN-Multi; the recipe is the same.
 - `eps=0.8` is the paper's perturbation radius for the language datasets. Set `enabled=False` for the CEBRA baseline.

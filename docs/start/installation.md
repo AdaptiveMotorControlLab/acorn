@@ -30,7 +30,7 @@ The two upstream projects that ACORN builds on, CEBRA and XDS, ship inside the p
 
 ## Install from a clone (development)
 
-Use this if you want to run the scripts in `examples/`, edit the code, or run the tests. [uv](https://docs.astral.sh/uv/) is the quickest way:
+Use this if you want to run the paper experiments in `examples/reproduction/`, edit the code, or run the tests. [uv](https://docs.astral.sh/uv/) is the quickest way:
 
 ```bash
 git clone https://github.com/AdaptiveMotorControlLab/acorn.git
@@ -47,7 +47,7 @@ With plain `pip`: `python -m venv .venv && source .venv/bin/activate && pip inst
 - Training uses PyTorch. Install a PyTorch build that matches your CUDA driver first if the default wheel from PyPI does not suit your machine. The [PyTorch install selector](https://pytorch.org/get-started/locally/) gives the right command.
 - `device="auto"` (the default in every config) uses CUDA when it is available and falls back to the CPU. Pass `device="cpu"` or `device="cuda"` to force a choice.
 - To hide the GPUs from a run, set `CUDA_VISIBLE_DEVICES=""`.
-- The scripts in `examples/` are written for one GPU. Each demo notebook states its GPU and run time in a Requirements table; see the [demo gallery](../demos/index.md).
+- The experiments in `examples/reproduction/` are written for one GPU. Each demo notebook states its GPU and run time in a Requirements table; see the [demo gallery](../demos/index.md).
 - The optional [language-model stage](../guides/language-datasets.md#language-model-rescoring-optional) additionally needs Docker and a lot of RAM.
 
 ## Google Colab

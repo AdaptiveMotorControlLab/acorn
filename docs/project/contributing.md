@@ -37,7 +37,7 @@ python -m sphinx -W -b html docs docs/_build/html
 | Folder | Content |
 |---|---|
 | `acorn/` | The installable package; everything it needs lives here |
-| `examples/` | One script per paper experiment and the demo notebooks; they use only the public API |
+| `examples/` | The demo notebooks and the paper-reproduction runner; they use only the public API |
 | `tests/` | The test suite |
 | `docs/` | This site (Sphinx, MyST, pydata-sphinx-theme, sphinx-design) |
 

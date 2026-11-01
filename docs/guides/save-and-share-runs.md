@@ -12,10 +12,10 @@ result = acorn.train_model(cfg)
 save_run(result, "runs/nlp21")
 ```
 
-The example scripts in `examples/` do this for you when you pass `--output-dir`:
+The reproduction runner does this for you when you pass `--output-dir`:
 
 ```bash
-python examples/nlp21_acorn.py --output-dir runs/nlp21
+python examples/reproduction/run.py run nlp21-acorn --output-dir runs/nlp21
 ```
 
 A run directory contains:

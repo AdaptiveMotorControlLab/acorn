@@ -20,22 +20,36 @@ from acorn import SequenceTrainConfig, TrainConfig
 
 _REPO = Path(__file__).resolve().parents[1]
 _REPRO = _REPO / "examples" / "reproduction"
-_EXAMPLES = _REPO / "examples"
 _MODULES = ("experiments", "run", "evaluate")
+_EXPECTED_IDS = [
+    *(
+        f"{d}-{m}"
+        for d in ("nlp10", "nlp21", "speech24", "speech45")
+        for m in ("acorn", "acorn-rn")
+    ),
+    "language-acorn-multi",
+    *(f"macaque-{d}-{m}" for d in ("com", "rtm", "iwj", "pgp") for m in ("acorn", "acorn-rn")),
+    "macaque-acorn-multi",
+    "perich-acorn",
+    "perich-acorn-selfsup",
+    "perich-acorn-multi",
+    "perich-acorn-multi-selfsup",
+]
 _GOLDEN = _REPO / "tests" / "data" / "reproduction_configs.json"
 
 
 @pytest.fixture(scope="module")
 def mods():
-    """Import the reproduction modules the way the scripts do (examples/ is not a package)."""
+    """Import the reproduction modules the way run.py does (its folder is on sys.path)."""
     saved = list(sys.path)
-    sys.path[:0] = [str(_REPRO), str(_EXAMPLES)]
+    sys.path[:0] = [str(_REPRO)]
     try:
         yield {name: importlib.import_module(name) for name in _MODULES}
     finally:
         sys.path[:] = saved
-        for name in _MODULES:
-            sys.modules.pop(name, None)
+        for name in list(sys.modules):
+            if name.split(".")[0] in _MODULES:
+                sys.modules.pop(name, None)
 
 
 @pytest.fixture
@@ -84,6 +98,11 @@ def test_every_experiment_builds_validated_config_with_seed(experiments):
         type(cfg).model_validate(cfg.model_dump())
 
 
+def test_registry_is_exactly_the_reported_experiments(experiments):
+    assert experiments.ids() == _EXPECTED_IDS
+    assert not any("cebra" in i for i in experiments.ids())
+
+
 def test_default_seed_used_by_get(experiments):
     r = experiments.get("macaque-iwj-acorn")
     assert r.default_seed == 42 and r.build(r.default_seed).seed == 42
@@ -95,9 +114,7 @@ def test_language_knobs(experiments):
             continue
         cfg = r.build(0)
         assert cfg.n_batch == experiments.PAPER_LANGUAGE_STEPS, r.id
-        if "cebra" in r.id:
-            assert cfg.adv.enabled is False, r.id
-        elif r.id.endswith("acorn-rn"):
+        if r.id.endswith("acorn-rn"):
             assert cfg.adv.enabled and cfg.adv.style == "gaussian", r.id
         else:
             assert cfg.adv.enabled and cfg.adv.style == "channel", r.id
@@ -110,7 +127,7 @@ def test_motor_knobs(experiments):
         cfg = r.build(42)
         assert cfg.n_batch == experiments.PAPER_MOTOR_STEPS, r.id
         assert cfg.n_decoder_batches == experiments.PAPER_MOTOR_DECODER_STEPS, r.id
-        if r.id.endswith(("acorn-rn", "multi-rn")):
+        if r.id.endswith("acorn-rn"):
             assert cfg.random_l2_noise is True and cfg.adv.enabled is False, r.id
         else:
             assert cfg.random_l2_noise is False and cfg.adv.enabled is True, r.id
@@ -119,15 +136,14 @@ def test_motor_knobs(experiments):
 def test_perich_paper_steps(experiments):
     expected = {
         "perich-acorn": experiments.PERICH_ACORN_STEPS,
-        "perich-cebra": experiments.PERICH_CEBRA_STEPS,
+        "perich-acorn-selfsup": experiments.PERICH_ACORN_STEPS,
         "perich-acorn-multi": experiments.PAPER_PERICH_MULTI_STEPS,
-        "perich-acorn-multi-rn": experiments.PAPER_PERICH_MULTI_STEPS,
+        "perich-acorn-multi-selfsup": experiments.PAPER_PERICH_MULTI_STEPS,
     }
     for rid, steps in expected.items():
         cfg = experiments.get(rid).build(0)
         assert cfg.n_batch == steps, rid
         assert cfg.n_decoder_batches == experiments.PERICH_DECODER_STEPS, rid
-    assert experiments.get("perich-cebra").build(0).adv.enabled is False
 
 
 def test_scale_steps(experiments):
@@ -168,7 +184,7 @@ def test_configs_match_golden(experiments):
 
 
 if __name__ == "__main__" and "--write-golden" in sys.argv:
-    sys.path[:0] = [str(_REPRO), str(_EXAMPLES)]
+    sys.path[:0] = [str(_REPRO)]
     _GOLDEN.parent.mkdir(exist_ok=True)
     _GOLDEN.write_text(
         json.dumps(_resolved(importlib.import_module("experiments")), indent=1, sort_keys=True)
@@ -191,6 +207,43 @@ def test_list_family_filter(run, experiments, capsys):
         assert rid in out
     for rid in experiments.ids("language") + experiments.ids("perich"):
         assert rid not in out
+
+
+def test_list_sessions_prints_exactly_the_perich_keys(run, experiments, capsys):
+    run.main(["list", "--sessions"])
+    out = capsys.readouterr().out
+    assert out.splitlines() == experiments.PERICH_KEYS
+    assert len(experiments.PERICH_KEYS) == 111
+
+
+def test_session_cli_errors_exit_2(run, experiments, capsys):
+    key = experiments.PERICH_KEYS[5]
+    for argv, text in (
+        (["run", "perich-acorn", "--session", "nope", "--dry-run"], "list --sessions"),
+        (["run", "macaque-com-acorn", "--session", key, "--dry-run"], "perich-acorn-selfsup"),
+        (["list", "--sessions", "--family", "perich"], "--family"),
+    ):
+        with pytest.raises(SystemExit) as e:
+            run.main(argv)
+        assert e.value.code == 2
+        assert text in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("rid", ["perich-acorn", "perich-acorn-selfsup"])
+def test_session_builds_the_default_config_on_another_session(
+    rid, run, experiments, monkeypatch, capsys
+):
+    _forbid_training(monkeypatch)
+    key = experiments.PERICH_KEYS[5]
+    assert key != "perich_co_c_1"
+    run.main(["run", rid, "--session", key, "--dry-run"])
+    assert f"data     {key}" in capsys.readouterr().out
+    exp = experiments.get(rid)
+    cfg, default = exp.build_for(0, key), exp.build(0)
+    assert cfg.dataset_keys == [key] and default.dataset_keys == ["perich_co_c_1"]
+    assert cfg.model_dump() | {"dataset_keys": None} == default.model_dump() | {
+        "dataset_keys": None
+    }
 
 
 def test_help_exits_zero(run, capsys):
@@ -234,8 +287,7 @@ def test_run_writes_experiment_json(run, mods, monkeypatch, tmp_path, capsys):
 
     saved = {}
     monkeypatch.setattr(acorn, "train_model", fake_train)
-    common = importlib.import_module("_common")
-    monkeypatch.setattr(common, "maybe_save", lambda res, d: saved.update(res=res, dir=d))
+    monkeypatch.setattr(run, "maybe_save", lambda res, d: saved.update(res=res, dir=d))
     out_dir = tmp_path / "run"
     out_dir.mkdir()
     run.main(["run", "perich-acorn", "--output-dir", str(out_dir), "--steps-scale", "0.01"])
@@ -245,12 +297,23 @@ def test_run_writes_experiment_json(run, mods, monkeypatch, tmp_path, capsys):
     assert seen["cfg"].n_batch == 25
 
 
+def test_run_records_the_session(run, monkeypatch, tmp_path):
+    monkeypatch.setattr(acorn, "train_model", lambda cfg: "result")
+    monkeypatch.setattr(run, "maybe_save", lambda *a: None)
+    key = run.experiments.PERICH_KEYS[5]
+    run.main(
+        ["run", "perich-acorn", "--session", key, "--steps-scale", "0.01"]
+        + ["--output-dir", str(tmp_path)]
+    )
+    info = json.loads((tmp_path / run.experiments.EXPERIMENT_FILE).read_text())
+    assert info["session"] == key
+
+
 def test_run_without_output_dir_writes_nothing(run, monkeypatch, tmp_path):
     monkeypatch.setattr(acorn, "train_model", lambda cfg: "result")
-    common = importlib.import_module("_common")
-    monkeypatch.setattr(common, "maybe_save", lambda *a: None)
+    monkeypatch.setattr(run, "maybe_save", lambda *a: None)
     monkeypatch.chdir(tmp_path)
-    run.main(["run", "nlp10-cebra", "--steps-scale", "0.001"])
+    run.main(["run", "nlp10-acorn", "--steps-scale", "0.001"])
     assert list(tmp_path.iterdir()) == []
 
 
@@ -275,8 +338,7 @@ def test_run_evaluate_rejects_language_experiments(run, monkeypatch):
 
 def test_run_evaluate_rescores_saved_run(run, monkeypatch, tmp_path):
     monkeypatch.setattr(acorn, "train_model", lambda cfg: "result")
-    common = importlib.import_module("_common")
-    monkeypatch.setattr(common, "maybe_save", lambda *a: None)
+    monkeypatch.setattr(run, "maybe_save", lambda *a: None)
     called = []
     monkeypatch.setattr(run, "_eval", called.append)
     out_dir = tmp_path / "run"
@@ -302,6 +364,16 @@ def test_evaluate_missing_experiment_json(mods, tmp_path):
         mods["evaluate"].read_config(tmp_path)
 
 
+def test_read_config_rebuilds_the_recorded_session(mods, tmp_path):
+    ev, key = mods["evaluate"], mods["experiments"].PERICH_KEYS[5]
+    info = {"experiment": "perich-acorn", "seed": 3, "steps_scale": 1.0}
+    (tmp_path / "experiment.json").write_text(json.dumps(info))
+    assert ev.read_config(tmp_path).dataset_keys == ["perich_co_c_1"]
+    (tmp_path / "experiment.json").write_text(json.dumps({**info, "session": key}))
+    cfg = ev.read_config(tmp_path)
+    assert cfg.dataset_keys == [key] and cfg.seed == 3
+
+
 def test_eval_dispatch_from_run(run, capsys):
     with pytest.raises(SystemExit) as e:
         run.main(["eval", "--help"])
@@ -309,9 +381,8 @@ def test_eval_dispatch_from_run(run, capsys):
     assert "--sigma" in capsys.readouterr().out
 
 
-def test_catalog_test_does_not_collect_reproduction():
-    # tests/test_examples_catalog.py globs examples/*.py only, so the subfolder is skipped
-    assert not list(_EXAMPLES.glob("*.py")) or all(
-        p.parent == _EXAMPLES for p in _EXAMPLES.glob("*.py")
-    )
-    assert not any("reproduction" in str(p) for p in _EXAMPLES.glob("*.py"))
+def test_lm_dispatch_from_run(run, capsys):
+    with pytest.raises(SystemExit) as e:
+        run.main(["lm", "--help"])
+    assert e.value.code == 0
+    assert "--session-key" in capsys.readouterr().out

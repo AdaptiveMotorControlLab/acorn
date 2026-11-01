@@ -103,7 +103,7 @@ acorn = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "examples"]
+pythonpath = [".", "examples/reproduction"]
 # -n needs pytest-xdist (in the ``dev`` extra); ``-n 0`` runs in one process.
 addopts = "-q -n auto --dist worksteal --strict-markers"
 markers = [

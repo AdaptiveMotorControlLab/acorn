@@ -57,7 +57,7 @@ cfg = acorn.TrainConfig(
 result = acorn.train_model(cfg)
 ```
 
-These are the settings of the [CO-M demo](../demos/index.md) and of `examples/macaque_com_acorn.py`. They make a short run, tuned to finish quickly. For the full schedule, run the matching experiment from [Reproduce the paper](../reproduce.md) (`macaque-com-acorn`). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
+These are the settings of the [CO-M demo](../demos/index.md). They make a short run, tuned to finish quickly. For the full schedule, run the matching experiment from [Reproduce the paper](../reproduce.md) (`macaque-com-acorn`). The library's default encoder learning rate is much smaller (3e-5), so set `enc_lr` explicitly, as above.
 
 What the settings mean:
 

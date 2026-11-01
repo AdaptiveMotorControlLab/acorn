@@ -14,7 +14,7 @@ Nine Jupyter notebooks that run ACORN on real recordings, each saved with its ou
 | [`demo_hippocampus_single`](demo_hippocampus_single.ipynb) | ACORN against CEBRA on rat position decoding (beyond the paper) |
 | [`demo_hippocampus_multi`](demo_hippocampus_multi.ipynb) | ACORN-Multi on four rats |
 
-CEBRA here is ACORN with the adversarial term switched off ([glossary](https://adaptivemotorcontrollab.github.io/acorn/concepts/glossary.html)). The scripts behind the paper's numbers are in [`examples/`](../README.md) and [`reproduction/`](../reproduction/README.md).
+CEBRA here is ACORN with the adversarial term switched off ([glossary](https://adaptivemotorcontrollab.github.io/acorn/concepts/glossary.html)). The commands behind the paper's numbers are in [`reproduction/`](../reproduction/README.md).
 
 ## Running a notebook
 

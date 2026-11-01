@@ -32,10 +32,10 @@ Each model is evaluated under three conditions (clean, Gaussian noise, PGD), and
 | ACORN | 0.695 | 0.660 | 0.499 |
 | CEBRA (behaviour-conditioned) | about 0.65 | about 0.35 | about 0.16 |
 
-These are the "Mean" rows of the paper's per-session tables (negative R² values are clipped to -1 there). ACORN and ACORN-Multi lose about 0.035 R² under Gaussian noise and 0.15 to 0.2 under the attack, while {term}`CEBRA`, which is ACORN without the adversarial term, loses about 0.3 and 0.5. The paper also reports a self-supervised scenario and further baselines (POYOP, POYOP-Multi, S5, LFADS, GPFA), and a sweep of σ from 0 to 1 and ε from 0 to 1 (Figure 10 of the paper). Several baselines degrade far more than CEBRA does.
+These are the "Mean" rows of the paper's per-session tables (negative R² values are clipped to -1 there). ACORN and ACORN-Multi lose about 0.035 R² under Gaussian noise and 0.15 to 0.2 under the attack, while {term}`CEBRA`, which is ACORN without the adversarial term, loses about 0.3 and 0.5. The paper also reports a self-supervised scenario and further baselines (POYOP, POYOP-Multi, S5, LFADS, GPFA), and a sweep of σ from 0 to 1 and ε from 0 to 1 (the noise-strength and attack-strength sweeps on Perich). Several baselines degrade far more than CEBRA does.
 
 :::{note}
-The averages summarise the paper's per-session tables (Tables 14 to 16), which give the score of every session; look there when a single session matters to you.
+The averages summarise the paper's per-session tables, which give the score of every session; look there when a single session matters to you.
 :::
 
 ### A control: random noise instead of an attack (ACORN-RN)
@@ -74,7 +74,7 @@ To compare models fairly, apply the same test inputs, the same σ, and the same 
 - Look at the drop, not only the level. A model that starts higher can still drop more. Compare each model's perturbed score with its own clean score.
 - Compare with CEBRA first. CEBRA shares ACORN's contrastive objective and encoder family but has no adversarial term, so the difference between them isolates the effect of adversarial training.
 - Use the attack as the strict test. Gaussian noise is a mild test for some models. PGD is adaptive, so a decoder that passes it has no easy shortcut.
-- Mind clipping. The paper's tables clip negative R² at -1, and its Figure 5 clips negative values at 0. A clipped bar means "worse than predicting the mean", not an exact value, and very large standard deviations on clipped entries are not interpretable.
+- Mind clipping. The paper's per-session tables clip negative R² at -1, and its Perich robustness plots clip negative values at 0. A clipped bar means "worse than predicting the mean", not an exact value, and very large standard deviations on clipped entries are not interpretable.
 - Read these results alongside the unseen-day results.
 
 In figures, the three conditions are labelled explicitly (clean, Gaussian, PGD). Hatched bars are reserved for unseen days.

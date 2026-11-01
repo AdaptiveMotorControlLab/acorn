@@ -551,7 +551,7 @@ def plot_error_summary(
 ):
     """Pre-LM error on the seen-day test set and on unseen days, per language dataset.
 
-    The language counterpart of :func:`plot_seen_unseen_summary` (paper Fig. 2A-B). Each
+    The language counterpart of :func:`plot_seen_unseen_summary` (the paper's language decoding error before the language model). Each
     method contributes a solid bar (seen-day test set) and a hatched bar (unseen days)
     in its own colour. Handwriting datasets are scored with the character error rate
     (CER) and speech datasets with the phoneme error rate (PER), so they get separate
@@ -706,7 +706,7 @@ def plot_robustness(
     title, ylabel : str, optional
     value_labels : bool, optional
     clip_below : float, optional
-        Cut bars lower than this R² (the paper clips at 0 in Fig. 5) and mark them with a
+        Cut bars lower than this R² (the paper clips at 0 in its Perich robustness plots) and mark them with a
         triangle, so one strongly negative score does not squash the other bars. The label
         keeps the true value.
     legend : bool, optional

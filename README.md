@@ -39,7 +39,7 @@ TL;DR: BCIs decode movement or text from neural activity, but the recordings dri
 </p>
 
 <p align="center">
-  <img src="docs/_static/figures/fig1_overview.png" alt="Overview of ACORN on handwriting decoding: neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days, and a language model refines the output." width="100%">
+  <img src="docs/_static/figures/overview.png" alt="Overview of ACORN on handwriting decoding: neural activity is decoded into characters; a reference sample is perturbed by PGD inside an l2 ball; the encoder is trained on clean and perturbed samples; at test time the frozen model decodes unseen days, and a language model refines the output." width="100%">
   <br>
   Train on earlier days, decode later days with frozen parameters, then refine with a language model.
 </p>
@@ -138,11 +138,11 @@ Most demos train lighter than the paper (fewer steps, one seed) so they fit a fr
 
 ## Reproduce the paper
 
-Every paper experiment is a named experiment in [`examples/reproduction/`](examples/reproduction/): `python examples/reproduction/run.py list` prints the catalog, `run <id>` trains one at its full training schedule and `eval <run-dir>` re-scores a saved run. The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its experiment ids. The scripts in [`examples/`](examples/) remain as quick entry points, one per experiment. Pass `--seed` to repeat a run with other seeds.
+Every ACORN experiment of the paper is a named experiment in [`examples/reproduction/`](examples/reproduction/): `python examples/reproduction/run.py list` prints them, `run <id>` trains one, `eval <run-dir>` scores a saved run and `lm <run-dir>` rescores a saved language run with the language model. The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its experiment ids. Pass `--seed` to repeat a run with another seed.
 
 ```bash
 export ACORN_DATA_DIR=/path/to/data      # where datasets are downloaded (default ./data)
-python examples/macaque_iwj_acorn.py --output-dir runs/iwj --seed 42     # paper Fig. 4, Table 13
+python examples/reproduction/run.py run macaque-iwj-acorn --output-dir runs/iwj     # zero-shot motor decoding
 ```
 
 The published baselines (CORP, CycleGAN, ADAN and others) enter the comparison through the numbers reported in the paper's tables.
@@ -160,8 +160,9 @@ acorn/              the installable package: everything you import
 ├── io.py             save_run and load_run
 ├── lm/               optional language-model rescoring (Docker)
 └── _vendor/          vendored, modified CEBRA (cebra/) and XDS loader (xds/)
-examples/           training scripts, one per paper experiment
-└── notebooks/        the nine demo notebooks
+examples/           demos and paper reproduction
+├── notebooks/        the nine demo notebooks
+└── reproduction/     run.py and the experiment registry
 docs/               source of the documentation site
 tests/              unit tests; they need no datasets and no GPU
 ```
