@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import torch
@@ -172,6 +172,14 @@ class TrainConfig(BaseModel):
         default=4,
         description="CEBRA time_delta offset for behavior-guided contrastive sampling.",
     )
+    time_positive: Literal["forward", "both"] = Field(
+        default="forward",
+        description=(
+            "Positive of time-contrastive sampling (conditional time): forward takes the bin "
+            "time_offset steps after the reference; both takes a bin 1 to time_offset steps "
+            "before or after it, clamped to the first and last bin."
+        ),
+    )
     encoder_val_checkpoint: bool = Field(
         default=True,
         description="Early-stop / best-checkpoint the encoder on validation InfoNCE.",
@@ -257,8 +265,9 @@ class TrainConfig(BaseModel):
         default=False,
         description=(
             "Replace encoder PGD by fixed-radius random l2 noise on the reference window only, "
-            "followed by a single contrastive update. Requires adv.enabled=False, "
-            "adv.style channel or global, a GRU decoder and decoder_adv='off'."
+            "followed by a single contrastive update; the GRU decoder fit then adds random l2 "
+            "noise of radius 0.1 (one ball per window) to the embeddings. Requires "
+            "adv.enabled=False, adv.style channel or global, a GRU decoder and decoder_adv='off'."
         ),
     )
     conditional: str | None = Field(
@@ -403,6 +412,12 @@ class TrainConfig(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _validate_time_positive(self):
+        if self.time_positive != "forward" and self.conditional == "time_delta":
+            raise ValueError("time_positive applies to time-contrastive sampling, not time_delta")
+        return self
+
+    @model_validator(mode="after")
     def _validate_noise_mode(self):
         if not self.random_l2_noise:
             return self
@@ -455,6 +470,7 @@ class TrainConfig(BaseModel):
             "seed": self.seed,
             "device": self.device,
             "time_offset": self.time_offset,
+            "time_positive": self.time_positive,
             "encoder_val_checkpoint": self.encoder_val_checkpoint,
             "encoder_val_every": self.encoder_val_every,
             "encoder_min_epochs": self.encoder_min_epochs,

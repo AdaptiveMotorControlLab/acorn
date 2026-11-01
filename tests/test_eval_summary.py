@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -247,3 +248,11 @@ def test_seen_sentence_count_follows_the_paper_split():
     assert [seen_sentence_count(k) for k in ("nlp10", "speech24", "speech45")] == [40, 400, 565]
     assert seen_sentence_count("Speech24") == 400  # paper names work
     assert seen_sentence_count("iw_j") is None
+
+
+def test_nlp21_seen_sentence_count_boundary():
+    repo_data = Path(__file__).resolve().parents[1] / "data" / "nlp21"
+    count = seen_sentence_count("nlp21", data_dir=repo_data)
+    if count is None:
+        pytest.skip("NLP21 data is not on disk")
+    assert count == 109

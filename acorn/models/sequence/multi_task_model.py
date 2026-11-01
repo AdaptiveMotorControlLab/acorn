@@ -13,7 +13,7 @@ from acorn.models.sequence.unfolder import Unfolder
 
 
 class SequenceMultiTaskModel(nn.Module):
-    """Gauss → Unfold → Offset36MultiEncoder trunk → task-keyed CTC GRU head.
+    """Gauss → Unfold → ACORN encoder trunk → task-keyed CTC GRU head.
 
     Multiple sessions may share one task head (same module instance). Callers
     look up heads via ``session_decoder(session_key)``; the session→task map
@@ -30,6 +30,7 @@ class SequenceMultiTaskModel(nn.Module):
         layers: int = 5,
         dropout: float = 0.4,
         bidir: bool = True,
+        encoder_trunk: str = "offset36",
     ):
         super().__init__()
         self.embedding_dim = embedding_dim
@@ -40,7 +41,9 @@ class SequenceMultiTaskModel(nn.Module):
         self.dropout = dropout
         self.bidir = bidir
         self.unfolder = Unfolder(kernel=kernel, stride=stride)
-        self.encoder = AcornEncoder(hidden_dim=hidden_dim, embedding_dim=embedding_dim)
+        self.encoder = AcornEncoder(
+            hidden_dim=hidden_dim, embedding_dim=embedding_dim, trunk=encoder_trunk
+        )
         self.smoothers = nn.ModuleDict()
         self._task_heads = nn.ModuleDict()
         self._session_task_key: dict[str, str] = {}

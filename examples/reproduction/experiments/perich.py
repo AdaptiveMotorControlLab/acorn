@@ -52,6 +52,7 @@ _PERICH_KW = {
         "conditional": "time_delta",
         "decoder_adv": "pgd",
         "decoder_adv_val_schedule": True,
+        "clb": True,
         "adv": AdvConfig(enabled=True, eps=0.5, style=_TB),
     },
     "perich-acorn-selfsup": {
@@ -60,6 +61,7 @@ _PERICH_KW = {
         "hidden_dim": 64,
         "offset": 1,
         "time_offset": 1,
+        "time_positive": "both",
         "conditional": None,
         "decoder_adv": "pgd",
         "decoder_adv_val_schedule": True,
@@ -73,17 +75,18 @@ _PERICH_KW = {
         "decoder_adv": "pgd",
         "decoder_adv_val_schedule": True,
         "decoder_keep_best": False,
-        "adv": AdvConfig(enabled=True, eps=0.5, style=_TB),
+        "adv": AdvConfig(enabled=True, eps=0.5, style=_TB, cache_pos_neg=False),
     },
     "perich-acorn-multi-selfsup": {
         **_PERICH_MULTI,
         "hidden_dim": 64,
         "offset": 1,
         "time_offset": 1,
+        "time_positive": "both",
         "conditional": "time",
         "decoder_adv": "pgd",
         "decoder_adv_val_schedule": True,
-        "adv": AdvConfig(enabled=True, eps=0.5, style=_TB),
+        "adv": AdvConfig(enabled=True, eps=0.5, style=_TB, cache_pos_neg=False),
     },
 }
 _PERICH_ONE = ["perich_co_c_1"]

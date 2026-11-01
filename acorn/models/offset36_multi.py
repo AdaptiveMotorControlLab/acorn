@@ -31,30 +31,24 @@ class SessionInputLayer(nn.Module):
         return self.session_dict[session_name](x)
 
 
-class Offset36MultiEncoder(nn.Module):
-    """Convolutional trunk with a 36-bin receptive field, shared across data sources.
+class _SharedTrunkEncoder(nn.Module):
+    """Convolutional trunk shared across data sources.
 
     Each source adds its own input layer (:class:`SessionInputLayer`) and output layer.
+    Subclasses set the trunk layers and the receptive field (``get_offset``).
     """
 
-    def _make_layers(self, num_units, p, n):
-        return [
-            cebra_layers._Skip(
-                torch.nn.Dropout1d(p=p), nn.Conv1d(num_units, num_units, 3), nn.GELU()
-            )
-            for _ in range(n)
-        ]
+    def _trunk(self, num_units) -> list[nn.Module]:
+        raise NotImplementedError
+
+    def get_offset(self):
+        raise NotImplementedError
 
     def __init__(self, num_units, num_outputs, normalize=True) -> None:
         super().__init__()
         self.num_units = num_units
         self.session_layer = SessionInputLayer(num_units, 2)
-        net = [
-            torch.nn.Dropout1d(p=0.1),
-            nn.GELU(),
-            *self._make_layers(num_units, 0.1, 16),
-        ]
-        self.first_net = nn.Sequential(*net)
+        self.first_net = nn.Sequential(*self._trunk(num_units))
         self.last_layer_multi = SessionInputLayer(num_outputs, 3)
         self.smoothers = nn.ModuleDict()
         tail: list = []
@@ -89,9 +83,6 @@ class Offset36MultiEncoder(nn.Module):
         else:
             self.smoothers[session_name] = nn.Identity()
 
-    def get_offset(self):
-        return cebra.data.Offset(18, 18)
-
     def transform(self, x, session):
         offset = self.get_offset()
         x = F.pad(x.unsqueeze(0), (0, 0, offset.left, offset.right - 1), mode="replicate").permute(
@@ -99,3 +90,45 @@ class Offset36MultiEncoder(nn.Module):
         )
         x = self.forward(x, session).squeeze(0).permute(1, 0)
         return x
+
+
+class Offset36MultiEncoder(_SharedTrunkEncoder):
+    """Convolutional trunk with a 36-bin receptive field, shared across data sources.
+
+    Each source adds its own input layer (:class:`SessionInputLayer`) and output layer.
+    """
+
+    def _make_layers(self, num_units, p, n):
+        return [
+            cebra_layers._Skip(
+                torch.nn.Dropout1d(p=p), nn.Conv1d(num_units, num_units, 3), nn.GELU()
+            )
+            for _ in range(n)
+        ]
+
+    def _trunk(self, num_units) -> list[nn.Module]:
+        return [
+            torch.nn.Dropout1d(p=0.1),
+            nn.GELU(),
+            *self._make_layers(num_units, 0.1, 16),
+        ]
+
+    def get_offset(self):
+        return cebra.data.Offset(18, 18)
+
+
+class Offset10MultiEncoder(_SharedTrunkEncoder):
+    """Convolutional trunk with a 10-bin receptive field, shared across data sources.
+
+    The trunk of CEBRA's ``offset10-model`` (three skip blocks, no dropout), with the same
+    per-source input and output layers as :class:`Offset36MultiEncoder`.
+    """
+
+    def _trunk(self, num_units) -> list[nn.Module]:
+        return [
+            nn.GELU(),
+            *(cebra_layers._Skip(nn.Conv1d(num_units, num_units, 3), nn.GELU()) for _ in range(3)),
+        ]
+
+    def get_offset(self):
+        return cebra.data.Offset(5, 5)

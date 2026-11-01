@@ -37,6 +37,7 @@ Use `perich-acorn-selfsup` for ACORN (SSL). The tables average 5 runs per sessio
 | Zero-shot motor decoding (CO-M, RT-M, IW-J, PG-P) | `macaque-com-acorn`, `macaque-rtm-acorn`, `macaque-iwj-acorn`, `macaque-pgp-acorn`, `macaque-acorn-multi` | |
 | Perich robustness and noise-strength and attack-strength sweeps | `perich-acorn`, `perich-acorn-selfsup`, `perich-acorn-multi`, `perich-acorn-multi-selfsup` | scores with `--evaluate` or `run.py eval <run-dir>` |
 | The ACORN-RN ablation (ACORN against ACORN-RN) | `nlp10-acorn-rn`, `nlp21-acorn-rn`, `speech24-acorn-rn`, `speech45-acorn-rn`, `macaque-com-acorn-rn`, `macaque-rtm-acorn-rn`, `macaque-iwj-acorn-rn`, `macaque-pgp-acorn-rn` | |
+| The 10-bin encoder ablation | `nlp10-acorn-offset10`, `nlp21-acorn-offset10`, `speech24-acorn-offset10`, `speech45-acorn-offset10`, `macaque-com-acorn-offset10`, `macaque-rtm-acorn-offset10`, `macaque-iwj-acorn-offset10`, `macaque-pgp-acorn-offset10` | |
 
 ## Commands
 

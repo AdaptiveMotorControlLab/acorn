@@ -48,6 +48,7 @@ MACAQUE_TRAIN_KW = {
 }
 
 RN_ITEMS = "the ACORN-RN ablation"
+OFFSET10_ITEMS = "the 10-bin encoder ablation"
 
 # Fields that ``--steps-scale`` multiplies.
 STEP_FIELDS = ("n_batch", "n_decoder_batches")
@@ -104,8 +105,10 @@ EXPERIMENT_FILE = "experiment.json"
 """Written next to a saved run (experiment id, seed, step scale, session if chosen) so ``eval`` can rebuild it."""
 
 FAMILIES = {
-    "language": f"Language decoding (CTC): {LANGUAGE_ITEMS}; also {RN_ITEMS}",
-    "motor": f"Zero-shot motor decoding (macaque): {MOTOR_ITEMS}; also {RN_ITEMS}",
+    "language": f"Language decoding (CTC): {LANGUAGE_ITEMS}; also {RN_ITEMS} and {OFFSET10_ITEMS}",
+    "motor": (
+        f"Zero-shot motor decoding (macaque): {MOTOR_ITEMS}; also {RN_ITEMS} and {OFFSET10_ITEMS}"
+    ),
     "perich": f"Robustness on Perich: {PERICH_ITEMS}",
 }
 """One header line per family: its paper items, as ``run.py list`` prints them."""
@@ -161,6 +164,7 @@ __all__ = [
     "PERICH_DECODER_STEPS",
     "PERICH_ITEMS",
     "PERICH_KEYS",
+    "OFFSET10_ITEMS",
     "RN_ITEMS",
     "SEQUENCE_KEYS",
     "STEP_FIELDS",

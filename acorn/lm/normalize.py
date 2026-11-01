@@ -1,9 +1,10 @@
-"""Fan-style English normalize used for ``char_cer`` / ``wer``.
+"""Text cleanup before ``char_cer`` / ``wer``, as in the paper's language scorers.
 
-Replace ``>`` then ``~``, then split on whitespace. With
-``detach_punct=True`` (default), NLP WER treats ``.`` ``,`` ``?`` ``!``
-``;`` ``:`` as their own words; apostrophes stay inside tokens
-(``don't``). ``detach_punct=False`` keeps the original whitespace split.
+Handwriting (NLP): ``>`` becomes a space, ``~`` a period, ``#`` is dropped. Speech: lowercase,
+``"- "`` becomes a space, ``"--"`` is dropped and ``" '"`` becomes ``"'"``. Both keep their
+punctuation, then strip and collapse runs of whitespace. With ``detach_punct=True`` (default),
+NLP WER treats ``.`` ``,`` ``?`` ``!`` ``;`` ``:`` as their own words; apostrophes stay inside
+tokens (``don't``). ``detach_punct=False`` keeps the plain whitespace split.
 """
 
 from __future__ import annotations
@@ -11,12 +12,17 @@ from __future__ import annotations
 _NLP_WORD_PUNCT = frozenset(".,?;:!")
 
 
+def _collapse_spaces(text: str) -> str:
+    return " ".join(text.split())
+
+
 def normalize_nlp(text: str) -> str:
-    return text.replace(">", " ").replace("~", ".").replace("#", "").strip()
+    return _collapse_spaces(text.replace(">", " ").replace("~", ".").replace("#", ""))
 
 
 def normalize_speech(text: str) -> str:
-    return text.strip()
+    text = text.lower().replace("- ", " ").replace("--", "").replace(" '", "'")
+    return _collapse_spaces(text)
 
 
 def normalize_text(text: str, task_key: str) -> str:

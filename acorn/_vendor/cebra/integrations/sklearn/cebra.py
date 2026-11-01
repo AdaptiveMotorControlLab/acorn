@@ -221,6 +221,7 @@ def _init_loader(
             kwargs = dict(
                 conditional="time",
                 time_offset=extra_kwargs["time_offsets"],
+                signed_time_offset=extra_kwargs.get("signed_time_offsets", False),
                 **shared_kwargs,
             )
             if is_full:
@@ -557,6 +558,7 @@ class CEBRA(TransformerMixin, BaseEstimator):
         time_offsets: int = 1,
         delta: Optional[float] = None,
         max_iterations: int = 10000,
+        signed_time_offsets: bool = False,
         max_adapt_iterations: int = 500,
         batch_size: int = None,
         learning_rate: float = 3e-4,
@@ -737,6 +739,7 @@ class CEBRA(TransformerMixin, BaseEstimator):
                 time_offsets=self.time_offsets,
                 conditional=self.conditional,
                 delta=self.delta,
+                signed_time_offsets=self.signed_time_offsets,
             ),
         )
 

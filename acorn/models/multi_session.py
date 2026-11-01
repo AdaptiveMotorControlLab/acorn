@@ -39,10 +39,14 @@ class SessionDecoderView(nn.Module):
 class MultiSessionModel(nn.Module):
     """Multi-session model: :class:`AcornEncoder` plus one decoder per session or task."""
 
-    def __init__(self, hidden_dim: int = 256, embedding_dim: int = 64):
+    def __init__(
+        self, hidden_dim: int = 256, embedding_dim: int = 64, encoder_trunk: str = "offset36"
+    ):
         super().__init__()
         self.embedding_dim = embedding_dim
-        self.encoder = AcornEncoder(hidden_dim=hidden_dim, embedding_dim=embedding_dim)
+        self.encoder = AcornEncoder(
+            hidden_dim=hidden_dim, embedding_dim=embedding_dim, trunk=encoder_trunk
+        )
         self._session_decoders: dict[str, BaseGRUDecoder] = {}
         self._session_n_labels: dict[str, int] = {}
         self._session_task_key: dict[str, str] = {}

@@ -286,18 +286,18 @@ def _run_selection_trainer(monkeypatch, cers, **config_kwargs):
 
 def test_checkpoint_selection_restores_the_requested_validation_state(monkeypatch):
     model, metrics = _run_selection_trainer(
-        monkeypatch, [0.5, 0.1, 0.3], n_batch=5, validation_every=2
+        monkeypatch,
+        [0.5, 0.1, 0.3],
+        n_batch=5,
+        validation_every=2,
+        checkpoint_selection="best",
     )
     assert metrics["checkpoint_selection"] == "best"
     assert metrics["selected_checkpoint_step"] == 2
     assert model.weight.item() == 3.0
 
     model, metrics = _run_selection_trainer(
-        monkeypatch,
-        [0.5, 0.1, 0.3],
-        n_batch=5,
-        validation_every=2,
-        checkpoint_selection="last_periodic",
+        monkeypatch, [0.5, 0.1, 0.3], n_batch=5, validation_every=2
     )
     assert metrics["checkpoint_selection"] == "last_periodic"
     assert metrics["selected_checkpoint_step"] == 4

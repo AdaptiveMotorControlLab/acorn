@@ -43,6 +43,7 @@ class CebraFitTrainer:
             batch_size=self.args.get("batchSize", 2048),
             temperature=self.args.get("temperature", 0.4),
             time_offsets=self.args.get("time_offset", self.args.get("offset", 4)),
+            signed_time_offsets=self.args.get("time_positive", "forward") == "both",
             num_hidden_units=self.args.get("hidden_dim", 256),
             max_iterations=self.args.get("nBatch", 5000),
             output_dimension=self.args.get("embedding_dim", 64),

@@ -198,3 +198,34 @@ def test_l2_adversarial_step_gaussian_skips_the_inner_loop():
         adv_style="gaussian",
     )
     assert calls["n"] == 3
+
+
+@pytest.mark.parametrize(("cache", "expected"), [(False, 4), (True, 2)])
+def test_l2_adversarial_step_positive_negative_encodes_per_cache_setting(cache, expected):
+    steps = 3
+    model = _FakeModel()
+    seen: dict[int, int] = {}
+    raw = model.encode_windows
+
+    def counted(x, session_name):
+        seen[id(x)] = seen.get(id(x), 0) + 1
+        return raw(x, session_name)
+
+    model.encode_windows = counted
+    batch = _FakeBatch(torch.randn(2, 3, 4))
+    opt = torch.optim.SGD([model.w], lr=0.1)
+    l2_adversarial_step(
+        model,
+        opt,
+        batch,
+        "s",
+        _criterion,
+        0.1,
+        steps,
+        adv_style="time_bin",
+        cache_pos_neg=cache,
+    )
+    assert seen[id(batch.positive)] == expected
+    assert seen[id(batch.negative)] == expected
+    others = [n for k, n in seen.items() if k not in (id(batch.positive), id(batch.negative))]
+    assert sum(others) == steps + 1

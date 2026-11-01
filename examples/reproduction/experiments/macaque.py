@@ -1,10 +1,11 @@
-"""Macaque motor experiments (CO-M, RT-M, IW-J, PG-P): ACORN, ACORN-RN and ACORN-Multi."""
+"""Macaque motor experiments (CO-M, RT-M, IW-J, PG-P): ACORN, ACORN-RN, ACORN with the 10-bin
+encoder and ACORN-Multi."""
 
 from __future__ import annotations
 
 from acorn import AdvConfig, TrainConfig
 
-from . import MACAQUE_KEYS, MACAQUE_TRAIN_KW, RN_ITEMS, Experiment
+from . import MACAQUE_KEYS, MACAQUE_TRAIN_KW, OFFSET10_ITEMS, RN_ITEMS, Experiment
 
 PAPER_MOTOR_STEPS = 30_000  # macaque encoder steps (single and multi)
 PAPER_MOTOR_DECODER_STEPS = 30_000  # macaque decoder steps
@@ -34,7 +35,7 @@ MOTOR_ACORN_KW = {
     "decoder_adv_val_schedule": True,
     "adv": AdvConfig(enabled=True, eps=0.5, style="channel", cache_pos_neg=False),
 }
-# ACORN-RN: random l2 noise on the same ball instead of PGD; clean decoder fit.
+# ACORN-RN: random l2 noise instead of PGD, in the encoder and the decoder fit.
 MOTOR_RN_KW = {
     **_MOTOR_PAPER,
     "clb": False,
@@ -42,6 +43,7 @@ MOTOR_RN_KW = {
     "random_l2_noise": True,
     "adv": AdvConfig(enabled=False, eps=0.5, style="channel"),
 }
+MOTOR_OFFSET10_KW = {**MOTOR_ACORN_KW, "recipe": "offset10_gru"}
 
 
 def _motor(keys: list[str], overlay: dict):
@@ -60,21 +62,34 @@ def _experiments() -> tuple[Experiment, ...]:
     out: list[Experiment] = []
     for key in ("co_m", "rt_m", "iw_j", "pg_p"):
         name = MOTOR_DATASETS[key]
+        slug = MOTOR_SLUG[key]
         for suffix, kw, label, what in (
             ("acorn", MOTOR_ACORN_KW, "ACORN", "PGD encoder and decoder, eps 0.5"),
             (
                 "acorn-rn",
                 MOTOR_RN_KW,
                 "ACORN-RN",
-                "random l2 noise instead of PGD, clean decoder fit",
+                "random l2 noise instead of PGD, in the encoder and the decoder fit",
+            ),
+            (
+                "acorn-offset10",
+                MOTOR_OFFSET10_KW,
+                "ACORN (10-bin encoder)",
+                "10-bin receptive field instead of 36",
             ),
         ):
             out.append(
                 Experiment(
-                    id=f"macaque-{MOTOR_SLUG[key]}-{suffix}",
+                    id=f"macaque-{slug}-{suffix}",
                     family="motor",
                     title=f"{name} {label}",
-                    paper_items=RN_ITEMS if suffix == "acorn-rn" else MOTOR_ITEMS,
+                    paper_items=(
+                        RN_ITEMS
+                        if suffix == "acorn-rn"
+                        else OFFSET10_ITEMS
+                        if suffix == "acorn-offset10"
+                        else MOTOR_ITEMS
+                    ),
                     datasets=(key,),
                     build=_motor([key], kw),
                     summary=f"{label} on {name}: {what}.",

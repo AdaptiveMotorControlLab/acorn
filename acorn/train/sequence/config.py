@@ -71,10 +71,12 @@ class SequenceTrainConfig(BaseModel):
         description="Score the validation split (greedy CTC error rate) every N steps.",
     )
     checkpoint_selection: str = Field(
-        default="best",
+        default="last_periodic",
         description=(
-            "Weights restored after training: best (lowest validation error rate) or "
-            "last_periodic (state at the last validation step)."
+            "Weights restored after training: last_periodic (state at the last validation "
+            "step) or best (lowest validation error rate). The built-in language datasets' "
+            "validation trials overlap their test trials, so best picks weights on test "
+            "trials; use it only with a validation split independent of the test split."
         ),
     )
     assume_yes: bool = Field(

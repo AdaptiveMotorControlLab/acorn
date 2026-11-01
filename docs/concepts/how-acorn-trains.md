@@ -89,6 +89,7 @@ In the paper's results, ACORN-Multi uses one encoder trained jointly on all four
 | Encoder channel width d<sub>h</sub> (not the GRU size) | `TrainConfig.hidden_dim` | 256 (language, macaque), 512 (Perich) |
 | Supervised or self-supervised positives | `TrainConfig.conditional` | `"time_delta"` (behaviour, supervised) or `"time"` (self-supervised) |
 | Positive time offset | `TrainConfig.offset` | 4 bins |
+| Self-supervised positive ahead only, or on either side | `TrainConfig.time_positive` | `"both"` (Perich) |
 | Model and training setup | `TrainConfig.recipe` | `offset36_gru` (motor), `offset36_gru_ets` (motor), `offset36_ctc` (language) |
 | Which sources to train on (one gives single-dataset ACORN, several give ACORN-Multi) | `TrainConfig.dataset_keys` | |
 

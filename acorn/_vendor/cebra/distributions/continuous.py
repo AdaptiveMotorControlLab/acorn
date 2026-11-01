@@ -86,7 +86,7 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
     """Time contrastive learning.
 
     Positive samples will have a distance of exactly :py:attr:`time_offset`
-    samples in time.
+    samples in time, or 1 to :py:attr:`time_offset` samples in either direction if ``signed``.
 
     Attributes:
         continuous: The multi-dimensional continuous index.
@@ -95,6 +95,10 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
         device: Device (cpu or gpu)
         seed: The seed for sampling from the prior and negative distribution
             (TODO currentlty not used)
+        signed: If True, the positive is 1 to ``time_offset`` samples before or after the
+            reference (offset and direction drawn at random, clamped to the first and last
+            sample), and the prior covers every sample. If False, the positive is exactly
+            ``time_offset`` samples after the reference.
 
     TODO:
         Implement time contrastive learning across multiple time steps, e.g.
@@ -108,8 +112,10 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
         num_samples: Optional[int] = None,
         device: Literal["cpu", "cuda"] = "cpu",
         seed: Optional[int] = None,
+        signed: bool = False,
     ):
         abc_.HasGenerator.__init__(self, device=device, seed=seed)
+        self.signed = signed
         if continuous is None and num_samples is None:
             raise ValueError(
                 "Supply either a continuous index (which will be used to infer the dataset size) "
@@ -134,8 +140,9 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
                      offset: Optional[Offset] = None) -> torch.Tensor:
         """Return a random index sample, respecting the given time offset.
 
-        Prior samples are uniformly sampled from ``[0, T - t)`` where ``T`` is the total
-        number of samples in the index, and ``t`` is the time offset used for sampling.
+        Prior samples are uniformly sampled from ``[0, T - t)`` (``[0, T)`` if ``signed``) where
+        ``T`` is the total number of samples in the index, and ``t`` is the time offset used for
+        sampling.
 
         Args:
             num_samples: Number of time steps to draw uniformly from the
@@ -152,6 +159,8 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
                 f"It is not yet supported to use an offset for sampling from the index "
                 f"prior for time contrastive learning. The offset is fixed to "
                 f"the specified time_offset={self.time_offset}")
+        if self.signed:
+            return self.randint(0, self.num_samples, (num_samples,))
         return self.randint(0, self.num_samples - self.time_offset,
                             (num_samples,))
 
@@ -160,7 +169,12 @@ class TimeContrastive(abc_.JointDistribution, abc_.HasGenerator):
 
         Ensures positive pairs stay within the same trial if trial_ids or trial_borders are provided.
         """
-        conditional_idx = reference_idx + self.time_offset
+        if self.signed:
+            step = self.randint(1, self.time_offset + 1, reference_idx.shape)
+            sign = self.randint(0, 2, reference_idx.shape) * 2 - 1
+            conditional_idx = (reference_idx + sign * step).clamp(0, self.num_samples - 1)
+        else:
+            conditional_idx = reference_idx + self.time_offset
         # print(reference_idx)
         # print(trial_ids, trial_borders)
         if trial_ids is not None and trial_borders is not None:

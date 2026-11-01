@@ -238,6 +238,8 @@ def _register_builtin_recipes() -> None:
     _register_offset36_gru_ets()
     _register_offset36_cebra()
     _register_offset36_ctc()
+    _register_offset10_gru()
+    _register_offset10_ctc()
 
 
 def _register_offset36_gru() -> None:
@@ -316,6 +318,47 @@ def _register_offset36_ctc() -> None:
             display_name="ACORN encoder (offset36) + CTC GRU (language decoding)",
             multi_cls=SequenceMultiTaskModel,
             trainer_cls=CtcTrainer,
+        )
+    )
+
+
+def _register_offset10_gru() -> None:
+    if "offset10_gru" in RECIPE_REGISTRY:
+        return
+    try:
+        from acorn.models.decoder import GRUDecoder
+        from acorn.train.encoder_trainer import EncoderTrainer
+    except ModuleNotFoundError as exc:
+        logger.debug("[recipe] skipped 'offset10_gru': %s", exc)
+        return
+    register_recipe(
+        RecipeSpec(
+            name="offset10_gru",
+            display_name="ACORN encoder (offset10) + GRU decoder",
+            multi_cls=MultiSessionModel,
+            decoder_cls=GRUDecoder,
+            multi_kwargs={"encoder_trunk": "offset10"},
+            encoder_trainer_cls=EncoderTrainer,
+        )
+    )
+
+
+def _register_offset10_ctc() -> None:
+    if "offset10_ctc" in SEQUENCE_RECIPE_REGISTRY:
+        return
+    try:
+        from acorn.models.sequence.multi_task_model import SequenceMultiTaskModel
+        from acorn.train.sequence.ctc_trainer import CtcTrainer
+    except ModuleNotFoundError as exc:
+        logger.debug("[recipe] skipped 'offset10_ctc': %s", exc)
+        return
+    register_sequence_recipe(
+        SequenceRecipeSpec(
+            name="offset10_ctc",
+            display_name="ACORN encoder (offset10) + CTC GRU (language decoding)",
+            multi_cls=SequenceMultiTaskModel,
+            trainer_cls=CtcTrainer,
+            multi_kwargs={"encoder_trunk": "offset10"},
         )
     )
 

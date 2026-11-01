@@ -39,6 +39,7 @@ def _eval_encoder_val_loss(
     time_offset,
     conditional="time_delta",
     is_cont=None,
+    time_positive="forward",
 ):
     model.eval()
     losses = []
@@ -51,6 +52,7 @@ def _eval_encoder_val_loss(
                 time_offset,
                 conditional=conditional,
                 is_cont=is_cont,
+                time_positive=time_positive,
             )
             batch = next(iter(loader))
             batch.to(device)
@@ -132,6 +134,7 @@ class EncoderTrainer:
         min_epochs = min_epochs if min_epochs is not None else rel_min
         patience = patience if patience is not None else rel_pat
         conditional = args.get("conditional") or "time_delta"
+        time_positive = args.get("time_positive", "forward")
         groups = {bundles[k].get("dataset_group") for k in bundles}
         # Self-supervised (time-contrastive) Perich runs sample with is_cont=False while the
         # labels stay attached.
@@ -179,6 +182,7 @@ class EncoderTrainer:
                 time_offset,
                 conditional=conditional,
                 is_cont=loader_is_cont,
+                time_positive=time_positive,
             )
             loaders.append(iter(loader))
 
@@ -246,6 +250,7 @@ class EncoderTrainer:
                     time_offset,
                     conditional=conditional,
                     is_cont=loader_is_cont,
+                    time_positive=time_positive,
                 )
                 if vloss < best_val_loss:
                     best_val_loss = vloss

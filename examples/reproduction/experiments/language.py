@@ -1,10 +1,11 @@
-"""Language (CTC) experiments: ACORN, ACORN-RN (Gaussian noise) and ACORN-Multi."""
+"""Language (CTC) experiments: ACORN, ACORN-RN (Gaussian noise), ACORN with the 10-bin encoder
+and ACORN-Multi."""
 
 from __future__ import annotations
 
 from acorn import AdvConfig, SequenceTrainConfig
 
-from . import RN_ITEMS, SEQUENCE_KEYS, Experiment
+from . import OFFSET10_ITEMS, RN_ITEMS, SEQUENCE_KEYS, Experiment
 
 PAPER_LANGUAGE_STEPS = 20_000  # encoder steps, every language experiment
 
@@ -18,11 +19,11 @@ LANGUAGE_NAMES = {
 }
 
 
-def _language(keys: list[str], adv: AdvConfig, validation_every: int):
+def _language(keys: list[str], adv: AdvConfig, validation_every: int, recipe: str = "offset36_ctc"):
     def build(seed: int) -> SequenceTrainConfig:
         return SequenceTrainConfig(
             dataset_keys=keys,
-            recipe="offset36_ctc",
+            recipe=recipe,
             n_batch=PAPER_LANGUAGE_STEPS,
             batch_size=16,
             hidden=1024,
@@ -51,9 +52,28 @@ def _experiments() -> tuple[Experiment, ...]:
     out: list[Experiment] = []
     for key in ("nlp10", "nlp21", "speech24", "speech45"):
         name = LANGUAGE_NAMES[key]
-        for suffix, adv, label, what in (
-            ("acorn", _ACORN_ADV, "ACORN", "adversarial encoder (channel PGD, eps 0.8)"),
-            ("acorn-rn", _RN_ADV, "ACORN-RN", "Gaussian noise on the same l2 ball, no PGD loop"),
+        for suffix, adv, recipe, label, what in (
+            (
+                "acorn",
+                _ACORN_ADV,
+                "offset36_ctc",
+                "ACORN",
+                "adversarial encoder (channel PGD, eps 0.8)",
+            ),
+            (
+                "acorn-rn",
+                _RN_ADV,
+                "offset36_ctc",
+                "ACORN-RN",
+                "Gaussian noise on the same l2 ball, no PGD loop",
+            ),
+            (
+                "acorn-offset10",
+                _ACORN_ADV,
+                "offset10_ctc",
+                "ACORN (10-bin encoder)",
+                "10-bin receptive field instead of 36",
+            ),
         ):
             out.append(
                 Experiment(
@@ -63,12 +83,14 @@ def _experiments() -> tuple[Experiment, ...]:
                     paper_items=(
                         RN_ITEMS
                         if suffix == "acorn-rn"
+                        else OFFSET10_ITEMS
+                        if suffix == "acorn-offset10"
                         else LANGUAGE_WITH_EXAMPLES
                         if key in ("nlp21", "speech45")
                         else LANGUAGE_ITEMS
                     ),
                     datasets=(key,),
-                    build=_language([key], adv, 150),
+                    build=_language([key], adv, 150, recipe),
                     summary=f"{label} on {name}: {what}.",
                 )
             )

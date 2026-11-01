@@ -10,13 +10,13 @@ ACORN is built from replaceable parts. This guide names them, shows which settin
 | Projection | `SessionInputLayer` | One input layer per dataset (source), so datasets with different neuron counts share one encoder |
 | Decoder | `GRUDecoder` | A GRU that reads embeddings and outputs movement or muscle activity |
 | Adversarial decoder | `AdversarialGRUDecoder` | The same decoder, trained against PGD attacks on its input embeddings. Selected with `decoder_adv="pgd"` |
-| Random-noise decoder | `RandomNoiseGRUDecoder` | The decoder of the ACORN-RN control: random noise instead of a worst-case attack. Selected with `decoder_adv="oneshot"` |
+| Random-noise decoder | `RandomNoiseGRUDecoder` | A decoder fitted on randomly perturbed embeddings instead of worst-case ones. Selected with `decoder_adv="oneshot"` |
 
 [How ACORN trains](../concepts/how-acorn-trains.md) explains what each does and why.
 
 ## Recipes
 
-A recipe is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. Four ship with ACORN:
+A recipe is a named bundle of encoder container, decoder class and trainer, selected with `TrainConfig.recipe` or `SequenceTrainConfig.recipe`. These ship with ACORN:
 
 | Recipe | For | What it does |
 |---|---|---|
@@ -24,6 +24,8 @@ A recipe is a named bundle of encoder container, decoder class and trainer, sele
 | `offset36_gru_ets` | motor (time-binned) | Same as `offset36_gru`, with encode-then-sample training |
 | `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` from the bundled CEBRA code. It is not the multi-session recipe |
 | `offset36_ctc` | language (sequence) | Joint contrastive and CTC training. The default for `SequenceTrainConfig` |
+| `offset10_gru` | motor (time-binned) | Same as `offset36_gru`, with a 10-bin encoder |
+| `offset10_ctc` | language (sequence) | Same as `offset36_ctc`, with a 10-bin encoder |
 
 offset36 names the encoder's 36-bin receptive field. List what is registered:
 

@@ -25,10 +25,14 @@ _EXPECTED_IDS = [
     *(
         f"{d}-{m}"
         for d in ("nlp10", "nlp21", "speech24", "speech45")
-        for m in ("acorn", "acorn-rn")
+        for m in ("acorn", "acorn-rn", "acorn-offset10")
     ),
     "language-acorn-multi",
-    *(f"macaque-{d}-{m}" for d in ("com", "rtm", "iwj", "pgp") for m in ("acorn", "acorn-rn")),
+    *(
+        f"macaque-{d}-{m}"
+        for d in ("com", "rtm", "iwj", "pgp")
+        for m in ("acorn", "acorn-rn", "acorn-offset10")
+    ),
     "macaque-acorn-multi",
     "perich-acorn",
     "perich-acorn-selfsup",
@@ -101,6 +105,29 @@ def test_every_experiment_builds_validated_config_with_seed(experiments):
 def test_registry_is_exactly_the_reported_experiments(experiments):
     assert experiments.ids() == _EXPECTED_IDS
     assert not any("cebra" in i for i in experiments.ids())
+
+
+def test_offset10_experiments_mirror_their_acorn_twins(experiments):
+    offset10 = [i for i in experiments.ids() if i.endswith("-offset10")]
+    assert len(offset10) == 8
+    assert not any(i.startswith(("perich", "language-acorn-multi")) for i in offset10)
+    assert not any("multi" in i or "rn" in i.split("-") or "selfsup" in i for i in offset10)
+    for i in offset10:
+        r = experiments.get(i)
+        twin = experiments.get(i.removesuffix("-offset10"))
+        assert (r.family, r.datasets, r.default_seed) == (
+            twin.family,
+            twin.datasets,
+            twin.default_seed,
+        )
+        cfg = r.build_for(r.default_seed).model_dump()
+        twin_cfg = twin.build_for(twin.default_seed).model_dump()
+        assert cfg["recipe"] == ("offset10_ctc" if r.kind == "sequence" else "offset10_gru")
+        assert twin_cfg["recipe"] == ("offset36_ctc" if r.kind == "sequence" else "offset36_gru")
+        assert {**cfg, "recipe": None} == {**twin_cfg, "recipe": None}
+        assert cfg["offset"] == 4
+        if "time_offset" in cfg:
+            assert cfg["time_offset"] == 4
 
 
 def test_default_seed_used_by_get(experiments):
@@ -386,3 +413,23 @@ def test_lm_dispatch_from_run(run, capsys):
         run.main(["lm", "--help"])
     assert e.value.code == 0
     assert "--session-key" in capsys.readouterr().out
+
+
+def test_perich_acorn_regularises_with_clb_on_every_session(experiments):
+    exp = experiments.get("perich-acorn")
+    assert exp.build(0).clb is True
+    other = experiments.PERICH_KEYS[5]
+    assert other != "perich_co_c_1"
+    assert exp.build_for(0, other).clb is True
+
+
+def test_time_positive_and_cache_settings_of_the_perich_experiments(experiments):
+    ssl = {"perich-acorn-selfsup", "perich-acorn-multi-selfsup"}
+    multi = {"perich-acorn-multi", "perich-acorn-multi-selfsup"}
+    for r in _all(experiments):
+        if r.family not in ("macaque", "perich"):
+            continue
+        cfg = r.build(0)
+        assert cfg.time_positive == ("both" if r.id in ssl else "forward"), r.id
+        if r.id in multi:
+            assert cfg.adv.cache_pos_neg is False, r.id

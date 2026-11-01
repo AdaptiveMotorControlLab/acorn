@@ -193,6 +193,7 @@ class ContinuousDataLoader(cebra_data.Loader):
 
     time_offset: int = dataclasses.field(default=10)
     delta: float = dataclasses.field(default=0.1)
+    signed_time_offset: bool = dataclasses.field(default=False)
 
     def __post_init__(self):
         # TODO(stes): Based on how to best handle larger scale datasets, copying the tensors
@@ -207,6 +208,7 @@ class ContinuousDataLoader(cebra_data.Loader):
                 time_offset=self.time_offset,
                 num_samples=len(self.dataset.neural),
                 device=self.device,
+                signed=self.signed_time_offset,
             )
         else:
             if self.dataset.continuous_index is None:

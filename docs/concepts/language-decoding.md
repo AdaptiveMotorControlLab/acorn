@@ -39,7 +39,7 @@ $$
 | PER (phoneme error rate) | phoneme | pre-LM for speech |
 | WER (word error rate) | word | post-LM for all four datasets |
 
-Lower is better, and values can exceed 1 when a decoder inserts many tokens. The paper compares the final sentence with the ground truth after lower-casing both and stripping their punctuation. The library does neither: it scores the sentences as they are, so punctuation is part of the score. CER counts every character, punctuation marks included. WER splits the sentence into words and, by default, counts `.` `,` `?` `!` `;` `:` as words of their own (`detach_punct=False`, which the scripts under `examples/` use, keeps them attached to the neighbouring word instead). WER computed here can therefore differ slightly from the paper's.
+Lower is better, and values can exceed 1 when a decoder inserts many tokens. Both sentences are cleaned the way the paper's scoring scripts clean them: speech sentences are lower-cased, with stray dashes and the space before an apostrophe removed; handwriting markers are written out (`>` as a space, `~` as a period); repeated spaces are collapsed. Punctuation stays, so CER counts punctuation marks too. WER splits the sentence into words and, by default, counts `.` `,` `?` `!` `;` `:` as words of their own; `detach_punct=False`, which `run.py lm` uses, keeps them attached to the neighbouring word, as the paper's scripts do.
 
 ## Post-LM: refining the output into sentences
 

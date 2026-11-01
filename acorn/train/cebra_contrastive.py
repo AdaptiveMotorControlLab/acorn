@@ -48,6 +48,7 @@ def init_loader(
         kwargs = dict(
             conditional="time",
             time_offset=extra_kwargs["time_offsets"],
+            signed_time_offset=extra_kwargs.get("time_positive", "forward") == "both",
             **shared_kwargs,
         )
         if is_full:
@@ -99,13 +100,15 @@ def build_cebra_loader(
     time_offset: int = 4,
     conditional: str = "time_delta",
     is_cont: bool | None = None,
+    time_positive: str = "forward",
 ):
     """Build a single-session CEBRA loader.
 
     When ``is_cont`` is None, it follows whether the dataset has a continuous
     index. Perich Offset36MultiEncoder time-only passes ``is_cont=False`` while keeping
     labels on the dataset. Hippo time-only keeps labels and only sets
-    ``conditional="time"``.
+    ``conditional="time"``. ``time_positive`` is :attr:`TrainConfig.time_positive`; it
+    applies to the time-only loader (``is_cont=False``).
     """
     if is_cont is None:
         is_cont = train_dataset.continuous_index is not None
@@ -124,6 +127,7 @@ def build_cebra_loader(
             time_offsets=time_offset,
             conditional=conditional if conditional is not None else "time",
             delta=None,
+            time_positive=time_positive,
         ),
     )
     return loader

@@ -62,7 +62,7 @@ def test_opt_in_knobs_default_to_the_established_behaviour():
     assert cfg.decoder_force_packing is None
     assert cfg.random_l2_noise is False
     assert cfg.adv.cache_pos_neg is True
-    assert SequenceTrainConfig(**LANGUAGE).checkpoint_selection == "best"
+    assert SequenceTrainConfig(**LANGUAGE).checkpoint_selection == "last_periodic"
 
 
 def test_the_gaussian_attack_style_is_accepted():

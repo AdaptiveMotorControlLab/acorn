@@ -46,7 +46,7 @@ Perich robustness and the noise-strength and attack-strength sweeps: one session
 :::
 ::::
 
-ACORN-RN replaces the worst-case attack with random noise (the ACORN-RN ablation).
+ACORN-RN replaces the worst-case attack with random noise (the ACORN-RN ablation). The 10-bin encoder replaces the 36-bin receptive field (the 10-bin encoder ablation).
 
 ### Language decoding
 
@@ -58,20 +58,26 @@ Run the experiment, then `run.py lm <run-dir>` for the post-LM scores. The examp
 * - Dataset
   - ACORN
   - ACORN-RN
+  - 10-bin encoder
 * - NLP10
   - `nlp10-acorn`
   - `nlp10-acorn-rn`
+  - `nlp10-acorn-offset10`
 * - NLP21
   - `nlp21-acorn`
   - `nlp21-acorn-rn`
+  - `nlp21-acorn-offset10`
 * - Speech24
   - `speech24-acorn`
   - `speech24-acorn-rn`
+  - `speech24-acorn-offset10`
 * - Speech45
   - `speech45-acorn`
   - `speech45-acorn-rn`
+  - `speech45-acorn-offset10`
 * - All four
   - `language-acorn-multi` (ACORN-Multi)
+  - —
   - —
 ```
 
@@ -83,20 +89,26 @@ Run the experiment, then `run.py lm <run-dir>` for the post-LM scores. The examp
 * - Dataset
   - ACORN
   - ACORN-RN
+  - 10-bin encoder
 * - CO-M
   - `macaque-com-acorn`
   - `macaque-com-acorn-rn`
+  - `macaque-com-acorn-offset10`
 * - RT-M
   - `macaque-rtm-acorn`
   - `macaque-rtm-acorn-rn`
+  - `macaque-rtm-acorn-offset10`
 * - IW-J
   - `macaque-iwj-acorn`
   - `macaque-iwj-acorn-rn`
+  - `macaque-iwj-acorn-offset10`
 * - PG-P
   - `macaque-pgp-acorn`
   - `macaque-pgp-acorn-rn`
+  - `macaque-pgp-acorn-offset10`
 * - All four
   - `macaque-acorn-multi` (ACORN-Multi)
+  - —
   - —
 ```
 
