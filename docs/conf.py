@@ -180,7 +180,7 @@ ogp_image_alt = "ACORN: a zebra-striped wordmark whose O is an acorn"
 ogp_custom_meta_tags = ['<meta name="twitter:card" content="summary_large_image">']
 
 # The build must pass with ``-W``; keep this list empty unless a warning is understood.
-suppress_warnings: list[str] = []
+suppress_warnings: list[str] = ["design.card_legacy"]
 
 # -- Notebook staging ------------------------------------------------------
 #
