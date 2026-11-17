@@ -4,7 +4,7 @@ html_theme.sidebar_secondary.remove: true
 
 # Demos
 
-Nine notebooks that put ACORN to work on real recordings, each saved with its outputs so you can read it before you run it. Each card gives the run time, hardware and download size; the Requirements table at the top of the notebook has the details.
+Notebooks that put ACORN to work on real recordings, each saved with its outputs so you can read it before you run it. Each card gives the run time, hardware and download size; the Requirements table at the top of the notebook has the details.
 
 **Start here: [ACORN on CO-M](notebooks/demo_macaque_com.ipynb)**, about 40 minutes on a free Colab L4. For the idea behind the demos, see [Why ACORN](../concepts/why-acorn.md).
 
@@ -179,6 +179,21 @@ One shared encoder for four rats, scored on each rat on clean input and under a 
 ≈ 40 min on a data-centre GPU, ≈ 1.5 to 2 h on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb)
 :::
 
+:::{grid-item-card} Rat hippocampus, four rats, fast
+:img-top: ../_static/thumbs/demo_hippocampus_fast.png
+:img-alt: Preview of the Rat hippocampus, four rats, fast demo
+:link: notebooks/demo_hippocampus_fast
+:link-type: doc
+:class-card: acorn-demo-card
+
+Fast multi-session training: one shared encoder for four rats, trained in about a minute, then scored by test R².
+
+{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
+
++++
+≈ 1 min on a data-centre GPU, 2 to 3 min on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_fast.ipynb)
+:::
+
 ::::
 
 
@@ -210,4 +225,5 @@ Language, four datasets <notebooks/demo_language_multi>
 
 Hippocampus, one rat <notebooks/demo_hippocampus_single>
 Hippocampus, four rats <notebooks/demo_hippocampus_multi>
+Hippocampus, four rats, fast <notebooks/demo_hippocampus_fast>
 ```

@@ -200,6 +200,7 @@ _PLANNED_DEMOS = {
     "demo_language_multi": "ACORN-Multi on the four language datasets",
     "demo_hippocampus_single": "Beyond the paper: rat hippocampus, one rat",
     "demo_hippocampus_multi": "Beyond the paper: rat hippocampus, four rats",
+    "demo_hippocampus_fast": "Beyond the paper: fast multi-session training, four rats",
 }
 
 _ACORN_COLAB = os.environ.get("ACORN_DOCS_COLAB", "").strip() == "1"

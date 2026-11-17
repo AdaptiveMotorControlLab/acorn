@@ -1,6 +1,6 @@
 # Demo notebooks
 
-Nine Jupyter notebooks that run ACORN on real recordings, each saved with its outputs. Start with `demo_macaque_com`. Run times, hardware and Colab links are in the [demo table](../../README.md#demo-notebooks) and on the [demos page](https://adaptivemotorcontrollab.github.io/acorn/demos/index.html); each notebook's Requirements table has the details.
+Jupyter notebooks that run ACORN on real recordings, each saved with its outputs. Start with `demo_macaque_com`. Run times, hardware and Colab links are in the [demo table](../../README.md#demo-notebooks) and on the [demos page](https://adaptivemotorcontrollab.github.io/acorn/demos/index.html); each notebook's Requirements table has the details.
 
 | Notebook | What it shows |
 |---|---|
@@ -13,6 +13,7 @@ Nine Jupyter notebooks that run ACORN on real recordings, each saved with its ou
 | [`demo_language_multi`](demo_language_multi.ipynb) | ACORN-Multi against CEBRA on all four language datasets; needs a data-centre GPU |
 | [`demo_hippocampus_single`](demo_hippocampus_single.ipynb) | ACORN against CEBRA on rat position decoding (beyond the paper) |
 | [`demo_hippocampus_multi`](demo_hippocampus_multi.ipynb) | ACORN-Multi on four rats |
+| [`demo_hippocampus_fast`](demo_hippocampus_fast.ipynb) | Fast ACORN-Multi: four rats trained in about a minute |
 
 CEBRA here is ACORN with the adversarial term switched off ([glossary](https://adaptivemotorcontrollab.github.io/acorn/concepts/glossary.html)). The commands behind the paper's numbers are in [`reproduction/`](../reproduction/README.md).
 

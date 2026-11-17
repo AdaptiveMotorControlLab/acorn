@@ -6,7 +6,7 @@ to ACORN? Read [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/conce
 
 | Where | What it is |
 | --- | --- |
-| [`notebooks/`](notebooks/README.md) | Nine demo notebooks, saved with their outputs. Start with `demo_macaque_com`. Run times and hardware: the [demo table](../README.md#demo-notebooks) and each notebook's Requirements table. |
+| [`notebooks/`](notebooks/README.md) | Demo notebooks, saved with their outputs. Start with `demo_macaque_com`. Run times and hardware: the [demo table](../README.md#demo-notebooks) and each notebook's Requirements table. |
 | [`reproduction/`](reproduction/README.md) | Every ACORN experiment of the paper, one command each: `python examples/reproduction/run.py list`. |
 
 ## Demos
@@ -19,7 +19,7 @@ Grouped by dataset family.
   (ACORN-Multi, clean, noisy and attacked).
 - Language: `demo_nlp21` (handwriting, with decoded sentences), `demo_nlp21_lm` (released models
   rescored with a language model; needs Docker) and `demo_language_multi` (all four datasets).
-- Hippocampus: `demo_hippocampus_single` and `demo_hippocampus_multi` (rat position decoding).
+- Hippocampus: `demo_hippocampus_single`, `demo_hippocampus_multi` and `demo_hippocampus_fast` (rat position decoding).
 
 ## Paper reproduction
 

@@ -133,6 +133,7 @@ Each notebook downloads its data, trains on real recordings and is saved with it
 | [`demo_language_multi`](examples/notebooks/demo_language_multi.ipynb) | ACORN-Multi against CEBRA on all four language datasets, with the paper's model and schedule. | many hours on a data-centre GPU, ≈ 20 GB of data | [![Open in Colab, but not runnable on a free GPU](https://img.shields.io/badge/Colab-not%20for%20a%20free%20GPU-lightgrey?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_language_multi.ipynb) |
 | [`demo_hippocampus_single`](examples/notebooks/demo_hippocampus_single.ipynb) | Beyond the paper: ACORN against CEBRA decoding a rat's position, under noise and a PGD attack. | ≈ 13 min on a data-centre GPU, 25 to 40 min on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb) |
 | [`demo_hippocampus_multi`](examples/notebooks/demo_hippocampus_multi.ipynb) | Beyond the paper: ACORN-Multi, one shared encoder for four rats, on clean input and under a PGD attack. | ≈ 40 min on a data-centre GPU, 1.5 to 2 h on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb) |
+| [`demo_hippocampus_fast`](examples/notebooks/demo_hippocampus_fast.ipynb) | Beyond the paper: fast multi-session training, one shared encoder for four rats trained in about a minute, then scored by test R². | ≈ 1 min on a data-centre GPU, 2 to 3 min on Colab | [![Open in Colab](https://img.shields.io/badge/Colab-open-b0703c?logo=googlecolab&logoColor=white&labelColor=6b3d1f)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_fast.ipynb) |
 
 Most demos train lighter than the paper (fewer steps, one seed) so they fit a free GPU; each notebook lists what it changes. For paper-scale runs, see below.
 
@@ -161,7 +162,7 @@ acorn/              the installable package: everything you import
 ├── lm/               optional language-model rescoring (Docker)
 └── _vendor/          vendored, modified CEBRA (cebra/) and XDS loader (xds/)
 examples/           demos and paper reproduction
-├── notebooks/        the nine demo notebooks
+├── notebooks/        demo notebooks
 └── reproduction/     run.py and the experiment registry
 docs/               source of the documentation site
 tests/              unit tests; they need no datasets and no GPU
