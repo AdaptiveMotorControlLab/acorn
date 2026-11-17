@@ -218,7 +218,7 @@ class EncodeThenSampleTrainer(EncoderTrainer):
                 if torch.isfinite(loss):
                     losses.append(float(loss.item()))
         model.encoder.train(True)
-        return sum(losses) / max(len(losses), 1)
+        return sum(losses) / len(losses) if losses else float("inf")
 
     def _adv_step(
         self, model, optimizer, enc_params, criterion, key, x, ref, pos, neg, L, eps, style

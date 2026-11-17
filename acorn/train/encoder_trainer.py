@@ -64,7 +64,7 @@ def _eval_encoder_val_loss(
             if torch.isfinite(loss):
                 losses.append(float(loss.item()))
     model.encoder.train(True)
-    return sum(losses) / max(len(losses), 1)
+    return sum(losses) / len(losses) if losses else float("inf")
 
 
 class EncoderTrainer:

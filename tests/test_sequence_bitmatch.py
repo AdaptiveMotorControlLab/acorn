@@ -284,33 +284,20 @@ def _run_selection_trainer(monkeypatch, cers, **config_kwargs):
     return model, metrics
 
 
-def test_checkpoint_selection_restores_the_requested_validation_state(monkeypatch):
-    model, metrics = _run_selection_trainer(
-        monkeypatch,
-        [0.5, 0.1, 0.3],
-        n_batch=5,
-        validation_every=2,
-        checkpoint_selection="best",
-    )
-    assert metrics["checkpoint_selection"] == "best"
-    assert metrics["selected_checkpoint_step"] == 2
-    assert model.weight.item() == 3.0
-
+def test_training_restores_the_last_validation_state(monkeypatch):
     model, metrics = _run_selection_trainer(
         monkeypatch, [0.5, 0.1, 0.3], n_batch=5, validation_every=2
     )
-    assert metrics["checkpoint_selection"] == "last_periodic"
     assert metrics["selected_checkpoint_step"] == 4
     assert model.weight.item() == 5.0
 
 
-def test_last_periodic_selection_keeps_the_state_when_cer_is_nonfinite(monkeypatch):
+def test_last_validation_state_is_kept_when_cer_is_nonfinite(monkeypatch):
     model, metrics = _run_selection_trainer(
         monkeypatch,
         [float("nan")] * 2,
         n_batch=2,
         validation_every=1,
-        checkpoint_selection="last_periodic",
     )
     assert metrics["selected_checkpoint_step"] == 1
     assert torch.isnan(torch.tensor(metrics["best_cer"]))

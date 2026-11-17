@@ -177,10 +177,8 @@ class CtcTrainer:
         last_infonce = {k: 0.0 for k in session_keys}
         last_cers: dict[str, float] | None = None
         best_cer = float("inf")
-        best_state = None
-        best_step = None
-        last_periodic_state = None
-        last_periodic_step = None
+        selected_state = None
+        selected_step = None
 
         for step in trange(n_batches, desc="[Sequence] CTC+InfoNCE"):
             model.train()
@@ -223,15 +221,10 @@ class CtcTrainer:
                         result["cer"],
                     )
                 mean_cer = sum(last_cers.values()) / max(len(last_cers), 1)
-                if config.checkpoint_selection == "last_periodic":
-                    # Keep every validation state, even when the error rate is non-finite.
-                    last_periodic_state = copy.deepcopy(model.state_dict())
-                    last_periodic_step = step
+                selected_state = copy.deepcopy(model.state_dict())
+                selected_step = step
                 if mean_cer < best_cer:
                     best_cer = mean_cer
-                    if config.checkpoint_selection == "best":
-                        best_state = copy.deepcopy(model.state_dict())
-                        best_step = step
                     history.append(
                         {"phase": "ctc_best", "step": step, "cer": float(best_cer)},
                     )
@@ -246,17 +239,12 @@ class CtcTrainer:
                 infonce=last_infonce,
             )
 
-        if config.checkpoint_selection == "last_periodic":
-            selected_state, selected_step = last_periodic_state, last_periodic_step
-        else:
-            selected_state, selected_step = best_state, best_step
         if selected_state is not None:
             model.load_state_dict(selected_state)
 
         return {
             "n_batch": n_batches,
             "best_cer": best_cer if best_cer < float("inf") else float("nan"),
-            "checkpoint_selection": config.checkpoint_selection,
             "selected_checkpoint_step": selected_step,
             "last_losses": last_losses,
             "history": history,

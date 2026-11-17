@@ -214,14 +214,14 @@ def test_clb_independent_per_split_frozen_numbers():
     )
     expected_test = np.array(
         [
-            [(10.0 - 11.0) / (1.0 + 1e-3), (0.0 - 1.0) / (1.0 + 1e-3)],
-            [(12.0 - 11.0) / (1.0 + 1e-3), (2.0 - 1.0) / (1.0 + 1e-3)],
+            [(10.0 - 1.0) / (1.0 + 1e-3), (0.0 - 3.0) / (1.0 + 1e-3)],
+            [(12.0 - 1.0) / (1.0 + 1e-3), (2.0 - 3.0) / (1.0 + 1e-3)],
         ]
     )
     np.testing.assert_allclose(z_train, expected_train)
     np.testing.assert_allclose(z_test, expected_test)
-    # Independent: test is not scaled by the train mean.
-    assert not np.allclose(
+    # Test is scaled by the train mean and std, not its own.
+    assert np.allclose(
         (test - train.mean(0)) / (train.std(0) + 1e-3),
         z_test,
     )

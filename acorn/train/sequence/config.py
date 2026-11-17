@@ -70,15 +70,6 @@ class SequenceTrainConfig(BaseModel):
         gt=0,
         description="Score the validation split (greedy CTC error rate) every N steps.",
     )
-    checkpoint_selection: str = Field(
-        default="last_periodic",
-        description=(
-            "Weights restored after training: last_periodic (state at the last validation "
-            "step) or best (lowest validation error rate). The built-in language datasets' "
-            "validation trials overlap their test trials, so best picks weights on test "
-            "trials; use it only with a validation split independent of the test split."
-        ),
-    )
     assume_yes: bool = Field(
         default=False,
         description="Skip Dryad download confirmation prompts.",
@@ -93,13 +84,6 @@ class SequenceTrainConfig(BaseModel):
         if folded == "cuda:0":
             return "cuda"
         return folded
-
-    @field_validator("checkpoint_selection")
-    @classmethod
-    def _validate_checkpoint_selection(cls, v: str) -> str:
-        if v not in {"best", "last_periodic"}:
-            raise ValueError("checkpoint_selection must be 'best' or 'last_periodic'")
-        return v
 
     @model_validator(mode="after")
     def _validate_sequence_adv_style(self):

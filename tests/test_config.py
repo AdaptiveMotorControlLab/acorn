@@ -62,7 +62,6 @@ def test_opt_in_knobs_default_to_the_established_behaviour():
     assert cfg.decoder_force_packing is None
     assert cfg.random_l2_noise is False
     assert cfg.adv.cache_pos_neg is True
-    assert SequenceTrainConfig(**LANGUAGE).checkpoint_selection == "last_periodic"
 
 
 def test_the_gaussian_attack_style_is_accepted():
@@ -129,10 +128,7 @@ def test_random_noise_requires_exclusive_encoder_mode_and_gru_decoder():
         TrainConfig(**MOTOR, random_l2_noise=True, decoder_adv="pgd", adv=off)
 
 
-def test_sequence_config_checkpoint_selection_and_attack_style():
-    assert SequenceTrainConfig(**LANGUAGE, checkpoint_selection="last_periodic")
-    with pytest.raises(ValidationError):
-        SequenceTrainConfig(**LANGUAGE, checkpoint_selection="first")
+def test_sequence_config_attack_style():
     assert SequenceTrainConfig(**LANGUAGE, adv=AdvConfig(style="gaussian"))
     with pytest.raises(ValidationError, match="sequence adversarial training supports"):
         SequenceTrainConfig(**LANGUAGE, adv=AdvConfig(style="time_bin"))

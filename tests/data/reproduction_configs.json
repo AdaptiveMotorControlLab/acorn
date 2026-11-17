@@ -14,7 +14,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech24",
@@ -828,7 +827,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp10"
@@ -869,7 +867,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp10"
@@ -910,7 +907,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp10"
@@ -951,7 +947,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp21"
@@ -992,7 +987,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp21"
@@ -1033,7 +1027,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "nlp21"
@@ -1530,7 +1523,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech24"
@@ -1571,7 +1563,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech24"
@@ -1612,7 +1603,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech24"
@@ -1653,7 +1643,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech45"
@@ -1694,7 +1683,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech45"
@@ -1735,7 +1723,6 @@
    "assume_yes": false,
    "batch_size": 16,
    "bidir": true,
-   "checkpoint_selection": "last_periodic",
    "cont_batch": 1024,
    "dataset_keys": [
     "speech45"

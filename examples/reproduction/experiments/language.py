@@ -36,7 +36,6 @@ def _language(keys: list[str], adv: AdvConfig, validation_every: int, recipe: st
             enc_lr=0.02,
             adv=adv,
             validation_every=validation_every,
-            checkpoint_selection="last_periodic",
             device="auto",
             seed=seed,
         )
