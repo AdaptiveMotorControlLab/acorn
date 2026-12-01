@@ -194,6 +194,21 @@ Fast multi-session training: one shared encoder for four rats, trained in about 
 ≈ 1 min on a data-centre GPU, 2 to 3 min on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_fast.ipynb)
 :::
 
+:::{grid-item-card} NLP10 handwriting in real time
+:img-top: ../_static/thumbs/demo_nlp10_realtime.png
+:img-alt: Preview of the NLP10 handwriting in real time demo
+:link: notebooks/demo_nlp10_realtime
+:link-type: doc
+:class-card: acorn-demo-card
+
+A pretrained NLP10 model reads a test sentence while it plays at recording speed, with a live figure of the neural activity, the letters and the latency. Nothing is trained.
+
+{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Language`
+
++++
+≈ 1 min on one GPU plus downloads · 1.4 GB download (Dryad credentials) · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp10_realtime.ipynb)
+:::
+
 ::::
 
 
@@ -226,4 +241,5 @@ Language, four datasets <notebooks/demo_language_multi>
 Hippocampus, one rat <notebooks/demo_hippocampus_single>
 Hippocampus, four rats <notebooks/demo_hippocampus_multi>
 Hippocampus, four rats, fast <notebooks/demo_hippocampus_fast>
+NLP10 handwriting, real time <notebooks/demo_nlp10_realtime>
 ```

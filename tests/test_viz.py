@@ -11,6 +11,7 @@ matplotlib = pytest.importorskip("matplotlib")
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 
 from acorn import viz  # noqa: E402
@@ -825,3 +826,35 @@ def test_plot_lm_scores_single_method_metric_choice_and_validation():
     assert [t.get_text() for t in fig.legends[0].get_texts()][0] == "ACORN"
     with pytest.raises(ValueError, match="Unseen CER"):
         viz.plot_lm_scores(table.drop(columns="Unseen CER"))
+
+
+def test_plot_error_summary_single_dataset_layout():
+    rows = {"nlp21": _error_rows(0.033, 0.225)["nlp21"]}
+    title = "NLP21: pre-LM error on the seen-day test set and on unseen days"
+    fig = viz.plot_error_summary({"ACORN": rows, "CEBRA": rows}, title=title)
+    four = viz.plot_error_summary({"ACORN": _error_rows(0.05, 0.2)})
+    # One group: a narrow figure, not the width of the multi-dataset case.
+    assert fig.get_figwidth() < 5.5 < four.get_figwidth()
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    suptitle = fig._suptitle.get_window_extent(renderer)
+    assert suptitle.x1 < fig.bbox.x1 - 0.2 * fig.dpi  # title fully inside, with a margin
+    legend = fig.legends[0].get_window_extent(renderer)
+    ax_box = fig.axes[0].get_window_extent(renderer)
+    assert abs((legend.x0 + legend.x1) / 2 - (ax_box.x0 + ax_box.x1) / 2) < 0.1 * fig.dpi
+    x0, x1 = fig.axes[0].get_xlim()
+    assert x1 - x0 < 1.5  # the group fills the axes
+
+
+def test_plot_r2_by_session_labels():
+    result = {"per_dataset": {"co_m": {"r2_seen_test": 0.6}, "iw_j": {"r2_seen_test": 0.4}}}
+    keys = ["co_m", "iw_j"]
+
+    def ticks(**kw):
+        fig = viz.plot_r2_by_session(result, dataset_keys=keys, **kw)
+        return [t.get_text() for t in fig.axes[0].get_xticklabels()]
+
+    default = ticks()
+    assert ticks(labels={"co_m": "Monkey M"}) == ["Monkey M", default[1]]
+    assert ticks(labels=["A", "B"]) == ["A", "B"]
+    with pytest.raises(ValueError):
+        ticks(labels=["only one"])

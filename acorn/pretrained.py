@@ -19,6 +19,8 @@ from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.device import activate_torch_device, resolve_device
 
 DEFAULT_HUB_REPO = "acorn-bci/acorn-weights"
+# The default repository keeps the packs of this package on a branch of their own.
+_HUB_REVISIONS = {DEFAULT_HUB_REPO: "acorn-standalone"}
 _PACK_FILES = ("config.json", "metrics.json", "model.safetensors")
 _SKIP_PARAMS = {inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD}
 # ``config.json`` entries that describe the pack itself, not the training configuration.
@@ -52,7 +54,11 @@ def load_pretrained(
 
 
 def _download_pack(name: str, repo_id: str) -> Path:
-    paths = [Path(hf_hub_download(repo_id, f"{name}/{filename}")) for filename in _PACK_FILES]
+    revision = _HUB_REVISIONS.get(repo_id)
+    paths = [
+        Path(hf_hub_download(repo_id, f"{name}/{filename}", revision=revision))
+        for filename in _PACK_FILES
+    ]
     return paths[0].parent
 
 

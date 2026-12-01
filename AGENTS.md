@@ -47,6 +47,8 @@ days zero-shot. ACORN decodes movement, muscle activity and language (attempted 
 6. **Small, fast models.** The encoder is a lightweight 1-D convolutional network with a 36-bin receptive
    field (`offset36`; an `offset10` variant ships too), followed by a compact GRU decoder. Inference is one
    forward pass with frozen weights, suitable for real-time use. Pretrained models load and run on CPU.
+   `examples/notebooks/demo_nlp10_realtime.ipynb` showcases real-time decoding, where a pretrained model
+   reads handwriting from a live stream with a latency of a few milliseconds per update on a GPU.
 7. **Supervised or self-supervised.** Positives come from behaviour (`conditional="time_delta"`) or from time
    alone (`conditional="time"`), in which case the encoder never sees a label.
 8. **Batteries included.**

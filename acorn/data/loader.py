@@ -14,6 +14,7 @@ from acorn.data.registry import (
     loader_num_days,
 )
 from acorn.log import get_logger
+from acorn.utils.cache_io import save_npz_atomic
 from acorn.utils.constants import DATA_DIR as _DATA_DIR_PATH
 
 DATA_DIR = str(_DATA_DIR_PATH)
@@ -201,7 +202,7 @@ class DatasetLoader:
 
     def _save_to_disk_cache(self, cache_path, x_np, y_np):
         """Save stacked arrays to disk cache."""
-        np.savez_compressed(cache_path, x=x_np, y=y_np)
+        save_npz_atomic(cache_path, x=x_np, y=y_np)
 
     def _save_trials_to_disk_cache(self, cache_path, x_list, y_list):
         """Save trial-by-trial data to disk cache (as object arrays)."""
@@ -211,7 +212,7 @@ class DatasetLoader:
         for i, (x, y) in enumerate(zip(x_list, y_list)):
             x_obj[i] = x
             y_obj[i] = y
-        np.savez_compressed(trials_cache_path, x=x_obj, y=y_obj)
+        save_npz_atomic(trials_cache_path, x=x_obj, y=y_obj)
 
     def _resolved_assume_yes(self, assume_yes: bool | None) -> bool:
         if assume_yes is not None:

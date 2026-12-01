@@ -32,6 +32,7 @@ NOTEBOOKS = (
     "demo_hippocampus_single",
     "demo_hippocampus_multi",
     "demo_hippocampus_fast",
+    "demo_nlp10_realtime",
 )
 _BEYOND_THE_PAPER = tuple(name for name in NOTEBOOKS if "hippocampus" in name)
 # The only exception to "every notebook has an Open-in-Colab badge": demo_nlp21_lm runs its language

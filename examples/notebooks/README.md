@@ -14,6 +14,7 @@ Jupyter notebooks that run ACORN on real recordings, each saved with its outputs
 | [`demo_hippocampus_single`](demo_hippocampus_single.ipynb) | ACORN against CEBRA on rat position decoding (beyond the paper) |
 | [`demo_hippocampus_multi`](demo_hippocampus_multi.ipynb) | ACORN-Multi on four rats |
 | [`demo_hippocampus_fast`](demo_hippocampus_fast.ipynb) | Fast ACORN-Multi: four rats trained in about a minute |
+| [`demo_nlp10_realtime`](demo_nlp10_realtime.ipynb) | A pretrained NLP10 model reading handwriting in real time, without training |
 
 CEBRA here is ACORN with the adversarial term switched off ([glossary](https://adaptivemotorcontrollab.github.io/acorn/concepts/glossary.html)). The commands behind the paper's numbers are in [`reproduction/`](../reproduction/README.md).
 

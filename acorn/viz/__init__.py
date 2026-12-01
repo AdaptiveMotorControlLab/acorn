@@ -27,6 +27,7 @@ from acorn.viz.curves import plot_error_by_sentence, plot_training_curves
 from acorn.viz.decoded import plot_decoded_over_time
 from acorn.viz.embedding import plot_embedding, plot_embedding_grid
 from acorn.viz.language import plot_lm_scores
+from acorn.viz.live import LiveDecoding
 from acorn.viz.palette import (
     ACORN,
     ACORN_MULTI,
@@ -58,6 +59,7 @@ __all__ = [
     "METHOD_COLORS",
     "PAPER_FILLS",
     "UNSEEN_HATCH",
+    "LiveDecoding",
     "color_for",
     "display_name",
     "plot_decoded_over_time",

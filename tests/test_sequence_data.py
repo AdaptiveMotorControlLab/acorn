@@ -542,3 +542,37 @@ def test_demo_session_never_calls_dryad(monkeypatch):
     assert session.n_features == SEQUENCE_DATASET_REGISTRY["demo"].expected_n_features
     cfg = SequenceTrainConfig(dataset_keys=["demo"])
     assert cfg.dataset_keys == ["demo"]
+
+
+def test_sequence_split_cache_write_is_atomic(tmp_path, monkeypatch):
+    from acorn.data.sequence.cache import load_split, save_split
+    from acorn.data.sequence.collate import SequenceSplit
+
+    split = SequenceSplit(
+        features=[np.arange(6, dtype=np.float32).reshape(3, 2)],
+        labels=[np.array([1, 2, 3], dtype=np.int64)],
+    )
+    path = tmp_path / "nlp_trials.npz"
+    save_split(path, split)
+    loaded = load_split(path)
+    assert loaded is not None
+    np.testing.assert_array_equal(loaded.features[0], split.features[0])
+    np.testing.assert_array_equal(loaded.labels[0], split.labels[0])
+    assert not list(tmp_path.glob("*.tmp"))
+
+    original = path.read_bytes()
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(np, "savez_compressed", _boom)
+    with pytest.raises(RuntimeError, match="disk full"):
+        save_split(path, split)
+    assert path.read_bytes() == original
+    assert not list(tmp_path.glob("*.tmp"))
+
+    fresh = tmp_path / "other_trials.npz"
+    with pytest.raises(RuntimeError, match="disk full"):
+        save_split(fresh, split)
+    assert not fresh.exists()
+    assert not list(tmp_path.glob("*.tmp"))

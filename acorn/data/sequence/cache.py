@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from acorn.data.sequence.collate import SequenceSplit
+from acorn.utils.cache_io import save_npz_atomic
 
 
 def cache_path(dest_dir: Path, name: str) -> Path:
@@ -19,13 +20,12 @@ def cache_path(dest_dir: Path, name: str) -> Path:
 
 def save_split(path: Path, split: SequenceSplit) -> None:
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     x_obj: np.ndarray = np.empty(len(split.features), dtype=object)
     y_obj: np.ndarray = np.empty(len(split.labels), dtype=object)
     for i, (x, y) in enumerate(zip(split.features, split.labels, strict=True)):
         x_obj[i] = np.asarray(x)
         y_obj[i] = np.asarray(y)
-    np.savez_compressed(path, x=x_obj, y=y_obj)
+    save_npz_atomic(path, x=x_obj, y=y_obj)
 
 
 def load_split(path: Path) -> SequenceSplit | None:

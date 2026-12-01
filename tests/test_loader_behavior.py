@@ -232,3 +232,34 @@ def test_missing_day_file_named_error(isolated_loader):
     (Path(dest) / "day0.mat").write_text("x")
     with pytest.raises(FileNotFoundError, match="day_num=1"):
         isolated_loader.get_dataset_day_filename(1, name)
+
+
+def test_disk_cache_write_is_atomic(isolated_loader, tmp_path, monkeypatch):
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    x = np.arange(12, dtype=np.float32).reshape(6, 2)
+    y = np.arange(6, dtype=np.float32).reshape(6, 1)
+
+    cache_path = str(cache_dir / "atomic.npz")
+    isolated_loader._save_to_disk_cache(cache_path, x, y)
+    loaded = isolated_loader._load_from_disk_cache(cache_path)
+    assert loaded is not None
+    np.testing.assert_array_equal(loaded[0], x)
+    assert not list(cache_dir.glob("*.tmp"))
+
+    original = (cache_dir / "atomic.npz").read_bytes()
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(np, "savez_compressed", _boom)
+    with pytest.raises(RuntimeError, match="disk full"):
+        isolated_loader._save_to_disk_cache(cache_path, x * 2, y)
+    assert (cache_dir / "atomic.npz").read_bytes() == original
+    assert not list(cache_dir.glob("*.tmp"))
+
+    fresh = str(cache_dir / "fresh.npz")
+    with pytest.raises(RuntimeError, match="disk full"):
+        isolated_loader._save_trials_to_disk_cache(fresh, [x], [y])
+    assert not (cache_dir / "fresh_trials.npz").exists()
+    assert not list(cache_dir.glob("*.tmp"))

@@ -25,6 +25,7 @@ A pack is a folder with three files:
 
 | `name` | Method | Dataset |
 |---|---|---|
+| `nlp10-acorn` | ACORN | NLP10 |
 | `nlp21-acorn` | ACORN | NLP21 |
 | `nlp21-acorn-noadv` | CEBRA (ACORN without the adversarial term; see the [glossary](../concepts/glossary.md)) | NLP21 |
 

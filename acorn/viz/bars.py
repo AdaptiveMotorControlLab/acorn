@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -425,6 +426,7 @@ def plot_r2_by_session(
     title: str | None = None,
     value_labels: bool = True,
     clip_below: float | None = None,
+    labels: Mapping[str, str] | Sequence[str] | None = None,
 ):
     """Test-set R² of every session, one group of bars per session and one bar per method.
 
@@ -444,6 +446,9 @@ def plot_r2_by_session(
     value_labels : bool, optional
     clip_below : float, optional
         Cut bars lower than this R² and mark them with a triangle (see :func:`plot_robustness`).
+    labels : dict[str, str] or sequence of str, optional
+        x tick label per session, as a dict keyed by dataset key or as a sequence in the order
+        of the sessions shown. The default is the dataset's paper name.
 
     Returns
     -------
@@ -461,6 +466,17 @@ def plot_r2_by_session(
         keys = [normalize_dataset_key(str(k)) for k in dataset_keys]
     if not keys:
         raise ValueError("no per-dataset R² metrics found in results")
+    if labels is None:
+        tick_names: dict[str, str] = {}
+    elif isinstance(labels, Mapping):
+        from acorn.data.aliases import normalize_dataset_key
+
+        tick_names = {normalize_dataset_key(str(k)): str(v) for k, v in labels.items()}
+    else:
+        names = [str(v) for v in labels]
+        if len(names) != len(keys):
+            raise ValueError(f"labels has {len(names)} entries for {len(keys)} sessions")
+        tick_names = dict(zip(keys, names, strict=True))
     n_m = len(methods)
     slot = 0.8 / n_m
 
@@ -487,7 +503,7 @@ def plot_r2_by_session(
                 values.append(shown)
                 any_clipped |= cut
         ax.axhline(0, color="#8C959F", linewidth=0.8, zorder=2)
-        ax.set_xticks(range(len(keys)), [c.paper_name(k) or k for k in keys])
+        ax.set_xticks(range(len(keys)), [tick_names.get(k) or c.paper_name(k) or k for k in keys])
         pad = max(0.0, (2 - len(keys)) / 2)
         ax.set_xlim(-0.6 - pad, len(keys) - 0.4 + pad)
         ax.set_ylim(*_ylim(values))
@@ -601,6 +617,7 @@ def plot_error_summary(
         groups.setdefault(metric_of[k], []).append(k)
     panels = list(groups.items()) if ax is None else [("", keys)]
     n_m = len(methods)
+    single = ax is None and len(keys) == 1
     plt = _mpl.pyplot()
 
     def tick_labels(panel_keys: list[str]) -> list[str]:
@@ -613,7 +630,10 @@ def plot_error_summary(
             fig, axes = plt.subplots(
                 1,
                 len(panels),
-                figsize=(min(1.6 + 2.0 * sum(widths) * max(n_m, 1) ** 0.5, 13), 4.6),
+                figsize=(
+                    4.9 if single else min(1.6 + 2.0 * sum(widths) * max(n_m, 1) ** 0.5, 13),
+                    4.6,
+                ),
                 sharey=True,
                 squeeze=False,
                 gridspec_kw={"width_ratios": widths},
@@ -627,7 +647,7 @@ def plot_error_summary(
                 panel_ax, panel_keys, rows, list(methods), value_labels=value_labels
             )
             panel_ax.set_xticks(range(len(panel_keys)), tick_labels(panel_keys))
-            pad = max(0.0, (2 - len(panel_keys)) / 2)
+            pad = 0.0 if single else max(0.0, (2 - len(panel_keys)) / 2)
             panel_ax.set_xlim(-0.6 - pad, len(panel_keys) - 0.4 + pad)
             panel_ax.grid(axis="x", visible=False)
             panel_ax.set_xlabel("Dataset")
@@ -639,7 +659,21 @@ def plot_error_summary(
         axes_list[0].set_ylabel(ERROR_LABEL)
         handles = [c.method_patch(m) for m in methods] + c.seen_unseen_proxies()
         heading = title or "Pre-LM error on seen-day test vs unseen days"
-        if created:
+        if created and single:
+            # One group: a narrow figure, a wrapped title, a legend centred under the axes.
+            fig.suptitle(
+                textwrap.fill(heading, 40), x=0.01, ha="left", fontsize=13, fontweight="bold"
+            )
+            fig.tight_layout(rect=(0, 0.17, 1, 0.92))
+            box = axes_list[0].get_position()
+            fig.legend(
+                handles,
+                [h.get_label() for h in handles],
+                loc="lower center",
+                ncol=2,
+                bbox_to_anchor=((box.x0 + box.x1) / 2, 0.0),
+            )
+        elif created:
             fig.suptitle(heading, x=0.01, ha="left", fontsize=13, fontweight="bold")
             fig.tight_layout(rect=(0, 0.1, 1, 1))
             fig.legend(
