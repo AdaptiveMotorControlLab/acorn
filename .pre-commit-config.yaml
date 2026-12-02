@@ -13,7 +13,7 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=1024]
-        exclude: ^(docs/_static/(media|figures|brand)/|examples/notebooks/.*\.ipynb$)
+        exclude: ^(docs/_static/(media|figures|brand)/|examples/(notebooks|figures)/.*\.ipynb$)
       - id: debug-statements
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.9

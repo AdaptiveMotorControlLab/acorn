@@ -402,6 +402,18 @@ body {
   letter-spacing: -0.005em;
 }
 
+/* Folded code cells (the figure notebooks): a quiet toggle, not a callout. */
+.bd-article details.admonition.hide {
+  border-left-width: 1px;
+  padding-bottom: 0;
+}
+
+.bd-article details.admonition.hide > summary {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--pst-color-text-muted);
+}
+
 .bd-article .admonition.tip,
 .bd-article .admonition.important,
 .bd-article .admonition.hint {

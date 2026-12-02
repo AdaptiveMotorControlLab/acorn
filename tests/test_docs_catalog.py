@@ -15,6 +15,7 @@ from acorn.data.registry import dataset_paper_name
 _REPO = Path(__file__).resolve().parents[1]
 _DOCS = _REPO / "docs"
 _NOTEBOOKS = _REPO / "examples" / "notebooks"
+_FIGURES = _REPO / "examples" / "figures"
 _NOT_PAGES = {"plan-runs", "investigations", "_build", "_static", "_templates"}
 
 # ----------------------------------------------------------------------------- parsing
@@ -105,7 +106,10 @@ def _navigation() -> tuple[set[str], list[str]]:
             for resolved in _resolve_page(page, target):
                 if resolved in pages:
                     queue.append(resolved)
-                elif not resolved.startswith("demos/notebooks/"):
+                elif not resolved.startswith("demos/notebooks/") and not (
+                    resolved.startswith("figures/notebooks/")
+                    and (_FIGURES / f"{resolved.rsplit('/', 1)[1]}.ipynb").is_file()
+                ):
                     missing.append(f"{key}.md -> {target}")
     return seen, missing
 
@@ -176,6 +180,9 @@ def _link_resolves(page: Path, target: str) -> bool:
     # Demo notebooks are copied into docs/demos/notebooks/ at build time from examples/.
     if path.parent == _DOCS / "demos" / "notebooks":
         return (_NOTEBOOKS / f"{path.stem}.ipynb").is_file()
+    # The figure notebooks likewise come from examples/figures/.
+    if path.parent == _DOCS / "figures" / "notebooks":
+        return (_FIGURES / f"{path.stem}.ipynb").is_file()
     return False
 
 

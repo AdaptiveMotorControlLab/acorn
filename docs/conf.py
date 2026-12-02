@@ -72,6 +72,9 @@ nb_mime_priority_overrides = [
     ("html", "image/png", 10),
     ("html", "image/svg+xml", 20),
 ]
+# The figure notebooks fold their code (cell tag ``hide-input``) under this toggle.
+nb_code_prompt_show = "Show the code"
+nb_code_prompt_hide = "Hide the code"
 
 # -- Autodoc / napoleon ----------------------------------------------------
 
@@ -141,7 +144,7 @@ html_theme_options = {
     "navbar_end": ["navbar-icon-links"],
     "navbar_persistent": ["search-button-field"],
     "navbar_align": "left",
-    "header_links_before_dropdown": 7,
+    "header_links_before_dropdown": 8,
     "icon_links": [
         {
             "name": "GitHub",
@@ -184,8 +187,9 @@ suppress_warnings: list[str] = ["design.card_legacy"]
 
 # -- Notebook staging ------------------------------------------------------
 #
-# ``examples/notebooks/*.ipynb`` is copied into ``docs/demos/notebooks/``
-# (gitignored) at build time, so the notebooks have one source of truth.
+# ``examples/notebooks/*.ipynb`` is copied into ``docs/demos/notebooks/`` and
+# ``examples/figures/*.ipynb`` into ``docs/figures/notebooks/`` (both gitignored)
+# at build time, so the notebooks have one source of truth.
 # Every notebook found is staged; nothing is hard-coded except the *planned*
 # demo names below. A planned demo without a notebook yet gets a "coming soon"
 # stub page so that the gallery links resolve.
@@ -303,10 +307,8 @@ def _stub_notebook(name: str, title: str) -> dict:
     }
 
 
-def _stage_notebooks() -> None:
-    dest_dir = _DOCS / "demos" / "notebooks"
+def _stage_notebooks(src_dir: Path, dest_dir: Path, planned: dict[str, str]) -> None:
     dest_dir.mkdir(parents=True, exist_ok=True)
-    src_dir = _ROOT / "examples" / "notebooks"
     staged: set[str] = set()
     for src in sorted(src_dir.glob("*.ipynb")):
         stem = src.stem
@@ -315,7 +317,7 @@ def _stage_notebooks() -> None:
             json.dumps(_sanitize_notebook(nb)), encoding="utf-8"
         )
         staged.add(stem)
-    for stem, title in _PLANNED_DEMOS.items():
+    for stem, title in planned.items():
         if stem not in staged:
             stub = _stub_notebook(stem, title)
             (dest_dir / f"{stem}.ipynb").write_text(json.dumps(stub), encoding="utf-8")
@@ -325,7 +327,8 @@ def _stage_notebooks() -> None:
             leftover.unlink()
 
 
-_stage_notebooks()
+_stage_notebooks(_ROOT / "examples" / "notebooks", _DOCS / "demos" / "notebooks", _PLANNED_DEMOS)
+_stage_notebooks(_ROOT / "examples" / "figures", _DOCS / "figures" / "notebooks", {})
 
 
 # -- Hooks -----------------------------------------------------------------

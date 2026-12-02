@@ -124,6 +124,7 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "acorn/__init__.py" = ["E402"]
 "examples/notebooks/*.ipynb" = ["E402"]
+"examples/figures/*.ipynb" = ["E402"]
 "acorn/data/loader.py" = ["B905"]
 "acorn/data/splits.py" = ["B905"]
 

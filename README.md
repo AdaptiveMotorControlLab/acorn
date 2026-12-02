@@ -140,7 +140,7 @@ Most demos train lighter than the paper (fewer steps, one seed) so they fit a fr
 
 ## Reproduce the paper
 
-Every ACORN experiment of the paper is a named experiment in [`examples/reproduction/`](examples/reproduction/): `python examples/reproduction/run.py list` prints them, `run <id>` trains one, `eval <run-dir>` scores a saved run and `lm <run-dir>` rescores a saved language run with the language model. The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its experiment ids. Pass `--seed` to repeat a run with another seed.
+Every ACORN experiment of the paper is a named experiment in [`examples/reproduction/`](examples/reproduction/): `python examples/reproduction/run.py list` prints them, `run <id>` trains one, `eval <run-dir>` scores a saved run and `lm <run-dir>` rescores a saved language run with the language model. The [Reproduce the paper](https://adaptivemotorcontrollab.github.io/acorn/reproduce.html) page maps every figure and table to its experiment ids, and the [Figures](https://adaptivemotorcontrollab.github.io/acorn/figures/index.html) page shows the figures. Pass `--seed` to repeat a run with another seed.
 
 ```bash
 export ACORN_DATA_DIR=/path/to/data      # where datasets are downloaded (default ./data)

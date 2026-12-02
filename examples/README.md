@@ -1,13 +1,14 @@
 # Examples
 
-Two entry points: demo notebooks to see ACORN work on real recordings, and a command-line runner
-to reproduce the paper (*Robust neural embeddings enable recalibration-free neural decoders*). New
+Demo notebooks to see ACORN work on real recordings, a command-line runner to reproduce the paper
+(*Robust neural embeddings enable recalibration-free neural decoders*) and the paper's figures. New
 to ACORN? Read [Why ACORN](https://adaptivemotorcontrollab.github.io/acorn/concepts/why-acorn.html) first.
 
 | Where | What it is |
 | --- | --- |
 | [`notebooks/`](notebooks/README.md) | Demo notebooks, saved with their outputs. Start with `demo_macaque_com`. Run times and hardware: the [demo table](../README.md#demo-notebooks) and each notebook's Requirements table. |
 | [`reproduction/`](reproduction/README.md) | Every ACORN experiment of the paper, one command each: `python examples/reproduction/run.py list`. |
+| [`figures/`](figures/) | The paper's figures, one notebook each, saved with their outputs. |
 
 ## Demos
 

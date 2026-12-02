@@ -280,6 +280,7 @@ concepts/index
 demos/index
 guides/index
 reproduce
+figures/index
 api/index
 project/index
 ```

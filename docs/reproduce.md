@@ -21,6 +21,8 @@ Install ACORN from a clone first (see [Installation](start/installation.md)), an
 
 ## Pick a figure
 
+The figures themselves are on the [Figures](figures/index.md) page.
+
 ::::{grid} 1 1 3 3
 :gutter: 3
 

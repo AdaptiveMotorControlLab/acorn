@@ -14,9 +14,9 @@ _EXAMPLES = _REPO / "examples"
 _RUN = _EXAMPLES / "reproduction" / "run.py"
 
 
-def test_examples_top_level_is_readme_notebooks_and_reproduction():
+def test_examples_top_level_is_readme_notebooks_figures_and_reproduction():
     names = {p.name for p in _EXAMPLES.iterdir() if p.name != "__pycache__"}
-    assert names == {"README.md", "notebooks", "reproduction"}
+    assert names == {"README.md", "notebooks", "figures", "reproduction"}
 
 
 @pytest.mark.parametrize("command", [None, "list", "run", "eval", "lm"])

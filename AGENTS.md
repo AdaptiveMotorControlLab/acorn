@@ -56,9 +56,9 @@ days zero-shot. ACORN decodes movement, muscle activity and language (attempted 
    - Datasets download on first use from DANDI, Dryad and Figshare.
    - Pretrained packs load in one line (`acorn.load_pretrained("nlp21-acorn")`) with no data download.
    - Optional language-model rescoring lives in `acorn.lm`.
-9. **Reproducible by design.** Every paper experiment is a named entry in `examples/reproduction/`. Demo
-   notebooks are stored with their outputs. The test suite needs no datasets and no GPU,
-   so you can verify every change locally.
+9. **Reproducible by design.** Every paper experiment is a named entry in `examples/reproduction/`, and the
+   paper's figures are drawn by notebooks in `examples/figures/`. Demo notebooks are stored with their
+   outputs. The test suite needs no datasets and no GPU, so you can verify every change locally.
 
 ## Orientation
 
@@ -76,6 +76,7 @@ acorn/            installable package; public API re-exported from acorn/__init_
   _vendor/        vendored, modified CEBRA and XDS loader (own licenses; see THIRD_PARTY.md)
 examples/
   notebooks/      demo notebooks, stored with outputs
+  figures/        notebooks that draw the paper's figures (data from Hugging Face)
   reproduction/   run.py and the experiment registry (one id per paper experiment)
 docs/             Sphinx + MyST site; concepts/ and guides/ are the deep references
 tests/            unit tests; no datasets, no GPU
