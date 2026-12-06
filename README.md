@@ -2,7 +2,7 @@
 
 <h1><img src="docs/_static/brand/acorn-wordmark-readme.png" alt="ACORN" width="720"></h1>
 
-### Robust neural embeddings enable recalibration-free neural decoders
+### Adversarially robust neural embeddings stabilize brain–computer interface decoding across days
 
 [![Docs](https://img.shields.io/badge/docs-online-b0703c?logo=githubpages&labelColor=6b3d1f&logoColor=white)](https://adaptivemotorcontrollab.github.io/acorn/)
 [![Open in Colab](https://img.shields.io/badge/Colab-open%20a%20demo-b0703c?logo=googlecolab&labelColor=6b3d1f&logoColor=white)](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_macaque_com.ipynb)
