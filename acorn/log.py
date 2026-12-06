@@ -41,12 +41,27 @@ def get_logger(name: str | None = None) -> logging.Logger:
     return logging.getLogger(name)
 
 
-def set_verbosity(level: int | str) -> None:
+class _Verbosity:
+    """What ``set_verbosity`` returns. In a ``with`` block it restores the previous level."""
+
+    def __init__(self, previous: int) -> None:
+        self._previous = previous
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, *exc: object) -> None:
+        _PACKAGE_LOGGER.setLevel(self._previous)
+
+
+def set_verbosity(level: int | str) -> _Verbosity:
     """Set the ``acorn`` logger level (``"INFO"`` / ``"PROGRESS"`` / ``"WARNING"`` / int).
 
     ``"PROGRESS"`` keeps the training progress bars and warnings and drops the per-step
     INFO lines (a clean setting for notebooks); ``"INFO"`` adds those lines, and
     ``"WARNING"`` turns the progress bars off as well.
+
+    Used as ``with acorn.set_verbosity("PROGRESS"):``, the level holds only inside the block.
     """
     if isinstance(level, str):
         key = level.strip().upper()
@@ -55,7 +70,9 @@ def set_verbosity(level: int | str) -> None:
         resolved = _LEVEL_NAMES[key]
     else:
         resolved = int(level)
+    previous = _PACKAGE_LOGGER.level
     _PACKAGE_LOGGER.setLevel(resolved)
+    return _Verbosity(previous)
 
 
 def ensure_console_logging(level: int | str | None = None) -> None:

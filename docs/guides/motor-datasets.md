@@ -116,7 +116,7 @@ By default the encoder is supervised: positives for the contrastive loss come fr
 - Demo notebooks (lighter settings; the CO-M and single-session Perich demos run on a free Colab GPU, the ACORN-Multi ones on one GPU): [CO-M](../demos/index.md), [ACORN-Multi on four macaque datasets](../demos/index.md), [Perich](../demos/index.md).
 - One command per paper experiment, at its full schedule: [Reproduce the paper](../reproduce.md).
 
-## Beyond the paper: rat hippocampus
+## Beyond the manuscript: rat hippocampus
 
 :::{admonition} Not in the paper
 :class: warning
@@ -131,4 +131,4 @@ cfg = acorn.TrainConfig(dataset_keys=["hippo_achilles"])
 result = acorn.train_model(cfg)
 ```
 
-The matching demos are on the [demo gallery](../demos/index.md#beyond-the-paper).
+The matching demos are on the [demo gallery](../demos/index.md#beyond-the-manuscript).

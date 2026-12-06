@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import logging
-
 import numpy as np
 import torch
 
-from acorn.log import get_logger
+from acorn.log import PROGRESS, get_logger
 from acorn.models.cebra_fit_model import ARCHITECTURE
 from acorn.utils.device import cebra_sklearn_device
 
@@ -49,7 +47,7 @@ class CebraFitTrainer:
             output_dimension=self.args.get("embedding_dim", 64),
             learning_rate=3e-4,
             device=_sklearn_device_str(self.device),
-            verbose=_logger.isEnabledFor(logging.INFO),
+            verbose=_logger.isEnabledFor(PROGRESS),
             training_mode="adversarial" if adv else "clean",
             attack_norm="l2",
             adv_alternate=False,

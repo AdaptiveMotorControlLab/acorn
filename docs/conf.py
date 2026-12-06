@@ -202,10 +202,10 @@ _PLANNED_DEMOS = {
     "demo_nlp21": "Handwriting decoding on NLP21",
     "demo_nlp21_lm": "NLP21 with language-model rescoring",
     "demo_language_multi": "ACORN-Multi on the four language datasets",
-    "demo_hippocampus_single": "Beyond the paper: rat hippocampus, one rat",
-    "demo_hippocampus_multi": "Beyond the paper: rat hippocampus, four rats",
-    "demo_hippocampus_fast": "Beyond the paper: fast multi-session training, four rats",
-    "demo_nlp10_realtime": "Beyond the paper: handwriting decoding in real time",
+    "demo_hippocampus_single": "Beyond the manuscript: rat hippocampus, one rat",
+    "demo_hippocampus_multi": "Beyond the manuscript: rat hippocampus, four rats",
+    "demo_hippocampus_fast": "Beyond the manuscript: fast multi-session training, four rats",
+    "demo_nlp10_realtime": "Beyond the manuscript: handwriting decoding in real time",
 }
 
 _ACORN_COLAB = os.environ.get("ACORN_DOCS_COLAB", "").strip() == "1"

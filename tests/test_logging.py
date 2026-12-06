@@ -11,7 +11,7 @@ import torch
 
 from acorn.eval import decoder_probe
 from acorn.eval.decoder_probe import evaluate_embedding_decoders
-from acorn.log import ensure_console_logging, get_logger, set_verbosity, tqdm, trange
+from acorn.log import PROGRESS, ensure_console_logging, get_logger, set_verbosity, tqdm, trange
 
 _REPO = Path(__file__).resolve().parents[1]
 _PRINT_STMT_RE = re.compile(r"(?m)^\s*print\(")
@@ -43,6 +43,13 @@ def test_set_verbosity_accepts_names_and_numbers_and_rejects_unknown_names(acorn
     assert acorn_logger.level == logging.DEBUG
     with pytest.raises(ValueError):
         set_verbosity("LOUD")
+
+
+def test_set_verbosity_in_a_with_block_restores_the_previous_level(acorn_logger):
+    set_verbosity("ERROR")
+    with set_verbosity("PROGRESS"):
+        assert acorn_logger.level == PROGRESS
+    assert acorn_logger.level == logging.ERROR
 
 
 def test_ensure_console_logging_is_idempotent_and_keeps_an_explicit_level(acorn_logger):

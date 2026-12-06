@@ -141,7 +141,7 @@ Many hours on a data-centre GPU · ~20 GB download, ~20 GB RAM · [Colab link, n
 ::::
 
 
-## Beyond the paper
+## Beyond the manuscript
 
 Supplementary rat hippocampus demos; no paper result uses them.
 
@@ -158,7 +158,7 @@ Supplementary rat hippocampus demos; no paper result uses them.
 
 ACORN against CEBRA on one rat's position decoding, under Gaussian noise (σ = 0.5) and a PGD attack (ε = 0.2).
 
-{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
+{bdg-primary-line}`Beyond the manuscript` {bdg-secondary-line}`Hippocampus`
 
 +++
 ≈ 13 min on a data-centre GPU, about 25 to 40 min on a Colab L4 · 10 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_single.ipynb)
@@ -173,7 +173,7 @@ ACORN against CEBRA on one rat's position decoding, under Gaussian noise (σ = 0
 
 One shared encoder for four rats, scored on each rat on clean input and under a PGD attack (ε = 0.2): decoded position and embeddings.
 
-{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
+{bdg-primary-line}`Beyond the manuscript` {bdg-secondary-line}`Hippocampus`
 
 +++
 ≈ 40 min on a data-centre GPU, ≈ 1.5 to 2 h on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_multi.ipynb)
@@ -188,7 +188,7 @@ One shared encoder for four rats, scored on each rat on clean input and under a 
 
 Fast multi-session training: one shared encoder for four rats, trained in about a minute, then scored by test R².
 
-{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Hippocampus`
+{bdg-primary-line}`Beyond the manuscript` {bdg-secondary-line}`Hippocampus`
 
 +++
 ≈ 1 min on a data-centre GPU, 2 to 3 min on a Colab L4 · 43 MB download · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_hippocampus_fast.ipynb)
@@ -203,7 +203,7 @@ Fast multi-session training: one shared encoder for four rats, trained in about 
 
 A pretrained NLP10 model reads a test sentence while it plays at recording speed, with a live figure of the neural activity, the letters and the latency. Nothing is trained.
 
-{bdg-primary-line}`Beyond the paper` {bdg-secondary-line}`Language`
+{bdg-primary-line}`Beyond the manuscript` {bdg-secondary-line}`Language`
 
 +++
 ≈ 1 min on one GPU plus downloads · 1.4 GB download (Dryad credentials) · [Colab](https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks/demo_nlp10_realtime.ipynb)
@@ -236,7 +236,7 @@ Language, four datasets <notebooks/demo_language_multi>
 ```{toctree}
 :hidden:
 :maxdepth: 1
-:caption: Beyond the paper
+:caption: Beyond the manuscript
 
 Hippocampus, one rat <notebooks/demo_hippocampus_single>
 Hippocampus, four rats <notebooks/demo_hippocampus_multi>
