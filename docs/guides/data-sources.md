@@ -30,7 +30,7 @@ Listings are anonymous, but the file bytes require a bearer token. That is a rul
 Do not paste credentials into git, notebooks or committed job scripts.
 
 1. Sign in at [Dryad](https://datadryad.org/).
-2. Open [Managing my account](https://datadryad.org/help/account/management), then **Create a Dryad API account** (details: [API accounts](https://github.com/datadryad/dryad-app/blob/main/documentation/apis/api_accounts.md)).
+2. Open [your account page](https://datadryad.org/account), then **Create a Dryad API account** (details: [API accounts](https://github.com/datadryad/dryad-app/blob/main/documentation/apis/api_accounts.md)).
 3. Copy the **Client ID** and the **Secret**.
 4. Export them, then run:
 
