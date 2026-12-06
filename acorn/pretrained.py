@@ -18,7 +18,7 @@ from acorn.train.result import TrainResult
 from acorn.train.sequence.config import SequenceTrainConfig
 from acorn.utils.device import activate_torch_device, resolve_device
 
-DEFAULT_HUB_REPO = "acorn-bci/acorn-weights"
+DEFAULT_HUB_REPO = "MLAdaptiveIntelligence/acorn-weights"
 _PACK_FILES = ("config.json", "metrics.json", "model.safetensors")
 _SKIP_PARAMS = {inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD}
 # ``config.json`` entries that describe the pack itself, not the training configuration.
