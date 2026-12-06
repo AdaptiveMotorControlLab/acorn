@@ -52,7 +52,6 @@ class CebraFitTrainer:
             verbose=_logger.isEnabledFor(logging.INFO),
             training_mode="adversarial" if adv else "clean",
             attack_norm="l2",
-            adv_alternate=False,
             adv_epsilon=adv_eps,
             adv_alpha=self.args["adv_alpha"]
             if self.args.get("adv_alpha") is not None
@@ -65,7 +64,7 @@ class CebraFitTrainer:
         return kwargs
 
     def run(self) -> dict:
-        from acorn._vendor.cebra import CEBRA
+        from acorn.train.cebra_ext import AcornCEBRA
 
         if len(self.bundles) != 1:
             raise ValueError("offset36_cebra fits a single session.")
@@ -73,7 +72,7 @@ class CebraFitTrainer:
         adv = bool(self.args.get("adv", False))
         data = _numpy(bundle["train_x"]).astype(np.float32)
         labels = _numpy(bundle["train_y"]).astype(np.float32)
-        estimator = CEBRA(**self._cebra_kwargs(adv))
+        estimator = AcornCEBRA(**self._cebra_kwargs(adv))
         conditional = self.args.get("conditional")
         if conditional in (None, "time"):
             estimator.fit(data)

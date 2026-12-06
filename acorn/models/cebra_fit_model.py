@@ -68,7 +68,7 @@ class CebraFitModel(nn.Module):
 
     def _build_estimator(self, spec: dict) -> None:
         """Attach a fitted-looking CEBRA estimator around a freshly initialised network."""
-        from acorn._vendor import cebra
+        import cebra
 
         net = cebra.models.init(
             spec["model_architecture"],
@@ -94,6 +94,13 @@ class CebraFitModel(nn.Module):
         estimator.n_features_ = estimator.n_features_in_ = spec["num_neurons"]
         estimator.num_sessions_ = None
         estimator.device_ = "cpu"
+        # CEBRA >= 0.6 runs ``transform`` through the solver; give it a fitted one.
+        solver = cebra.solver.init(
+            "single-session", model=net, criterion=None, optimizer=None, tqdm_on=False
+        )
+        solver.n_features = spec["num_neurons"]
+        estimator.solver_ = solver
+        estimator.solver_name_ = "single-session"
         self.attach_estimator(estimator)
 
     def load_state_dict(self, state_dict, strict=True):

@@ -28,7 +28,8 @@ def test_time_conditional_samples_by_time_even_when_labels_are_attached():
     assert dataset.continuous_index is not None
     loader = build_cebra_loader(dataset, BATCH, 2, 1, conditional="time", is_cont=False)
     assert loader.conditional == "time"
-    assert _sampler(loader) == "TimeContrastive"
+    assert _sampler(loader) == "SignedTimeContrastive"
+    assert loader.distribution.signed is False
     assert next(iter(loader)).reference.shape[0] == BATCH
 
 
@@ -43,4 +44,4 @@ def test_is_cont_false_overrides_time_delta():
     """Self-supervised runs keep labels on the dataset but must not use them to sample."""
     loader = build_cebra_loader(_dataset(), BATCH, 2, 1, conditional="time_delta", is_cont=False)
     assert loader.conditional == "time"
-    assert _sampler(loader) == "TimeContrastive"
+    assert _sampler(loader) == "SignedTimeContrastive"

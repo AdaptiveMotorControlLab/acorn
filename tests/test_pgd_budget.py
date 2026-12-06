@@ -10,12 +10,12 @@ Windows have shape (batch, neurons, time):
 
 from __future__ import annotations
 
+import cebra
 import pytest
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from acorn._vendor import cebra
 from acorn.train.adversarial import default_adv_alpha, init_adv_noise, pgd_step
 
 TOL = 1e-5

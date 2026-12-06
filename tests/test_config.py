@@ -6,12 +6,12 @@ Rejection of bad values lives in ``test_config_validation.py``; Hub packs in
 
 from __future__ import annotations
 
+import cebra.integrations.sklearn.dataset as sklearn_dataset
 import numpy as np
 import pytest
 import torch
 from pydantic import ValidationError
 
-import acorn._vendor.cebra.integrations.sklearn.dataset as sklearn_dataset
 from acorn.runners.multi_session import train_model
 from acorn.train.cebra_contrastive import build_cebra_train_dataset
 from acorn.train.config import AdvConfig, TrainConfig

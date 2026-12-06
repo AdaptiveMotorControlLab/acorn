@@ -65,7 +65,7 @@ def ensure_hippo_jl(
         assume_yes=assume_yes,
         declined=f"Download of {spec.key} declined.",
     )
-    from acorn._vendor.cebra.data.assets import download_file_with_progress_bar
+    from cebra.data.assets import download_file_with_progress_bar
 
     info = RAT_DATASET_URLS[rat_name(spec)]
     download_file_with_progress_bar(

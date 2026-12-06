@@ -22,7 +22,7 @@ A recipe is a named bundle of encoder container, decoder class and trainer, sele
 |---|---|---|
 | `offset36_gru` | motor (time-binned) | The multi-session model with a GRU decoder. The default |
 | `offset36_gru_ets` | motor (time-binned) | Same as `offset36_gru`, with encode-then-sample training |
-| `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` from the bundled CEBRA code. It is not the multi-session recipe |
+| `offset36_cebra` | motor (time-binned), one dataset | Trains one dataset with sklearn-style `CEBRA.fit` (`acorn.train.cebra_ext.AcornCEBRA`, on the PyPI `cebra` package). It is not the multi-session recipe |
 | `offset36_ctc` | language (sequence) | Joint contrastive and CTC training. The default for `SequenceTrainConfig` |
 | `offset10_gru` | motor (time-binned) | Same as `offset36_gru`, with a 10-bin encoder |
 | `offset10_ctc` | language (sequence) | Same as `offset36_ctc`, with a 10-bin encoder |
@@ -106,4 +106,4 @@ graph TD
     runners --> utils
 ```
 
-`acorn.train_model` dispatches on the config class (`TrainConfig` for time-binned labels, `SequenceTrainConfig` for sequences). The two runners never import each other. The bundled CEBRA and XDS code lives in `acorn/_vendor/` and is not documented here.
+`acorn.train_model` dispatches on the config class (`TrainConfig` for time-binned labels, `SequenceTrainConfig` for sequences). The two runners never import each other. The bundled XDS code lives in `acorn/_vendor/` and is not documented here; CEBRA is the PyPI `cebra` package.

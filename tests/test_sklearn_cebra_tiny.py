@@ -1,4 +1,4 @@
-"""Tiny sklearn CEBRA.fit constructor lock (CPU)."""
+"""Tiny sklearn ``AcornCEBRA.fit`` constructor lock (CPU)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ def _tiny_cebra_kwargs(**extra):
         verbose=False,
         temperature=0.4,
         time_offsets=1,
-        adv_alternate=False,
         attack_norm="l2",
         training_mode="clean",
     )
@@ -27,32 +26,34 @@ def _tiny_cebra_kwargs(**extra):
 
 
 def test_sklearn_cebra_tiny_cpu_fit_constructor():
-    """CEBRA keeps the adversarial-solver knobs, fits with and without labels (Perich time-clean)."""
-    from acorn._vendor.cebra import CEBRA
+    """AcornCEBRA keeps the adversarial-solver knobs, fits with and without labels (Perich time-clean)."""
+    from acorn.train.cebra_ext import AcornCEBRA, AdversarialSingleSessionSolver
 
     data = np.random.randn(64, 8).astype(np.float32)
     labels = np.random.randn(64, 2).astype(np.float32)
     kwargs = _tiny_cebra_kwargs()
     assert "conditional" not in kwargs
-    model = CEBRA(**kwargs)
-    assert model.adv_alternate is False
+    model = AcornCEBRA(**kwargs)
+    params = model.get_params()
+    assert params["training_mode"] == "clean" and params["batch_size"] == 16
     assert model.attack_norm == "l2"
     assert model.training_mode == "clean"
     assert model.learning_rate == 3e-4
     assert getattr(model, "conditional", None) is None
     for fit_args in ((data, labels), (data,)):
         model.fit(*fit_args)
+        assert isinstance(model.solver_, AdversarialSingleSessionSolver)
         emb = model.transform(data)
         assert emb.shape == (data.shape[0], 4)
 
 
 def test_cebra_fit_transform_keeps_input_grad():
     """Eval L2 attack needs a graph through sklearn CEBRA ``model_``."""
-    from acorn._vendor.cebra import CEBRA
     from acorn.models.cebra_fit_model import CebraFitModel
+    from acorn.train.cebra_ext import AcornCEBRA
 
     data = np.random.randn(64, 8).astype(np.float32)
-    estimator = CEBRA(**_tiny_cebra_kwargs())
+    estimator = AcornCEBRA(**_tiny_cebra_kwargs())
     estimator.fit(data)
     wrapper = CebraFitModel(hidden_dim=8, embedding_dim=4)
     wrapper.add_session("s", 8, n_labels=2)
@@ -100,9 +101,9 @@ def _trainer(args: dict):
 
 
 def test_cebra_fit_trainer_fit_arity_and_training_mode(monkeypatch):
-    from acorn._vendor import cebra
+    from acorn.train import cebra_ext
 
-    monkeypatch.setattr(cebra, "CEBRA", _FakeCEBRA)
+    monkeypatch.setattr(cebra_ext, "AcornCEBRA", _FakeCEBRA)
 
     time_clean = _trainer({"adv": False, "conditional": None})
     kwargs = time_clean._cebra_kwargs(False)
@@ -124,7 +125,7 @@ def test_cebra_fit_trainer_fit_arity_and_training_mode(monkeypatch):
     adv = _trainer({"adv": True, "conditional": "time_delta"})
     kwargs = adv._cebra_kwargs(True)
     assert kwargs["training_mode"] == "adversarial"
-    assert kwargs["adv_alternate"] is False
+    assert "adv_alternate" not in kwargs
     assert kwargs["attack_norm"] == "l2"
     assert kwargs["learning_rate"] == 3e-4
     adv.run()

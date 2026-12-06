@@ -25,7 +25,7 @@ python -c "import acorn; print(acorn.__version__)"
 Combine extras with a comma, for example `acorn[plot,docs]`.
 
 :::{note}
-The two upstream projects that ACORN builds on, CEBRA and XDS, ship inside the package (`acorn._vendor`). You do not install them separately. See [Third-party code](../project/third-party.md).
+ACORN builds on two upstream projects. CEBRA is installed from PyPI as a regular dependency (`cebra>=0.6.1,<0.7`), and the XDS loader ships inside the package (`acorn._vendor`). You do not install either separately. See [Third-party code](../project/third-party.md).
 :::
 
 ## Install from a clone (development)

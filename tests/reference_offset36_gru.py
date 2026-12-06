@@ -7,12 +7,12 @@ by production code.
 
 from __future__ import annotations
 
+import cebra
+import cebra.models.layers as cebra_layers
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import acorn._vendor.cebra.models.layers as cebra_layers
-from acorn._vendor import cebra
 from acorn.models.augmentation import GaussianSmoothing
 
 SMOOTH_KERNEL = 20

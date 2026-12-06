@@ -58,7 +58,7 @@ def resolve_device(spec: str | torch.device = "auto") -> torch.device:
 
 
 def cebra_sklearn_device(device: torch.device) -> str | torch.device:
-    """Adapter for vendored ``HasDevice``: keep GPU index as a string."""
+    """Adapter for CEBRA's ``HasDevice``: keep GPU index as a string."""
     if not isinstance(device, torch.device):
         raise TypeError("cebra_sklearn_device requires a torch.device, not str")
     if device.index is not None:

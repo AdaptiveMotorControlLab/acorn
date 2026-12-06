@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from acorn._vendor import cebra
+import cebra
+
+from acorn.train.cebra_ext import SignedContinuousDataLoader, SignedFullDataLoader
 from acorn.utils.device import cebra_sklearn_device
 
 
@@ -54,10 +56,10 @@ def init_loader(
         if is_full:
             if is_hybrid:
                 raise NotImplementedError("Hybrid full-dataset loader not supported.")
-            return cebra.data.FullDataLoader(**kwargs), "single-session-full"
+            return SignedFullDataLoader(**kwargs), "single-session-full"
         if is_hybrid:
             raise NotImplementedError("Hybrid time-only loader not supported.")
-        return cebra.data.ContinuousDataLoader(**kwargs), "single-session"
+        return SignedContinuousDataLoader(**kwargs), "single-session"
 
     if is_cont and not is_disc:
         kwargs = dict(

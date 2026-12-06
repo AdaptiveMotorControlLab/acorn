@@ -20,7 +20,7 @@ jobs:
           uv pip install -e ".[dev]"
       - name: Import smoke
         run: |
-          uv run --no-sync python -c "import acorn; import acorn._vendor.cebra; from acorn._vendor.xds import lab_data"
+          uv run --no-sync python -c "import acorn; import cebra; from acorn._vendor.xds import lab_data"
       - name: Ruff lint
         run: uv run --no-sync ruff check acorn tests examples
       - name: Ruff format check
