@@ -24,8 +24,8 @@ _ROOT = _DOCS.parent
 project = "ACORN"
 author = "ACORN contributors"
 copyright = "2026, ACORN contributors"
-release = "0.1.0"
-version = "0.1.0"
+release = "0.2.0"
+version = "0.2.0"
 
 _GITHUB = "https://github.com/AdaptiveMotorControlLab/acorn"
 

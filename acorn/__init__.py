@@ -8,9 +8,9 @@ try:
     try:
         __version__ = version("acorn")
     except PackageNotFoundError:
-        __version__ = "0.1.0"
+        __version__ = "0.2.0"
 except ImportError:  # pragma: no cover
-    __version__ = "0.1.0"
+    __version__ = "0.2.0"
 
 from acorn.data.registry import (
     DATASET_REGISTRY,
