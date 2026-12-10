@@ -1,9 +1,9 @@
-"""``import acorn`` works from any directory, with the vendored trees, and leaves ``sys.path`` alone.
+"""``import acorn`` works from any directory, with the vendored XDS tree, and leaves ``sys.path`` alone.
 
 Run in a fresh interpreter started in an empty directory, so nothing is found through the
 repository checkout or the current working directory. The same interpreter checks that importing
-the package has no side effects: it neither starts Docker (``acorn.lm``) nor loads matplotlib
-(``acorn.viz`` is an optional extra).
+the package has no side effects: it does not start Docker (``acorn.lm``). matplotlib is not
+checked: ``import cebra`` (a dependency) loads it.
 """
 
 from __future__ import annotations
@@ -36,18 +36,16 @@ import acorn.viz
 from acorn.lm import rescore_export
 
 assert callable(rescore_export)
-assert "matplotlib" not in sys.modules, "importing acorn.viz loaded matplotlib"
 subprocess.run = real_run
 
-import acorn._vendor.cebra
+import cebra
 import acorn._vendor.xds
 import py7zr  # dataset archives
-from acorn._vendor.cebra.helper import parse_version
 from acorn._vendor.xds import lab_data
 
 assert sys.path == before, f"importing acorn edited sys.path: {before} -> {sys.path}"
 assert acorn.__version__
-assert callable(lab_data) and callable(parse_version)
+assert callable(lab_data) and cebra.__version__
 print(acorn.__file__)
 print(acorn._vendor.xds.__file__)
 """

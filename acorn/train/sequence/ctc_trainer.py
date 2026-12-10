@@ -25,7 +25,7 @@ logger = get_logger(__name__)
 
 
 def _contrastive_criterion(temperature: float, device: torch.device):
-    from acorn._vendor import cebra
+    import cebra
 
     return cebra.models.FixedCosineInfoNCE(temperature).to(device)
 

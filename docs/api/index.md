@@ -1,6 +1,6 @@
 # API reference
 
-The public Python surface of ACORN. Everything on this page is importable from `acorn` or one of its documented sub-modules; the bundled CEBRA and XDS code in `acorn/_vendor/` is not part of the API.
+The public Python surface of ACORN. Everything on this page is importable from `acorn` or one of its documented sub-modules; the bundled XDS code in `acorn/_vendor/` and the `cebra` dependency are not part of the API.
 
 ::::{grid} 1 1 2 3
 :gutter: 3

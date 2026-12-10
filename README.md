@@ -73,7 +73,7 @@ python -c "import acorn; print(acorn.__version__)"
 | `docs` | The Sphinx stack that builds the documentation site |
 | `dev` | Test and lint tools (includes `plot`) |
 
-Combine extras with a comma, for example `acorn[plot,docs]`. CEBRA and the XDS loader ship inside the package (`acorn._vendor`), so there is nothing else to install. If the default PyTorch wheel does not suit your CUDA driver, install a matching build first (see the [PyTorch selector](https://pytorch.org/get-started/locally/)).
+Combine extras with a comma, for example `acorn[plot,docs]`. CEBRA is installed from PyPI as a dependency, and the XDS loader ships inside the package (`acorn._vendor`), so there is nothing else to install. If the default PyTorch wheel does not suit your CUDA driver, install a matching build first (see the [PyTorch selector](https://pytorch.org/get-started/locally/)).
 
 Development install (to edit the code, run the scripts in `examples/`, or run the tests), with [uv](https://docs.astral.sh/uv/):
 
@@ -161,7 +161,7 @@ acorn/              the installable package: everything you import
 ├── viz/              plots in the paper palette (extra: plot)
 ├── io.py             save_run and load_run
 ├── lm/               optional language-model rescoring (Docker)
-└── _vendor/          vendored, modified CEBRA (cebra/) and XDS loader (xds/)
+└── _vendor/          vendored XDS loader (xds/)
 examples/           demos and paper reproduction
 ├── notebooks/        demo notebooks
 └── reproduction/     run.py and the experiment registry
@@ -201,7 +201,7 @@ To cite the software itself, use this repository and the version you ran (`acorn
 
 The code in `acorn/` (except `acorn/_vendor/`), `examples/`, `tests/` and `docs/` is released under the [Apache-2.0](LICENSE). However, the use of CEBRA for BCI application is covered under US patent [US12499131B2](https://patents.google.com/patent/US12499131B2). If you want to license this technology, please contact Prof. Mackenzie Weygandt Mathis.
 
-The vendored code under `acorn/_vendor/` keeps its own terms and is not covered by our license: the CEBRA fork is Apache-2.0, and the XDS loader comes from an upstream project that publishes no license. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+The vendored code under `acorn/_vendor/` keeps its own terms and is not covered by our license: the XDS loader comes from an upstream project that publishes no license. CEBRA (Apache-2.0) is a regular PyPI dependency and is not redistributed in this repository. The inventory, the licenses and our modifications are in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Issues and changes
 
@@ -209,4 +209,4 @@ Questions, bug reports and feature requests: the [issue tracker](https://github.
 
 ## Acknowledgements
 
-ACORN builds on [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0); a modified copy ships in `acorn/_vendor/cebra`. The macaque datasets are read with a Python snapshot of the [XDS](https://github.com/limblab/xds) loader from the Limb Lab, which ships in `acorn/_vendor/xds`. We thank the groups that shared their recordings; please cite the original dataset papers when you use their data.
+ACORN builds on [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (Apache-2.0), installed from PyPI; ACORN's additions to it are in `acorn/train/cebra_ext.py`. The macaque datasets are read with a Python snapshot of the [XDS](https://github.com/limblab/xds) loader from the Limb Lab, which ships in `acorn/_vendor/xds`. We thank the groups that shared their recordings; please cite the original dataset papers when you use their data.

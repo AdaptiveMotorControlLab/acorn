@@ -1,11 +1,15 @@
-"""The offset10 encoder trunk: parity with CEBRA's ``offset10-model``, encoder, recipes, packs."""
+"""The offset10 encoder trunk: parity with CEBRA's ``offset10-model``, encoder, recipes, packs.
+
+The reference network comes from CEBRA's model registry (``cebra.models.init("offset10-model")``).
+The class behind that name differs between CEBRA releases, so it is not imported by name.
+"""
 
 from __future__ import annotations
 
+import cebra
 import pytest
 import torch
 
-from acorn._vendor.cebra.models.model import Offset10Model
 from acorn.data.registry import get_dataset
 from acorn.models.encoder import AcornEncoder
 from acorn.models.offset36_multi import Offset10MultiEncoder, Offset36MultiEncoder
@@ -16,7 +20,7 @@ NUM_UNITS = 12
 NUM_OUTPUT = 5
 
 
-def _copy_weights(vendored: Offset10Model, ours: Offset10MultiEncoder) -> None:
+def _copy_weights(vendored: torch.nn.Module, ours: Offset10MultiEncoder) -> None:
     convs = [m for m in vendored.net if isinstance(m, torch.nn.Conv1d)]
     skips = [m for m in vendored.net if type(m).__name__ == "_Skip"]
     assert len(convs) == 2 and len(skips) == 3
@@ -36,7 +40,7 @@ def _count(module: torch.nn.Module) -> int:
 
 def _pair():
     torch.manual_seed(0)
-    vendored = Offset10Model(NUM_NEURONS, NUM_UNITS, NUM_OUTPUT)
+    vendored = cebra.models.init("offset10-model", NUM_NEURONS, NUM_UNITS, NUM_OUTPUT)
     ours = Offset10MultiEncoder(NUM_UNITS, NUM_OUTPUT)
     ours.add_session("s", NUM_NEURONS, use_smooth=False)
     _copy_weights(vendored, ours)

@@ -73,14 +73,14 @@ def _fingerprint(result):
 
 @pytest.fixture
 def pinned_samplers(monkeypatch):
-    """Give the vendored CEBRA samplers a fixed seed.
+    """Give the CEBRA samplers a fixed seed.
 
     ``HasGenerator`` draws an OS-entropy seed whatever seed it is given (as in upstream CEBRA),
     so contrastive batches are not controlled by ``TrainConfig.seed``. Pinning it isolates the
     rest of the pipeline.
     """
-    from acorn._vendor.cebra.distributions.base import HasGenerator
-    from acorn._vendor.cebra.io import HasDevice
+    from cebra.distributions.base import HasGenerator
+    from cebra.io import HasDevice
 
     def init(self, device, seed=None):
         HasDevice.__init__(self, device=device)
@@ -104,7 +104,7 @@ def test_the_same_seed_gives_identical_motor_results_and_another_seed_does_not(
 
 @pytest.mark.xfail(
     strict=True,
-    reason="vendored CEBRA samplers ignore the seed (HasGenerator draws an OS-entropy seed), "
+    reason="CEBRA samplers ignore the seed (HasGenerator draws an OS-entropy seed), "
     "so contrastive batches differ between runs with the same TrainConfig.seed",
 )
 def test_the_same_seed_reproduces_motor_training_without_pinning_the_samplers(monkeypatch):

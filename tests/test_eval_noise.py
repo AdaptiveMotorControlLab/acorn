@@ -30,7 +30,7 @@ def test_session_consistency_score_no_vstack(monkeypatch):
         captured.update(kwargs)
         return np.array([1.0]), [("a", "b")], ["a", "b"]
 
-    monkeypatch.setattr("acorn._vendor.cebra.integrations.sklearn.metrics.consistency_score", _fake)
+    monkeypatch.setattr("cebra.integrations.sklearn.metrics.consistency_score", _fake)
     e1 = np.ones((4, 2))
     e2 = np.ones((5, 2))
     cons.session_consistency_score([e1, e2], [np.zeros(4), np.zeros(5)], dataset_ids=["a", "b"])

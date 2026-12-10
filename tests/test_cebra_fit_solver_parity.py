@@ -1,15 +1,15 @@
-"""Tiny CPU Solver.step parity: gated False path vs frozen CEBRA-main-time, and the alternate path."""
+"""Tiny CPU ``AdversarialSingleSessionSolver.step`` parity with the frozen fork step (clean and L2)."""
 
 from __future__ import annotations
 
 import copy
 
+import cebra
+import pytest
 import torch
 import torch.nn as nn
 
-from acorn._vendor import cebra
-from acorn._vendor.cebra.solver.single_session import SingleSessionSolver
-from tests.reference_cebra_alternate_step import reference_alternate_step
+from acorn.train.cebra_ext import AdversarialSingleSessionSolver
 from tests.reference_cebra_main_time_step import reference_main_time_step
 
 
@@ -30,37 +30,34 @@ def _batch(seed: int) -> cebra.data.Batch:
     return cebra.data.Batch(ref, pos, neg)
 
 
-def _solver(
-    training_mode: str, *, seed: int = 0, adv_alternate: bool = False
-) -> SingleSessionSolver:
+def _solver(training_mode: str, *, seed: int = 0) -> AdversarialSingleSessionSolver:
     torch.manual_seed(seed)
     model = _TinyEnc()
     criterion = cebra.models.FixedCosineInfoNCE(0.4)
     opt = torch.optim.Adam(
         list(model.parameters()) + list(criterion.parameters()), lr=3e-4, weight_decay=0
     )
-    return SingleSessionSolver(
+    return AdversarialSingleSessionSolver(
         model=model,
         criterion=criterion,
         optimizer=opt,
         training_mode=training_mode,
         attack_norm="l2",
-        adv_alternate=adv_alternate,
         adv_epsilon=0.5,
         adv_alpha=0.1,
         adv_steps=2,
     )
 
 
-def _clone_solver(src: SingleSessionSolver) -> SingleSessionSolver:
-    dst = _solver(src.training_mode, seed=0, adv_alternate=src.adv_alternate)
+def _clone_solver(src: AdversarialSingleSessionSolver) -> AdversarialSingleSessionSolver:
+    dst = _solver(src.training_mode, seed=0)
     dst.model.load_state_dict(copy.deepcopy(src.model.state_dict()))
     dst.criterion.load_state_dict(copy.deepcopy(src.criterion.state_dict()))
     dst.optimizer.load_state_dict(copy.deepcopy(src.optimizer.state_dict()))
     return dst
 
 
-def _assert_state(a: SingleSessionSolver, b: SingleSessionSolver) -> None:
+def _assert_state(a: AdversarialSingleSessionSolver, b: AdversarialSingleSessionSolver) -> None:
     for ka, va in a.model.state_dict().items():
         torch.testing.assert_close(va, b.model.state_dict()[ka], atol=1e-5, rtol=1e-5)
     for ka, va in a.criterion.state_dict().items():
@@ -115,15 +112,12 @@ def test_false_path_cpu_autocast_disabled(monkeypatch):
     assert all(flag is False for flag in enabled_cpu)
 
 
-def test_cebra_solver_alternate_unchanged():
-    """``adv_alternate=True`` still rotates the perturbed input and uses the unpermuted global l2."""
-    prod = _solver("adversarial", adv_alternate=True)
-    prod.perturbed = "ref"
-    frozen = _clone_solver(prod)
-    frozen.perturbed = "ref"
-    batch = _batch(7)
-    torch.manual_seed(11)
-    prod.step(batch)
-    torch.manual_seed(11)
-    reference_alternate_step(frozen, batch)
-    _assert_state(prod, frozen)
+def test_solver_rejects_unsupported_modes():
+    with pytest.raises(ValueError, match="attack_norm"):
+        AdversarialSingleSessionSolver(
+            model=_TinyEnc(), criterion=None, optimizer=None, attack_norm="linf"
+        )
+    with pytest.raises(ValueError, match="training_mode"):
+        AdversarialSingleSessionSolver(
+            model=_TinyEnc(), criterion=None, optimizer=None, training_mode="vat"
+        )

@@ -52,7 +52,7 @@ days zero-shot. ACORN decodes movement, muscle activity and language (attempted 
 7. **Supervised or self-supervised.** Positives come from behaviour (`conditional="time_delta"`) or from time
    alone (`conditional="time"`), in which case the encoder never sees a label.
 8. **Batteries included.**
-   - One `pip install`; CEBRA and the XDS loader are vendored.
+   - One `pip install`; CEBRA comes from PyPI and the XDS loader is vendored.
    - Datasets download on first use from DANDI, Dryad and Figshare.
    - Pretrained packs load in one line (`acorn.load_pretrained("nlp21-acorn")`) with no data download.
    - Optional language-model rescoring lives in `acorn.lm`.
@@ -73,7 +73,7 @@ acorn/            installable package; public API re-exported from acorn/__init_
   io.py           save_run / load_run / load_checkpoint
   pretrained.py   load_pretrained (Hugging Face packs or a local folder)
   lm/             optional language-model rescoring (Docker)
-  _vendor/        vendored, modified CEBRA and XDS loader (own licenses; see THIRD_PARTY.md)
+  _vendor/        vendored XDS loader (own license; see THIRD_PARTY.md)
 examples/
   notebooks/      demo notebooks, stored with outputs
   figures/        notebooks that draw the paper's figures (data from Hugging Face)
@@ -168,6 +168,8 @@ Add `--seed` to repeat a run with another seed.
     (`docs/guides/customize-the-model.md`).
 - **Vendored code.** Record any change under `acorn/_vendor/` in `THIRD_PARTY.md`; that code keeps its own
   license.
+- **CEBRA.** CEBRA is the PyPI `cebra` dependency; do not vendor or patch it. Put ACORN-specific
+  extensions in `acorn/train/cebra_ext.py` as subclasses of the released API.
 - **Style.** Ruff lint and format, line length 100, Python 3.11+. `pre-commit install` runs Ruff on each
   commit. Note user-visible changes in `CHANGELOG.md`.
 - **Notebooks.** They are stored with outputs and the docs build does not execute them. If you change

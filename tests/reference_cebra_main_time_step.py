@@ -1,10 +1,12 @@
-"""Frozen copy of the CEBRA ``Solver.step`` and ``amp_ctx`` this repo started from."""
+"""Frozen copy of the forked CEBRA ``Solver.step`` (clean and L2 paths) and ``amp_ctx``.
+
+The fork's optional learning-rate scheduler hook is left out: ACORN never set it.
+"""
 
 from __future__ import annotations
 
+import cebra
 import torch
-
-from acorn._vendor import cebra
 
 
 def amp_ctx(device):
@@ -80,8 +82,6 @@ def reference_main_time_step(solver, batch: cebra.data.Batch) -> dict:
             loss3.backward()
             solver.optimizer.step()
 
-    if solver.scheduler is not None:
-        solver.scheduler.step()
     for k, v in stats.items():
         solver.log[k].append(v)
     return stats

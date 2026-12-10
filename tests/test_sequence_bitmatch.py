@@ -18,7 +18,7 @@ from tests.reference_offset36_ctc import reference_clean_and_pgd_step, reference
 
 
 def test_single_dataset_trunk_matches_offset36_dropoutv2():
-    from acorn._vendor import cebra
+    import cebra
 
     torch.manual_seed(0)
     kernel, stride = 4, 2
@@ -78,7 +78,7 @@ def _tiny_ctc_model():
 
 def test_clean_and_pgd_step_matches_frozen_reference():
     """Tier B(2): numeric parity of one clean step + l2 PGD vs frozen trainer.py port."""
-    from acorn._vendor import cebra
+    import cebra
 
     torch.manual_seed(7)
     device = torch.device("cpu")
@@ -172,7 +172,7 @@ def test_ctc_gru_is_bidirectional():
 
 
 def test_l2_adv_ctc_gaussian_skips_the_pgd_inner_loop():
-    from acorn._vendor import cebra
+    import cebra
 
     torch.manual_seed(3)
     device = torch.device("cpu")

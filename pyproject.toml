@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "acorn"
-version = "0.1.0"
+version = "0.2.0"
 description = "ACORN: robust neural embeddings for recalibration-free neural decoders (adversarial contrastive training for brain-computer interfaces)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,8 +12,8 @@ license = "Apache-2.0"
 license-files = [
     "LICENSE",
     "THIRD_PARTY.md",
-    "acorn/_vendor/*/LICENSE.md",
-    "acorn/_vendor/*/NOTICE",
+    "acorn/_vendor/xds/LICENSE.md",
+    "acorn/_vendor/xds/NOTICE",
 ]
 authors = [{ name = "acorn contributors" }]
 keywords = [
@@ -39,6 +39,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
+    "cebra>=0.7.0,<0.8",
     "numpy",
     "scipy",
     "h5py",
@@ -97,7 +98,6 @@ exclude = ["tests*", "runs*", "plot*", "logs*"]
 
 [tool.setuptools.package-data]
 acorn = ["py.typed"]
-"acorn._vendor.cebra" = ["LICENSE.md", "NOTICE"]
 "acorn._vendor.xds" = ["LICENSE.md", "NOTICE", "README.md"]
 "acorn.lm" = ["sidecar/**/*"]
 
@@ -146,6 +146,8 @@ exclude = ["(?x)(acorn/_vendor/|runs/|logs/|plot/|tests/)"]
 module = [
     "acorn._vendor",
     "acorn._vendor.*",
+    "cebra",
+    "cebra.*",
     "py7zr",
     "py7zr.*",
     "numpy",

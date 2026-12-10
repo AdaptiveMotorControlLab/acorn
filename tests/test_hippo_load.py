@@ -86,9 +86,7 @@ def test_ensure_hippo_jl_uses_cebra_downloader(tmp_path, monkeypatch):
         dest.write_bytes(b"jl")
         return dest
 
-    monkeypatch.setattr(
-        "acorn._vendor.cebra.data.assets.download_file_with_progress_bar", fake_download
-    )
+    monkeypatch.setattr("cebra.data.assets.download_file_with_progress_bar", fake_download)
     path = ensure_hippo_jl(HIPPO_SPECS["hippo_achilles"], assume_yes=True, data_dir=tmp_path)
     assert path.name == "achilles.jl"
     assert path.read_bytes() == b"jl"

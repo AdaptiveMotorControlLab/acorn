@@ -38,7 +38,7 @@ def test_acorn_offset36_multi_matches_the_frozen_reference_forward():
 
 
 def test_timebin_single_dataset_trunk_matches_offset36_dropoutv2():
-    from acorn._vendor import cebra
+    import cebra
 
     torch.manual_seed(0)
     n_neurons, hidden_dim, embedding_dim = 6, 16, 8

@@ -5,11 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 import torch
+from cebra.distributions.continuous import TimeContrastive
 
-from acorn._vendor.cebra import CEBRA
-from acorn._vendor.cebra.distributions.continuous import TimeContrastive
 from acorn.models.offset36_multi import Offset36MultiEncoder
 from acorn.train.cebra_contrastive import build_cebra_loader, build_cebra_train_dataset
+from acorn.train.cebra_ext import AcornCEBRA, SignedTimeContrastive
 from acorn.train.cebra_fit import CebraFitTrainer
 
 N = 20
@@ -23,12 +23,12 @@ def _draw(dist, n=4000):
 
 
 def test_signed_prior_covers_every_sample_and_stays_in_range():
-    ref, _ = _draw(TimeContrastive(num_samples=N, time_offset=1, signed=True, device="cpu"))
+    ref, _ = _draw(SignedTimeContrastive(num_samples=N, time_offset=1, signed=True, device="cpu"))
     assert ref.min().item() == 0 and ref.max().item() == N - 1
 
 
 def test_signed_offset_one_takes_the_neighbour_on_either_side():
-    ref, pos = _draw(TimeContrastive(num_samples=N, time_offset=1, signed=True, device="cpu"))
+    ref, pos = _draw(SignedTimeContrastive(num_samples=N, time_offset=1, signed=True, device="cpu"))
     interior = (ref >= 1) & (ref <= N - 2)
     diff = (pos - ref)[interior]
     assert set(diff.tolist()) == {-1, 1}
@@ -39,7 +39,7 @@ def test_signed_offset_one_takes_the_neighbour_on_either_side():
 
 def test_signed_larger_offset_draws_every_magnitude_and_both_signs():
     t = 3
-    ref, pos = _draw(TimeContrastive(num_samples=N, time_offset=t, signed=True, device="cpu"))
+    ref, pos = _draw(SignedTimeContrastive(num_samples=N, time_offset=t, signed=True, device="cpu"))
     inside = (ref >= t) & (ref <= N - 1 - t)
     diff = (pos - ref)[inside]
     assert set(diff.abs().tolist()) == {1, 2, 3}
@@ -48,7 +48,7 @@ def test_signed_larger_offset_draws_every_magnitude_and_both_signs():
 
 
 def test_signed_positive_respects_trial_borders():
-    dist = TimeContrastive(num_samples=N, time_offset=3, signed=True, device="cpu")
+    dist = SignedTimeContrastive(num_samples=N, time_offset=3, signed=True, device="cpu")
     trial_ids = torch.tensor([0] * 10 + [1] * 10)
     borders = torch.tensor([0, 10, 20])
     ref = dist.sample_prior(2000)
@@ -58,7 +58,7 @@ def test_signed_positive_respects_trial_borders():
 
 def test_unsigned_sampler_is_forward_only():
     t = 2
-    dist = TimeContrastive(num_samples=N, time_offset=t, device="cpu")
+    dist = SignedTimeContrastive(num_samples=N, time_offset=t, device="cpu")
     assert dist.signed is False
     ref, pos = _draw(dist)
     assert ref.max().item() <= N - 1 - t
@@ -87,14 +87,14 @@ def test_time_only_loader_is_signed_only_for_time_positive_both():
 def test_estimator_signed_time_offsets_reach_the_time_only_loader():
     x = np.random.default_rng(0).standard_normal((50, 5)).astype(np.float32)
     for flag in (True, False):
-        est = CEBRA(model_architecture="offset1-model", batch_size=8, signed_time_offsets=flag)
+        est = AcornCEBRA(model_architecture="offset1-model", batch_size=8, signed_time_offsets=flag)
         est.offset_ = est._compute_offset()
         est.device_ = "cpu"
         dataset, multi = est._prepare_data(x, ())
         loader, _ = est._prepare_loader(dataset, 2, multi)
         assert isinstance(loader.distribution, TimeContrastive)
         assert loader.distribution.signed is flag
-    assert CEBRA(model_architecture="offset1-model").signed_time_offsets is False
+    assert AcornCEBRA(model_architecture="offset1-model").signed_time_offsets is False
 
 
 def test_fit_trainer_maps_time_positive_to_signed_time_offsets():
