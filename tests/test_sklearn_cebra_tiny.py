@@ -47,6 +47,17 @@ def test_sklearn_cebra_tiny_cpu_fit_constructor():
         assert emb.shape == (data.shape[0], 4)
 
 
+def test_acorn_cebra_rejects_fits_its_solver_does_not_cover():
+    """Full-batch fitting uses another CEBRA solver; say so instead of failing inside a step."""
+    import pytest
+
+    from acorn.train.cebra_ext import AcornCEBRA
+
+    data = np.random.randn(64, 8).astype(np.float32)
+    with pytest.raises(NotImplementedError, match="mini-batch"):
+        AcornCEBRA(**_tiny_cebra_kwargs(batch_size=None)).fit(data)
+
+
 def test_cebra_fit_transform_keeps_input_grad():
     """Eval L2 attack needs a graph through sklearn CEBRA ``model_``."""
     from acorn.models.cebra_fit_model import CebraFitModel

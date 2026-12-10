@@ -284,8 +284,14 @@ class AcornCEBRA(cebra.CEBRA):
 
     def _prepare_fit(self, X, *y):
         solver, model, loader, is_multisession = super()._prepare_fit(X, *y)
-        if not isinstance(solver, SingleSessionSolver) or is_multisession:
+        if is_multisession:
             raise NotImplementedError("AcornCEBRA supports single-session fitting only.")
+        if type(solver) is not SingleSessionSolver:
+            # Full-batch (batch_size=None), hybrid and dynamics-model fits use other solvers.
+            raise NotImplementedError(
+                "AcornCEBRA supports mini-batch contrastive fitting only: set batch_size and "
+                f"leave hybrid and dynamics_model_architecture off (got {type(solver).__name__})."
+            )
         solver = AdversarialSingleSessionSolver(
             model=solver.model,
             criterion=solver.criterion,
