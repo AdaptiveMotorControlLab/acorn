@@ -32,7 +32,7 @@ The paper averages over five seeds, and most demo notebooks use lighter settings
 
 ### Are the rat hippocampus demos in the paper?
 
-No. They use CEBRA's classic benchmark as a supplementary example and are labelled "Beyond the paper" everywhere. See [Motor datasets](../guides/motor-datasets.md#beyond-the-paper-rat-hippocampus).
+No. They use CEBRA's classic benchmark as a supplementary example and are labelled "Beyond the manuscript" everywhere. See [Motor datasets](../guides/motor-datasets.md#beyond-the-manuscript-rat-hippocampus).
 
 ### Motor or language: which config do I use?
 

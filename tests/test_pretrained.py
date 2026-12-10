@@ -329,6 +329,8 @@ def test_named_id_downloads_subdir(tmp_path, monkeypatch):
     pack = tmp_path / "nlp21-acorn-noadv"
     _write_pack(pack, cfg, model, {"cer_mean": 0.38})
 
+    assert DEFAULT_HUB_REPO == "MLAdaptiveIntelligence/acorn-weights"
+
     def fake_download(repo_id, filename, **_kwargs):
         assert repo_id == DEFAULT_HUB_REPO
         assert filename.startswith("nlp21-acorn-noadv/")

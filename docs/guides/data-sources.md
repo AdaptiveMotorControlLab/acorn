@@ -9,7 +9,7 @@ Where every dataset comes from, how it is downloaded, and what it needs. ACORN d
 | Perich reaching (111 sessions) | `perich_co_c_1`, `perich_rt_m_3`, ... | [DANDI 000688](https://dandiarchive.org/dandiset/000688) | `perich/{C-CO,C-RT,...}/*.nwb` |
 | Macaque motor | `co_m`, `rt_m`, `iw_j`, `pg_p` | Dryad (Ma et al. 2023) | `Mihili_CO_2014_raw/`, `Mihili_RT_2013_2014_raw/`, `Jango_ISO_2015_raw/`, `Pop_PG_2021/` |
 | Language | `nlp10`, `nlp21`, `speech24`, `speech45` | Dryad | `nlp10/`, `nlp21/`, `speech24/`, `speech45/` |
-| Rat hippocampus (beyond the paper) | `hippo_achilles`, `hippo_buddy`, `hippo_cicero`, `hippo_gatsby` | Figshare | `hippo/{rat}.jl` |
+| Rat hippocampus (beyond the manuscript) | `hippo_achilles`, `hippo_buddy`, `hippo_cicero`, `hippo_gatsby` | Figshare | `hippo/{rat}.jl` |
 
 ## How downloads work
 
@@ -27,10 +27,8 @@ Listings are anonymous, but the file bytes require a bearer token. That is a rul
 
 ### Credentials (non-interactive)
 
-Do not paste credentials into git, notebooks or committed job scripts.
-
 1. Sign in at [Dryad](https://datadryad.org/).
-2. Open [Managing my account](https://datadryad.org/help/account/management), then **Create a Dryad API account** (details: [API accounts](https://github.com/datadryad/dryad-app/blob/main/documentation/apis/api_accounts.md)).
+2. Open [your account page](https://datadryad.org/account), then **Create a Dryad API account** (details: [API accounts](https://github.com/datadryad/dryad-app/blob/main/documentation/apis/api_accounts.md)).
 3. Copy the **Client ID** and the **Secret**.
 4. Export them, then run:
 
@@ -58,7 +56,7 @@ Download the archive from the dataset page and extract it until the loader's lay
 | `rt_m` | same deposit | `Mihili_RT_2013_2014.7z` | `Mihili_RT_2013_2014_raw/` holds 11 session `.mat` files at the folder root |
 | `pg_p` | same deposit | `Pop_PG_2021.7z` | `Pop_PG_2021/` holds 9 session pickle files at the folder root |
 
-## Figshare (rat hippocampus, beyond the paper)
+## Figshare (rat hippocampus, beyond the manuscript)
 
 The hippocampus recordings are joblib files from Figshare, with the same URLs and MD5 checksums as CEBRA's hippocampus benchmark. They are not part of the paper.
 

@@ -34,7 +34,7 @@ NOTEBOOKS = (
     "demo_hippocampus_fast",
     "demo_nlp10_realtime",
 )
-_BEYOND_THE_PAPER = tuple(name for name in NOTEBOOKS if "hippocampus" in name)
+_BEYOND_THE_MANUSCRIPT = tuple(name for name in NOTEBOOKS if "hippocampus" in name)
 # The only exception to "every notebook has an Open-in-Colab badge": demo_nlp21_lm runs its language
 # model in Docker images, and Colab has no Docker, so a Colab badge would send readers to a dead end.
 _NO_COLAB_BADGE = ("demo_nlp21_lm",)
@@ -125,9 +125,11 @@ def _check_first_cell(nb, name):
 def _check_note(nb, name):
     markdown = "\n".join(_source(c) for c in nb.get("cells", []) if c["cell_type"] == "markdown")
     text = markdown.lower()
-    if name in _BEYOND_THE_PAPER:
-        return [] if "beyond the paper" in text else ["missing the 'Beyond the paper' label"]
-    if "lighter settings" in text or "beyond the paper" in text:
+    if name in _BEYOND_THE_MANUSCRIPT:
+        return (
+            [] if "beyond the manuscript" in text else ["missing the 'Beyond the manuscript' label"]
+        )
+    if "lighter settings" in text or "beyond the manuscript" in text:
         return []
     return ["missing the 'Lighter settings than the paper' note"]
 
@@ -319,10 +321,10 @@ def test_a_finished_notebook_passes_every_check():
     assert _problems(_good(), _NAME) == {}
 
 
-def test_hippocampus_demos_must_say_beyond_the_paper():
+def test_hippocampus_demos_must_say_beyond_the_manuscript():
     nb = _good()
-    assert "Beyond the paper" in _check_note(nb, "demo_hippocampus_single")[0]
-    nb.cells[0] = _md(f"# Beyond the paper: rat hippocampus\n\n{_BADGE}")
+    assert "Beyond the manuscript" in _check_note(nb, "demo_hippocampus_single")[0]
+    nb.cells[0] = _md(f"# Beyond the manuscript: rat hippocampus\n\n{_BADGE}")
     assert _check_note(nb, "demo_hippocampus_single") == []
 
 
