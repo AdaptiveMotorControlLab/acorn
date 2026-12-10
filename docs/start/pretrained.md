@@ -29,7 +29,7 @@ A pack is a folder with three files:
 | `nlp21-acorn` | ACORN | NLP21 |
 | `nlp21-acorn-noadv` | CEBRA (ACORN without the adversarial term; see the [glossary](../concepts/glossary.md)) | NLP21 |
 
-By default the packs are fetched from the Hugging Face repository [`MLAdaptiveIntelligence/acorn-weights`](https://huggingface.co/MLAdaptiveIntelligence/acorn-weights) (formerly `acorn-bci/acorn-weights`). Pass `repo_id="your-org/your-weights"` to use another repository, or give a local folder:
+By default the packs are fetched from the Hugging Face repository [`MLAdaptiveIntelligence/acorn-weights`](https://huggingface.co/MLAdaptiveIntelligence/acorn-weights). Pass `repo_id="your-org/your-weights"` to use another repository, or give a local folder:
 
 ```python
 result = acorn.load_pretrained("runs/my-pack", device="cpu")

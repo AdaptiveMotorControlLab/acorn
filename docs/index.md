@@ -1,6 +1,9 @@
 ---
 html_theme.sidebar_secondary.remove: true
-description: ACORN trains neural encoders against worst-case input perturbations, so a decoder trained on earlier recording days keeps working on new days, with no recalibration.
+og:description: ACORN trains neural encoders against worst-case input perturbations, leading to a robust pipeline that handles different kinds of test-time distribution shift.
+myst:
+  html_meta:
+    description: "ACORN trains neural encoders against worst-case input perturbations, leading to a robust pipeline that handles different kinds of test-time distribution shift."
 ---
 
 # ACORN
@@ -15,7 +18,7 @@ description: ACORN trains neural encoders against worst-case input perturbations
       <img src="_static/brand/acorn-wordmark-hero.png" alt="ACORN" width="480" height="131" decoding="async" fetchpriority="high">
     </picture>
     <p class="al-tagline al-reveal">Robust neural embeddings enable recalibration-free neural decoders</p>
-    <p class="al-lede al-reveal">ACORN trains neural encoders against worst-case input perturbations, so a decoder trained on earlier recording days keeps working on new days &mdash; with no recalibration and not a single trial from the new session.</p>
+    <p class="al-lede al-reveal">ACORN trains neural encoders against worst-case input perturbations, leading to a robust pipeline that handles different kinds of test-time distribution shift.</p>
     <div class="al-buttons al-reveal">
       <a class="al-btn al-btn--primary" href="start/index.html">Get started</a>
       <a class="al-btn al-btn--outline" href="demos/index.html">Try a demo</a>

@@ -9,7 +9,6 @@ Build locally::
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 
@@ -208,7 +207,6 @@ _PLANNED_DEMOS = {
     "demo_nlp10_realtime": "Beyond the manuscript: handwriting decoding in real time",
 }
 
-_ACORN_COLAB = os.environ.get("ACORN_DOCS_COLAB", "").strip() == "1"
 _COLAB_NB_ROOT = "https://colab.research.google.com/github/AdaptiveMotorControlLab/acorn/blob/main/examples/notebooks"
 
 _TQDM_LINE = re.compile(r"(?:it/s|\?it/s|%\|)")
@@ -358,8 +356,8 @@ def _pydantic_field_docs(app, what, name, obj, options, lines):
 
 
 def _notebook_chrome(app, doctree, docname):
-    """Optionally add an Open-in-Colab badge at the top of each demo notebook page."""
-    if not _ACORN_COLAB or not docname.startswith("demos/notebooks/"):
+    """Add an Open-in-Colab badge at the top of each demo notebook page."""
+    if not docname.startswith("demos/notebooks/"):
         return
     stem = docname.rsplit("/", 1)[-1]
     if stem == "demo_nlp21_lm":  # runs in Docker, which Colab never has: no badge

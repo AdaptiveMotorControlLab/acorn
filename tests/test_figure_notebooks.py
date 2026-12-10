@@ -18,7 +18,7 @@ _REPO = Path(__file__).resolve().parents[1]
 _FIGURE_DIR = _REPO / "examples" / "figures"
 _INDEX = (_REPO / "docs" / "figures" / "index.md").read_text(encoding="utf-8")
 _IMAGE_MIMES = ("image/png", "image/svg+xml")
-_DATA_REPO = "acorn-bci/acorn-figures"
+_DATA_REPO = "MLAdaptiveIntelligence/acorn-figures"
 
 NOTEBOOKS = sorted(path.stem for path in _FIGURE_DIR.glob("*.ipynb"))
 

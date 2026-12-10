@@ -12,7 +12,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/AdaptiveMotorControlLab/acorn/ci.yml?branch=main&label=CI&logo=githubactions&color=b0703c&labelColor=6b3d1f&logoColor=white)](https://github.com/AdaptiveMotorControlLab/acorn/actions/workflows/ci.yml)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-b0703c?logo=ruff&labelColor=6b3d1f&logoColor=white)](https://docs.astral.sh/ruff/)
-[![Status: alpha](https://img.shields.io/badge/status-alpha-b0703c?labelColor=6b3d1f)](CHANGELOG.md)
+[![Status: beta](https://img.shields.io/badge/status-beta-b0703c?labelColor=6b3d1f)](CHANGELOG.md)
 [![GitHub stars](https://img.shields.io/github/stars/AdaptiveMotorControlLab/acorn?style=flat&logo=github&color=b0703c&labelColor=6b3d1f&logoColor=white)](https://github.com/AdaptiveMotorControlLab/acorn/stargazers)
 
 [📚 Documentation](https://adaptivemotorcontrollab.github.io/acorn/) |
