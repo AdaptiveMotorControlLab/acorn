@@ -94,7 +94,7 @@ class CebraFitModel(nn.Module):
         estimator.n_features_ = estimator.n_features_in_ = spec["num_neurons"]
         estimator.num_sessions_ = None
         estimator.device_ = "cpu"
-        # CEBRA >= 0.6 runs ``transform`` through the solver; give it a fitted one.
+        # CEBRA runs ``transform`` through the solver; give it a fitted one.
         solver = cebra.solver.init(
             "single-session", model=net, criterion=None, optimizer=None, tqdm_on=False
         )

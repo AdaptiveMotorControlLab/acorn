@@ -39,7 +39,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "cebra>=0.6.1,<0.7",
+    "cebra>=0.7.0,<0.8",
     "numpy",
     "scipy",
     "h5py",

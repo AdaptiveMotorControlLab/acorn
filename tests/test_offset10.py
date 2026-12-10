@@ -1,8 +1,7 @@
 """The offset10 encoder trunk: parity with CEBRA's ``offset10-model``, encoder, recipes, packs.
 
-The reference network comes from CEBRA's model registry. In CEBRA 0.6.1 the module attribute
-``cebra.models.model.Offset10Model`` is shadowed by the tanh variant registered as
-``offset10-model-mse-tanh``, so it must not be imported by name.
+The reference network comes from CEBRA's model registry (``cebra.models.init("offset10-model")``).
+The class behind that name differs between CEBRA releases, so it is not imported by name.
 """
 
 from __future__ import annotations

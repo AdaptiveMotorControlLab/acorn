@@ -9,7 +9,7 @@ modify `sys.path`.
 
 [CEBRA](https://github.com/AdaptiveMotorControlLab/CEBRA) (© Mackenzie W. Mathis and
 Steffen Schneider, Apache-2.0) is not vendored: it is the `cebra` dependency from PyPI
-(`cebra>=0.6.1,<0.7`), and this repository does not redistribute it. Earlier versions of
+(`cebra>=0.7.0,<0.8`), and this repository does not redistribute it. Earlier versions of
 ACORN shipped a modified copy under `acorn/_vendor/cebra/`. The parts of that copy ACORN
 still uses are now subclasses of the released CEBRA API in `acorn/train/cebra_ext.py`: the
 signed time-contrastive sampler and the loaders that use it, the L2 adversarial
